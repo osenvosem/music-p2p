@@ -83,7 +83,6 @@ export async function searchTorrents(
           size: release.size,
           seeders: release.seeders ?? 0,
           leechers: release.leechers ?? 0,
-          contentType: 'audio',
           filesList: JSON.stringify(filesData),
           magnetUri,
         }).run();

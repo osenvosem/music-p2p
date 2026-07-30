@@ -1,6 +1,8 @@
 import { eq, and, desc } from 'drizzle-orm';
 import type {
   SearchResult,
+  TrackSearchResult,
+  MusicResult,
   Artist,
   Album,
   MetadataProvider,
@@ -8,7 +10,7 @@ import type {
 } from '@music-p2p/shared';
 import { musicbrainzService } from './musicbrainz.js';
 import { audioDbService } from './audiodb.js';
-import { getDb, schema } from '../db/index.js';
+import { getDb, getSqliteClient, schema } from '../db/index.js';
 
 const providers: MetadataProvider[] = [musicbrainzService, audioDbService];
 
@@ -30,9 +32,87 @@ async function tryEach<T>(
 }
 
 export async function searchMusic(query: string): Promise<SearchResult> {
-  const { result } = await tryEach((p) => p.searchMusic(query));
-  if (result) return result;
-  return { query, results: [], source: 'none' };
+  const dbResult = searchDbCache(query);
+  if (dbResult) return dbResult;
+
+  const { result, source } = await tryEach((p) => p.searchMusic(query));
+  if (result) {
+    cacheToDb(result);
+    return result;
+  }
+  return { query, tracks: [], artists: [], albums: [], source: 'none' };
+}
+
+function searchDbCache(query: string): SearchResult | null {
+  const sqlite = getSqliteClient();
+  const lowerQuery = query.toLowerCase();
+
+  const artistRows = sqlite.prepare(
+    "SELECT * FROM artists WHERE LOWER(name) LIKE ? LIMIT 5"
+  ).all(`%${lowerQuery}%`);
+
+  const albumRows = sqlite.prepare(
+    "SELECT a.*, ar.name as artist_name FROM albums a LEFT JOIN artists ar ON a.artist_id = ar.id WHERE LOWER(a.title) LIKE ? LIMIT 15"
+  ).all(`%${lowerQuery}%`);
+
+  const trackRows = sqlite.prepare(
+    "SELECT t.*, a.title as album_title, a.artist_name FROM tracks t LEFT JOIN albums a ON t.album_id = a.id WHERE LOWER(t.title) LIKE ? LIMIT 10"
+  ).all(`%${lowerQuery}%`);
+
+  if (artistRows.length === 0 && albumRows.length === 0 && trackRows.length === 0) {
+    return null;
+  }
+
+  return {
+    query,
+    tracks: trackRows.map(rowToTrackSearchResult),
+    artists: artistRows.map(rowToArtistResult),
+    albums: albumRows.map(rowToAlbumResult),
+    source: 'cache',
+  };
+}
+
+function rowToTrackSearchResult(row: any): TrackSearchResult {
+  return {
+    id: row.id,
+    title: row.title,
+    albumId: row.album_id || row.albumId || '',
+    albumTitle: row.album_title || row.albumTitle || '',
+    artistName: row.artist_name || row.artistName || '',
+    artistId: row.artist_id || row.artistId || '',
+    position: row.position || 0,
+    duration: row.duration || undefined,
+    musicbrainzId: row.musicbrainz_id || undefined,
+    source: 'cache',
+  };
+}
+
+function rowToArtistResult(row: any): MusicResult {
+  return {
+    type: 'artist',
+    id: row.id,
+    name: row.name,
+    source: 'cache',
+    musicbrainzId: row.musicbrainz_id || undefined,
+  };
+}
+
+function rowToAlbumResult(row: any): MusicResult {
+  return {
+    type: 'album',
+    id: row.id,
+    name: row.title,
+    artist: row.artist_name || row.artistName,
+    year: row.year,
+    coverArt: row.image_url || undefined,
+    source: 'cache',
+    musicbrainzId: row.musicbrainz_id || undefined,
+  };
+}
+
+function cacheToDb(result: SearchResult): void {
+  // Individual entities are cached by each provider's getArtist/getAlbum
+  // No additional caching needed at this layer
 }
 
 export async function getArtist(artistId: string): Promise<Artist | null> {
@@ -53,24 +133,31 @@ export async function saveTorrentLink(
   magnetUri: string,
   source: string,
   albumId?: string,
-  trackId?: string
+  trackId?: string,
+  fileIndex?: number
 ): Promise<void> {
   const db = getDb();
 
-  if (albumId && trackId) {
-    db.update(schema.tracks).set({
-      magnetUri,
+  if (trackId && fileIndex !== undefined) {
+    db.insert(schema.trackTorrentMap).values({
+      trackId,
       torrentHash,
-    }).where(eq(schema.tracks.id, trackId)).run();
+      fileIndex,
+      magnetUri,
+      metadataSource: source,
+    }).run();
   }
 
   db.insert(schema.albumTorrentMap).values({
     albumTitle,
     artistName,
     trackTitle,
+    albumId: albumId || null,
+    trackId: trackId || null,
     torrentHash,
     magnetUri,
     metadataSource: source,
+    trackFileIndex: fileIndex || null,
   }).run();
 }
 
@@ -142,9 +229,9 @@ function rowToLink(row: typeof schema.albumTorrentMap.$inferSelect): AlbumTorren
     trackId: row.trackId || '',
     torrentHash: row.torrentHash,
     magnetUri: row.magnetUri,
-    artistName: row.artistName,
-    albumTitle: row.albumTitle,
-    trackTitle: row.trackTitle || '',
+    fileIndex: row.trackFileIndex || undefined,
+    albumFileStart: row.albumFileStart || undefined,
+    albumFileEnd: row.albumFileEnd || undefined,
     source: row.metadataSource || 'unknown',
   };
 }

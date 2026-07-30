@@ -4,6 +4,7 @@ import { getDb, schema } from '../db/index.js';
 import type {
   SearchResult,
   MusicResult,
+  TrackSearchResult,
   Artist,
   Album,
   Track,
@@ -28,11 +29,12 @@ function audiodbService(): MetadataProvider {
     getProviderName: () => 'audiodb',
 
     searchMusic: async (query: string): Promise<SearchResult> => {
-      const results: MusicResult[] = [];
-      const encoded = encodeURIComponent(query);
+      const tracks: TrackSearchResult[] = [];
+      const artists: MusicResult[] = [];
+      const albums: MusicResult[] = [];
 
       try {
-        const [artistResp, albumResp] = await Promise.allSettled([
+        const [artistResp, albumResp, trackResp] = await Promise.allSettled([
           axios.get<{ artists?: any[] }>(`${BASE}/search.php`, {
             params: { s: query },
             headers: { 'User-Agent': USER_AGENT },
@@ -43,12 +45,35 @@ function audiodbService(): MetadataProvider {
             headers: { 'User-Agent': USER_AGENT },
             timeout: 10000,
           }),
+          axios.get<{ track?: any[] }>(`${BASE}/searchtrack.php`, {
+            params: { t: query },
+            headers: { 'User-Agent': USER_AGENT },
+            timeout: 10000,
+          }),
         ]);
 
+        if (trackResp.status === 'fulfilled') {
+          const trackData = trackResp.value.data.track || [];
+          for (const t of trackData.slice(0, 10)) {
+            tracks.push({
+              id: String(t.idTrack),
+              title: t.strTrack || 'Unknown',
+              albumId: String(t.idAlbum),
+              albumTitle: t.strAlbum || '',
+              albumImageUrl: t.strAlbumThumb || undefined,
+              artistName: t.strArtist || 'Unknown',
+              artistId: t.strMusicBrainzArtistID || '',
+              position: t.intTrackNumber || 0,
+              duration: parseDuration(t.intDuration),
+              source: 'audiodb',
+            });
+          }
+        }
+
         if (artistResp.status === 'fulfilled') {
-          const artists = artistResp.value.data.artists || [];
-          for (const a of artists.slice(0, 5)) {
-            results.push({
+          const artistData = artistResp.value.data.artists || [];
+          for (const a of artistData.slice(0, 5)) {
+            artists.push({
               type: 'artist',
               id: String(a.idArtist),
               name: a.strArtist || 'Unknown',
@@ -60,9 +85,9 @@ function audiodbService(): MetadataProvider {
         }
 
         if (albumResp.status === 'fulfilled') {
-          const albums = albumResp.value.data.album || [];
-          for (const a of albums.slice(0, 15)) {
-            results.push({
+          const albumData = albumResp.value.data.album || [];
+          for (const a of albumData.slice(0, 15)) {
+            albums.push({
               type: 'album',
               id: String(a.idAlbum),
               name: a.strAlbum || 'Unknown',
@@ -79,7 +104,7 @@ function audiodbService(): MetadataProvider {
         // Return empty results on error
       }
 
-      return { query, results, source: 'audiodb' };
+      return { query, tracks, artists, albums, source: 'audiodb' };
     },
 
     getArtist: async (artistId: string): Promise<Artist | null> => {

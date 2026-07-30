@@ -5,6 +5,7 @@ import { getDb, schema } from '../db/index.js';
 import type {
   SearchResult,
   MusicResult,
+  TrackSearchResult,
   Artist,
   Album,
   Track,
@@ -247,11 +248,12 @@ const musicbrainzService: MetadataProvider = {
   getProviderName: () => 'musicbrainz',
 
   searchMusic: async (query: string): Promise<SearchResult> => {
-    const results: MusicResult[] = [];
-    const encoded = encodeURIComponent(query);
+    const tracks: TrackSearchResult[] = [];
+    const artists: MusicResult[] = [];
+    const albums: MusicResult[] = [];
 
     try {
-      const [artistsResp, releasesResp] = await Promise.allSettled([
+      const [artistsResp, releasesResp, recordingsResp] = await Promise.allSettled([
         client.get<MusicBrainzSearchResponse>('/artist/', {
           params: { query: `artist:"${query}"`, limit: 5, fmt: 'json' },
         }),
@@ -262,12 +264,39 @@ const musicbrainzService: MetadataProvider = {
             fmt: 'json',
           },
         }),
+        client.get<MusicBrainzSearchResponse>('/recording/', {
+          params: { query: `recording:"${query}"`, limit: 10, fmt: 'json', includes: ['artists', 'releases'] },
+        }),
       ]);
 
+      if (recordingsResp.status === 'fulfilled') {
+        const recordings = recordingsResp.value.data.recordings || [];
+        for (const rec of recordings.slice(0, 10)) {
+          const artist = rec['artist-credit']?.[0]?.name || 'Unknown';
+          const artistId = rec['artist-credit']?.[0]?.artist?.id || '';
+          const release = rec['releases']?.[0];
+          if (!release) continue;
+
+          const trackId = rec.id;
+          tracks.push({
+            id: trackId,
+            title: rec.title || 'Unknown',
+            albumId: release.id,
+            albumTitle: release.title || '',
+            artistName: artist,
+            artistId,
+            position: rec['track-number'] || 0,
+            duration: rec.length ? formatDuration(rec.length) : undefined,
+            musicbrainzId: rec.id,
+            source: 'musicbrainz',
+          });
+        }
+      }
+
       if (artistsResp.status === 'fulfilled') {
-        const artists = artistsResp.value.data.artists || [];
-        for (const a of artists.slice(0, 5)) {
-          results.push({
+        const artistData = artistsResp.value.data.artists || [];
+        for (const a of artistData.slice(0, 5)) {
+          artists.push({
             type: 'artist',
             id: a.id,
             name: a.name || a['sort-name'] || 'Unknown',
@@ -288,7 +317,7 @@ const musicbrainzService: MetadataProvider = {
 
           const imageUrl = await fetchCoverArt(r.id).catch(() => undefined);
 
-          results.push({
+          albums.push({
             type: 'album',
             id: r.id,
             name: r.title,
@@ -306,7 +335,7 @@ const musicbrainzService: MetadataProvider = {
       // Return empty results on error
     }
 
-    return { query, results, source: 'musicbrainz' };
+    return { query, tracks, artists, albums, source: 'musicbrainz' };
   },
 
   getArtist: async (artistId: string): Promise<Artist | null> => {

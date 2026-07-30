@@ -66,7 +66,7 @@ async function getCachedTorrentForQuery(query: string): Promise<TorrentResult | 
         size: t.size,
         seeders: t.seeders ?? 0,
         leechers: t.leechers ?? 0,
-        contentType: t.contentType ?? '',
+        contentType: '',
         files: t.filesList ? JSON.parse(t.filesList) : [],
         magnetUri: t.magnetUri ?? undefined,
       };
