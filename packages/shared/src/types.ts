@@ -1,18 +1,40 @@
+export interface TrackSearchResult {
+  id: string;
+  title: string;
+  albumId: string;
+  albumTitle: string;
+  albumImageUrl?: string;
+  artistName: string;
+  artistId: string;
+  position: number;
+  duration?: string;
+  musicbrainzId?: string;
+  source: string;
+}
+
 export interface SearchResult {
   query: string;
-  results: MusicResult[];
+  tracks: TrackSearchResult[];
+  artists: MusicResult[];
+  albums: MusicResult[];
   source: string;
 }
 
 export interface MusicResult {
-  type: 'artist' | 'album' | 'release';
+  type: 'artist' | 'album' | 'track' | 'release';
   id: string;
   name: string;
   artist?: string;
+  artistId?: string;
+  albumId?: string;
+  albumTitle?: string;
+  albumImageUrl?: string;
   year?: string;
   format?: string;
   label?: string;
   coverArt?: string;
+  position?: number;
+  duration?: string;
   source: string;
   musicbrainzId?: string;
   discogsId?: string;
@@ -99,6 +121,8 @@ export interface PlayResponse {
   magnetUri: string;
   serverSeed?: boolean;
   streamUrl?: string;
+  scope?: 'album' | 'discography' | 'single';
+  isLive?: boolean;
 }
 
 export interface TorrentStreamFile {
@@ -119,8 +143,8 @@ export interface AlbumTorrentLink {
   trackId: string;
   torrentHash: string;
   magnetUri: string;
-  artistName: string;
-  albumTitle: string;
-  trackTitle: string;
+  fileIndex?: number;
+  albumFileStart?: number;
+  albumFileEnd?: number;
   source: string;
 }
