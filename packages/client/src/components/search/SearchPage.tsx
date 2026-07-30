@@ -3,7 +3,7 @@ import { SearchBar } from '@/components/search/SearchBar';
 import { SearchResultList } from '@/components/search/SearchResultList';
 
 export function SearchPage() {
-  const { query, tracks, artists, albums, isLoading, error } = useSearchStore();
+  const { query, tracks, artists, albums, isLoading, isCacheOnly, error } = useSearchStore();
 
   const showHero = !query && !isLoading && !error;
   const hasResults = tracks.length > 0 || artists.length > 0 || albums.length > 0;
@@ -39,6 +39,15 @@ export function SearchPage() {
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
             <p className="text-xs text-muted-foreground">Searching...</p>
           </div>
+        </div>
+      )}
+
+      {isCacheOnly && hasResults && (
+        <div className="flex items-center justify-center py-2">
+          <p className="text-xs text-muted-foreground flex items-center gap-2">
+            <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
+            Showing cached results — still searching...
+          </p>
         </div>
       )}
 

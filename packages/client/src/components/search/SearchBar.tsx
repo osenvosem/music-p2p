@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { searchMusic } from '@/api';
 import { useSearchStore } from '@/stores/searchStore';
 
 interface SearchBarProps {
@@ -10,7 +9,7 @@ interface SearchBarProps {
 
 export function SearchBar({ hero }: SearchBarProps) {
   const [value, setValue] = useState('');
-  const { query, setQuery, setLoading, setSearchResults, setError } = useSearchStore();
+  const { query, search, clearSearch } = useSearchStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -25,19 +24,11 @@ export function SearchBar({ hero }: SearchBarProps) {
     };
   }, []);
 
-  const performSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) return;
-
-    setLoading(true);
-    setQuery(searchQuery);
-
-    try {
-      const results = await searchMusic(searchQuery);
-      setSearchResults(results);
-    } catch {
-      setError('Search failed. Please try again.');
+  const performSearch = useCallback((searchQuery: string) => {
+    if (searchQuery.trim()) {
+      search(searchQuery);
     }
-  }, [setQuery, setLoading, setSearchResults, setError]);
+  }, [search]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -59,8 +50,7 @@ export function SearchBar({ hero }: SearchBarProps) {
   const handleClear = () => {
     setValue('');
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setQuery('');
-    setSearchResults({ query: '', tracks: [], artists: [], albums: [], source: '' });
+    clearSearch();
     inputRef.current?.focus();
   };
 
