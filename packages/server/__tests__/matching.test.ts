@@ -104,6 +104,7 @@ describe('Discography file matching', () => {
     expect(isLive('Artist - Album (Live 2023)')).toBe(true);
     expect(isLive('Artist - Live at Wembley')).toBe(true);
     expect(isLive('Artist - Studio Album')).toBe(false);
+    expect(isLive('Artist - Alive')).toBe(false);
   });
 
   it('should detect discography scope', () => {
