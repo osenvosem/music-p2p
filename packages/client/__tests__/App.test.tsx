@@ -1,22 +1,36 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { HashRouter } from 'react-router-dom';
 import { Header } from '../src/components/layout/Header';
+
+const mockClearSearch = vi.fn();
 
 vi.mock('../src/stores/searchStore', () => ({
   useSearchStore: () => ({
-    clearSearch: vi.fn(),
+    clearSearch: mockClearSearch,
   }),
 }));
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, onClick }) => (
+    <a href={to} onClick={(e) => { e.preventDefault(); onClick?.(); }}>
+      {children}
+    </a>
+  ),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
 describe('Header', () => {
   it('should render the app title', () => {
-    render(
-      <HashRouter>
-        <Header />
-      </HashRouter>
-    );
-
+    render(<Header />);
     expect(screen.getByText('Music P2P')).toBeTruthy();
+  });
+
+  it('should call clearSearch when logo is clicked', () => {
+    render(<Header />);
+    screen.getByText('Music P2P').click();
+    expect(mockClearSearch).toHaveBeenCalled();
   });
 });
