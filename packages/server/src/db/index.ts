@@ -98,12 +98,14 @@ export function initDb(): void {
       size INTEGER NOT NULL,
       seeders INTEGER DEFAULT 0,
       leechers INTEGER DEFAULT 0,
-      content_type TEXT,
+      scope TEXT DEFAULT 'album',
       files_list TEXT,
+      real_file_list TEXT,
       magnet_uri TEXT,
       metadata_source TEXT DEFAULT 'unknown',
       album_title TEXT,
       artist_name TEXT,
+      artist_id TEXT REFERENCES artists(id),
       cached_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -112,10 +114,23 @@ export function initDb(): void {
       album_title TEXT NOT NULL,
       artist_name TEXT NOT NULL,
       track_title TEXT,
-      album_id TEXT,
-      track_id TEXT,
-      torrent_hash TEXT NOT NULL,
+      album_id TEXT REFERENCES albums(id),
+      track_id TEXT REFERENCES tracks(id),
+      torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
       magnet_uri TEXT NOT NULL,
+      metadata_source TEXT DEFAULT 'unknown',
+      track_file_index INTEGER,
+      album_file_start INTEGER,
+      album_file_end INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS track_torrent_map (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      track_id TEXT NOT NULL REFERENCES tracks(id),
+      torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
+      file_index INTEGER NOT NULL,
+      magnet_uri TEXT,
       metadata_source TEXT DEFAULT 'unknown',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -132,7 +147,39 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_torrents_artist ON torrents(artist_name);
     CREATE INDEX IF NOT EXISTS idx_torrents_album ON torrents(album_title);
     CREATE INDEX IF NOT EXISTS idx_album_torrent_map_lookup ON album_torrent_map(album_title, artist_name);
+    CREATE INDEX IF NOT EXISTS idx_torrents_artist_id ON torrents(artist_id);
+    CREATE INDEX IF NOT EXISTS idx_torrents_scope ON torrents(scope);
+    CREATE INDEX IF NOT EXISTS idx_album_torrent_map_album_id ON album_torrent_map(album_id);
+    CREATE INDEX IF NOT EXISTS idx_album_torrent_map_torrent_hash ON album_torrent_map(torrent_hash);
+    CREATE INDEX IF NOT EXISTS idx_track_torrent_map_track_id ON track_torrent_map(track_id);
+    CREATE INDEX IF NOT EXISTS idx_track_torrent_map_torrent_hash ON track_torrent_map(torrent_hash);
+    CREATE INDEX IF NOT EXISTS idx_tracks_title ON tracks(title);
   `);
+
+  // Migrations for existing databases
+  const torrentColumns = database.prepare("PRAGMA table_info('torrents')").all();
+  const torrentColNames = torrentColumns.map(c => c.name);
+  if (!torrentColNames.includes('scope')) {
+    database.exec("ALTER TABLE torrents ADD COLUMN scope TEXT DEFAULT 'album'");
+  }
+  if (!torrentColNames.includes('real_file_list')) {
+    database.exec("ALTER TABLE torrents ADD COLUMN real_file_list TEXT");
+  }
+  if (!torrentColNames.includes('artist_id')) {
+    database.exec("ALTER TABLE torrents ADD COLUMN artist_id TEXT REFERENCES artists(id)");
+  }
+
+  const atmColumns = database.prepare("PRAGMA table_info('album_torrent_map')").all();
+  const atmColNames = atmColumns.map(c => c.name);
+  if (!atmColNames.includes('track_file_index')) {
+    database.exec("ALTER TABLE album_torrent_map ADD COLUMN track_file_index INTEGER");
+  }
+  if (!atmColNames.includes('album_file_start')) {
+    database.exec("ALTER TABLE album_torrent_map ADD COLUMN album_file_start INTEGER");
+  }
+  if (!atmColNames.includes('album_file_end')) {
+    database.exec("ALTER TABLE album_torrent_map ADD COLUMN album_file_end INTEGER");
+  }
 }
 
 export function closeDb(): void {

@@ -172,6 +172,12 @@ describe('Database', () => {
   it('should insert and query album_torrent_map', () => {
     const db = getDb();
 
+    db.insert(schema.torrents).values({
+      hash: 'aaaa',
+      name: 'Test Torrent',
+      size: 1000,
+    }).run();
+
     db.insert(schema.albumTorrentMap).values({
       albumTitle: 'Test Album',
       artistName: 'Test Artist',
@@ -221,5 +227,124 @@ describe('Database', () => {
 
     expect(byDiscogs).toBeDefined();
     expect(byDiscogs!.name).toBe('Test Artist');
+  });
+
+  it('should insert and query track_torrent_map', () => {
+    const db = getDb();
+    const artistId = 'test-artist-ttm';
+    const albumId = 'test-album-ttm';
+    const trackId = `${albumId}-1`;
+    const hash = 'b'.repeat(40);
+
+    db.insert(schema.artists).values({
+      id: artistId,
+      name: 'Test Artist',
+      source: 'musicbrainz',
+    }).run();
+
+    db.insert(schema.albums).values({
+      id: albumId,
+      title: 'Test Album',
+      source: 'musicbrainz',
+      artistId,
+      artistName: 'Test Artist',
+    }).run();
+
+    db.insert(schema.tracks).values({
+      id: trackId,
+      title: 'Track One',
+      albumId,
+      position: 1,
+      source: 'musicbrainz',
+    }).run();
+
+    db.insert(schema.torrents).values({
+      hash,
+      name: 'Test Torrent',
+      size: 5000,
+    }).run();
+
+    db.insert(schema.trackTorrentMap).values({
+      trackId,
+      torrentHash: hash,
+      fileIndex: 3,
+      magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      metadataSource: 'prowlarr',
+    }).run();
+
+    const result = db
+      .select()
+      .from(schema.trackTorrentMap)
+      .where(eq(schema.trackTorrentMap.trackId, trackId))
+      .get();
+
+    expect(result).toBeDefined();
+    expect(result!.torrentHash).toBe(hash);
+    expect(result!.fileIndex).toBe(3);
+    expect(result!.metadataSource).toBe('prowlarr');
+  });
+
+  it('should support new torrents columns: scope, realFileList, artistId', () => {
+    const db = getDb();
+    const hash = 'c'.repeat(40);
+    const artistId = 'test-artist-scope';
+
+    db.insert(schema.artists).values({
+      id: artistId,
+      name: 'Scope Artist',
+      source: 'musicbrainz',
+    }).run();
+
+    db.insert(schema.torrents).values({
+      hash,
+      name: 'Complete Discography',
+      size: 50000,
+      scope: 'discography',
+      realFileList: JSON.stringify([{ path: 'album1/01 track.mp3', size: 5000, index: 0 }]),
+      artistId,
+    }).run();
+
+    const result = db
+      .select()
+      .from(schema.torrents)
+      .where(eq(schema.torrents.hash, hash))
+      .get();
+
+    expect(result).toBeDefined();
+    expect(result!.scope).toBe('discography');
+    expect(result!.artistId).toBe(artistId);
+    expect(JSON.parse(result!.realFileList!)).toHaveLength(1);
+  });
+
+  it('should support new album_torrent_map columns: trackFileIndex, albumFileStart, albumFileEnd', () => {
+    const db = getDb();
+    const hash = 'd'.repeat(40);
+
+    db.insert(schema.torrents).values({
+      hash,
+      name: 'Test Torrent',
+      size: 1000,
+    }).run();
+
+    db.insert(schema.albumTorrentMap).values({
+      albumTitle: 'Multi Album',
+      artistName: 'Multi Artist',
+      torrentHash: hash,
+      magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      trackFileIndex: 5,
+      albumFileStart: 3,
+      albumFileEnd: 8,
+    }).run();
+
+    const result = db
+      .select()
+      .from(schema.albumTorrentMap)
+      .where(eq(schema.albumTorrentMap.albumTitle, 'Multi Album'))
+      .get();
+
+    expect(result).toBeDefined();
+    expect(result!.trackFileIndex).toBe(5);
+    expect(result!.albumFileStart).toBe(3);
+    expect(result!.albumFileEnd).toBe(8);
   });
 });

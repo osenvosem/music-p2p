@@ -48,12 +48,14 @@ export const torrents = sqliteTable('torrents', {
   size: integer('size').notNull(),
   seeders: integer('seeders').default(0),
   leechers: integer('leechers').default(0),
-  contentType: text('content_type'),
+  scope: text('scope').default('album'),
   filesList: text('files_list'),
+  realFileList: text('real_file_list'),
   magnetUri: text('magnet_uri'),
   metadataSource: text('metadata_source').default('unknown'),
   albumTitle: text('album_title'),
   artistName: text('artist_name'),
+  artistId: text('artist_id').references(() => artists.id),
   cachedAt: text('cached_at').default('CURRENT_TIMESTAMP'),
 });
 
@@ -62,10 +64,23 @@ export const albumTorrentMap = sqliteTable('album_torrent_map', {
   albumTitle: text('album_title').notNull(),
   artistName: text('artist_name').notNull(),
   trackTitle: text('track_title'),
-  albumId: text('album_id'),
-  trackId: text('track_id'),
-  torrentHash: text('torrent_hash').notNull(),
+  albumId: text('album_id').references(() => albums.id),
+  trackId: text('track_id').references(() => tracks.id),
+  torrentHash: text('torrent_hash').notNull().references(() => torrents.hash),
   magnetUri: text('magnet_uri').notNull(),
+  metadataSource: text('metadata_source').default('unknown'),
+  trackFileIndex: integer('track_file_index'),
+  albumFileStart: integer('album_file_start'),
+  albumFileEnd: integer('album_file_end'),
+  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+});
+
+export const trackTorrentMap = sqliteTable('track_torrent_map', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  trackId: text('track_id').notNull().references(() => tracks.id),
+  torrentHash: text('torrent_hash').notNull().references(() => torrents.hash),
+  fileIndex: integer('file_index').notNull(),
+  magnetUri: text('magnet_uri'),
   metadataSource: text('metadata_source').default('unknown'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
 });
