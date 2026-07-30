@@ -1,0 +1,4 @@
+version: '3.8'
+
+services:
+  # Prowlarr runs externally at http://192.168.8.100:9696

@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { albumRoute } from '@/router';
+import { usePlayerStore } from '@/stores/playerStore';
+import { playTrack as playTrackApi } from '@/api';
+import type { Album as AlbumType, Track } from '@music-p2p/shared';
+
+export function AlbumPage() {
+  const { id } = albumRoute.useParams();
+  const [album, setAlbum] = useState<AlbumType | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    setError(null);
+
+    fetch(`/api/artists/${id}/albums/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Album not found');
+        return res.json();
+      })
+      .then((data) => {
+        setAlbum(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent-green border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (error || !album) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center text-muted-foreground">
+        {error || 'Album not found'}
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex flex-col md:flex-row gap-8 mb-10">
+        <div className="w-48 h-48 shrink-0 overflow-hidden bg-muted rounded-lg">
+          {album.imageUrl ? (
+            <img
+              src={album.imageUrl}
+              alt={album.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground text-4xl font-medium">
+              {album.title.charAt(0)}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col justify-center">
+          <h1 className="text-3xl font-medium tracking-tight mb-1">{album.title}</h1>
+          {album.artist && (
+            <Link
+              to="/artist/$id"
+              params={{ id: album.artistId }}
+              className="text-sm text-muted-foreground hover:underline mb-1"
+            >
+              {album.artist}
+            </Link>
+          )}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+            {album.year && <span>{album.year}</span>}
+            {album.format && (
+              <span className="uppercase tracking-wider border border-border px-1.5 py-0.5">
+                {album.format}
+              </span>
+            )}
+            {album.label && <span>{album.label}</span>}
+          </div>
+        </div>
+      </div>
+
+      <h2 className="text-lg font-medium tracking-tight mb-4">Tracklist</h2>
+      <div className="border-t border-border">
+        {album.tracklist.map((track) => (
+          <TrackRow
+            key={track.id}
+            track={track}
+            album={album}
+            artistName={album.artist}
+          />
+        ))}
+        {album.tracklist.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">
+            No tracks available
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TrackRow({
+  track,
+  album,
+  artistName,
+}: {
+  track: Track;
+  album: AlbumType;
+  artistName: string;
+}) {
+  const [isLoading, setIsLoading] = useState(false);
+  const { currentTrack, playTrack: playTrackAction } = usePlayerStore();
+
+  const isActive = currentTrack?.id === track.id;
+
+  const handlePlay = async () => {
+    if (isActive) return;
+    setIsLoading(true);
+
+    try {
+      const torrentData = await playTrackApi(
+        track.id,
+        album.id,
+        track.title,
+        artistName,
+        album.title,
+        track.position
+      );
+      await playTrackAction(track, artistName, album.title, torrentData);
+    } catch {
+      console.error('Failed to play track');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div
+      className={`flex items-center gap-3 px-4 py-2.5 hover:opacity-70 transition-opacity border-b border-border ${isActive ? 'bg-muted' : ''}`}
+    >
+      <span className="w-6 text-center text-xs text-muted-foreground">
+        {track.position}
+      </span>
+      <button
+        onClick={handlePlay}
+        disabled={isLoading}
+        className="flex-1 flex items-center gap-2 text-left min-w-0"
+      >
+        {isLoading ? (
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />
+        ) : isActive ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="text-accent-green shrink-0"
+          >
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        ) : (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-muted-foreground shrink-0"
+          >
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+        )}
+        <span className={`text-sm truncate ${isActive ? 'text-accent-green' : ''}`}>
+          {track.title}
+        </span>
+      </button>
+      {track.duration && (
+        <span className="text-xs text-muted-foreground">{track.duration}</span>
+      )}
+    </div>
+  );
+}
