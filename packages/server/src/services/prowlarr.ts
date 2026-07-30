@@ -34,6 +34,26 @@ function isMp3320(name: string): boolean {
   return hasMp3 && (has320 || hasVbr);
 }
 
+export function isLive(title: string): boolean {
+  return /[\s(][Ll]ive[\s)]/.test(title);
+}
+
+export function detectScope(title: string): 'album' | 'discography' | 'single' {
+  const lower = title.toLowerCase();
+  if (lower.includes('discography') || lower.includes('complete') || lower.includes('box set') || lower.includes('greatest hits')) {
+    return 'discography';
+  }
+  if (lower.includes('single') || lower.includes('ep ')) {
+    return 'single';
+  }
+  return 'album';
+}
+
+function extractArtist(title: string): string | null {
+  const match = title.match(/^([^(-]+?)\s*[-–]\s*/);
+  return match ? match[1].trim() : null;
+}
+
 function isAudioCategory(categories: { id: number }[]): boolean {
   return categories.some((c) => c.id >= 3000 && c.id < 4000);
 }
@@ -83,8 +103,10 @@ export async function searchTorrents(
           size: release.size,
           seeders: release.seeders ?? 0,
           leechers: release.leechers ?? 0,
+          scope: detectScope(release.title),
           filesList: JSON.stringify(filesData),
           magnetUri,
+          artistName: extractArtist(release.title) || null,
         }).run();
       }
 

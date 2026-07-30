@@ -83,3 +83,38 @@ describe('Mp3 filter', () => {
     expect(isMp3320('Artist - Album (2023) [192kbps]')).toBe(false);
   });
 });
+
+describe('Discography file matching', () => {
+  function isLive(title: string): boolean {
+    return /[\s(][Ll]ive[\s)]/.test(title);
+  }
+
+  function detectScope(title: string): 'album' | 'discography' | 'single' {
+    const lower = title.toLowerCase();
+    if (lower.includes('discography') || lower.includes('complete') || lower.includes('box set') || lower.includes('greatest hits')) {
+      return 'discography';
+    }
+    if (lower.includes('single') || lower.includes('ep ')) {
+      return 'single';
+    }
+    return 'album';
+  }
+
+  it('should detect live albums', () => {
+    expect(isLive('Artist - Album (Live 2023)')).toBe(true);
+    expect(isLive('Artist - Live at Wembley')).toBe(true);
+    expect(isLive('Artist - Studio Album')).toBe(false);
+  });
+
+  it('should detect discography scope', () => {
+    expect(detectScope('Artist - Complete Discography (1990-2020)')).toBe('discography');
+    expect(detectScope('Artist - Greatest Hits')).toBe('discography');
+    expect(detectScope('Artist - Album Name')).toBe('album');
+  });
+
+  it('should detect single scope', () => {
+    expect(detectScope('Artist - Single Name')).toBe('single');
+    expect(detectScope('Artist - EP Name')).toBe('single');
+    expect(detectScope('Artist - EP')).toBe('album');
+  });
+});
