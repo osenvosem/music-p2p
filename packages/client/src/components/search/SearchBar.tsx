@@ -60,7 +60,7 @@ export function SearchBar({ hero }: SearchBarProps) {
     setValue('');
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setQuery('');
-    setSearchResults({ query: '', results: [], source: '' });
+    setSearchResults({ query: '', tracks: [], artists: [], albums: [], source: '' });
     inputRef.current?.focus();
   };
 

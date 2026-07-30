@@ -1,21 +1,71 @@
 import { Link } from '@tanstack/react-router';
 import { useSearchStore } from '@/stores/searchStore';
+import type { MusicResult } from '@music-p2p/shared';
 
 export function SearchResultList() {
-  const { results } = useSearchStore();
-
-  const artists = results.filter((r) => r.type === 'artist');
-  const albums = results.filter((r) => r.type === 'album');
+  const { tracks, artists, albums } = useSearchStore();
 
   return (
     <div className="space-y-12">
+      {tracks.length > 0 && (
+        <section>
+          <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-6">
+            Tracks
+          </h3>
+          <div className="divide-y divide-border border-t border-b border-border">
+            {tracks.map((track) => (
+              <div
+                key={track.id}
+                className="flex items-center gap-4 py-3 px-2 -mx-2 hover:bg-secondary transition-colors cursor-pointer"
+              >
+                <div className="w-12 h-12 shrink-0 overflow-hidden bg-muted">
+                  {track.albumImageUrl ? (
+                    <img
+                      src={track.albumImageUrl}
+                      alt={track.albumTitle}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1"
+                      >
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                      </svg>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{track.title}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {track.artistName} — {track.albumTitle}
+                  </p>
+                </div>
+                {track.duration && (
+                  <span className="text-xs text-muted-foreground shrink-0">{track.duration}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {artists.length > 0 && (
         <section>
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-6">
             Artists
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-px bg-border">
-            {artists.map((artist) => (
+            {artists.map((artist: MusicResult) => (
               <Link
                 key={artist.id}
                 to="/artist/$id"
@@ -68,7 +118,7 @@ export function SearchResultList() {
             Albums
           </h3>
           <div className="divide-y divide-border border-t border-b border-border">
-            {albums.map((album) => (
+            {albums.map((album: MusicResult) => (
               <Link
                 key={album.id}
                 to="/album/$id"

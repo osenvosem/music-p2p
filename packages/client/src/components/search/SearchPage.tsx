@@ -3,11 +3,12 @@ import { SearchBar } from '@/components/search/SearchBar';
 import { SearchResultList } from '@/components/search/SearchResultList';
 
 export function SearchPage() {
-  const { query, results, isLoading, error } = useSearchStore();
+  const { query, tracks, artists, albums, isLoading, error } = useSearchStore();
 
   const showHero = !query && !isLoading && !error;
-  const hasNoResults = query && !isLoading && !error && results.length === 0;
-  const showResults = query && !isLoading && !error && results.length > 0;
+  const hasResults = tracks.length > 0 || artists.length > 0 || albums.length > 0;
+  const hasNoResults = query && !isLoading && !error && !hasResults;
+  const showResults = query && !isLoading && !error && hasResults;
 
   if (showHero) {
     return (
