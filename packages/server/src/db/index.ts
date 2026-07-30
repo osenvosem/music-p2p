@@ -157,7 +157,7 @@ export function initDb(): void {
   `);
 
   // Migrations for existing databases
-  const torrentColumns = database.prepare("PRAGMA table_info('torrents')").all();
+  const torrentColumns = database.prepare("PRAGMA table_info('torrents')").all() as { name: string }[];
   const torrentColNames = torrentColumns.map(c => c.name);
   if (!torrentColNames.includes('scope')) {
     database.exec("ALTER TABLE torrents ADD COLUMN scope TEXT DEFAULT 'album'");
@@ -169,7 +169,7 @@ export function initDb(): void {
     database.exec("ALTER TABLE torrents ADD COLUMN artist_id TEXT REFERENCES artists(id)");
   }
 
-  const atmColumns = database.prepare("PRAGMA table_info('album_torrent_map')").all();
+  const atmColumns = database.prepare("PRAGMA table_info('album_torrent_map')").all() as { name: string }[];
   const atmColNames = atmColumns.map(c => c.name);
   if (!atmColNames.includes('track_file_index')) {
     database.exec("ALTER TABLE album_torrent_map ADD COLUMN track_file_index INTEGER");

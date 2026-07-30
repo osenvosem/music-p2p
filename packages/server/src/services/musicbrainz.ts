@@ -277,12 +277,14 @@ const musicbrainzService: MetadataProvider = {
           const release = rec['releases']?.[0];
           if (!release) continue;
 
-          const trackId = rec.id;
+          const imageUrl = await fetchCoverArt(release.id).catch(() => undefined);
+
           tracks.push({
-            id: trackId,
+            id: rec.id,
             title: rec.title || 'Unknown',
             albumId: release.id,
             albumTitle: release.title || '',
+            albumImageUrl: imageUrl,
             artistName: artist,
             artistId,
             position: rec['track-number'] || 0,
@@ -296,10 +298,12 @@ const musicbrainzService: MetadataProvider = {
       if (artistsResp.status === 'fulfilled') {
         const artistData = artistsResp.value.data.artists || [];
         for (const a of artistData.slice(0, 5)) {
+          const coverArt = await fetchArtistCoverArt(a.id).catch(() => undefined);
           artists.push({
             type: 'artist',
             id: a.id,
             name: a.name || a['sort-name'] || 'Unknown',
+            coverArt,
             source: 'musicbrainz',
             musicbrainzId: a.id,
           });

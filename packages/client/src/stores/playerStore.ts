@@ -117,7 +117,29 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     audioElement = new Audio();
     audioElement.volume = get().volume;
 
-    const setupAudioEvents = () => {
+    let p2pFailed = false;
+    let fallbackTriggered = false;
+
+    const tryServerFallback = () => {
+      if (fallbackTriggered || p2pFailed) return;
+      fallbackTriggered = true;
+      console.warn('[player] Falling back to server stream');
+
+      if (audioElement) {
+        audioElement.pause();
+        audioElement.src = '';
+        audioElement.load();
+      }
+
+      if (torrentData.serverSeed && torrentData.streamUrl && audioElement) {
+        audioElement.src = torrentData.streamUrl;
+        setupAudioEventsForPlayback();
+      } else {
+        set({ error: 'No playback source available', loading: false });
+      }
+    };
+
+    const setupAudioEventsForPlayback = () => {
       if (!audioElement) return;
       audioElement.addEventListener('canplay', () => {
         audioElement?.play()
@@ -134,6 +156,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       audioElement.addEventListener('ended', () => {
         set({ isPlaying: false, loading: false });
       });
+
+      audioElement.addEventListener('error', () => {
+        if (get().loading && !get().isPlaying) {
+          set({ error: 'Playback failed. No seeders available.', loading: false });
+        }
+      }, { once: true });
     };
 
     useCacheStore.getState().saveTorrentLink(
@@ -141,11 +169,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       { magnetUri: torrentData.magnetUri, torrentHash: torrentData.torrentHash, fileIndex: torrentData.selectedFileIndex }
     );
 
+    // Route 1 (Primary): Browser WebTorrent P2P
     try {
       const { client } = get();
       if (!client) await get().initClient();
       const currentClient = get().client;
-      if (!currentClient) return;
+      if (!currentClient) {
+        tryServerFallback();
+        return;
+      }
 
       const magnet = torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
 
@@ -154,14 +186,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       );
 
       if (existingTorrent) {
-        handleTorrentReady(existingTorrent, torrentData.selectedFileIndex);
+        await setupP2PPlayback(existingTorrent, torrentData.selectedFileIndex);
         return;
       }
 
       const torrent = await new Promise<WTTorrent>((resolve, reject) => {
         const timeout = setTimeout(
           () => reject(new Error('P2P timeout')),
-          10000
+          15000
         );
         (currentClient as any).add(magnet, { strategy: 'sequential' }, (t: WTTorrent) => {
           clearTimeout(timeout);
@@ -173,56 +205,76 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         });
       });
 
-      function handleTorrentReady(torrent: WTTorrent, fileIndex: number) {
-        const mp3Files = torrent.files.filter((f: WTFile) => f.name.toLowerCase().endsWith('.mp3'));
-        const file = mp3Files[fileIndex] || mp3Files[0];
-
-        if (!file) {
-          set({ error: 'No MP3 file found in torrent', loading: false });
-          return;
-        }
-
-        file.select();
-
-        torrent.files.forEach((f: WTFile) => {
-          if (f !== file && f.name.toLowerCase().endsWith('.mp3')) {
-            const fivePercentBytes = Math.floor(f.length * 0.05);
-            const pieceLength = torrent.pieceLength;
-            const endPiece = Math.min(Math.ceil(fivePercentBytes / pieceLength), torrent.pieces.length - 1);
-            try { f.select(0, endPiece, 1); } catch { /* ignore */ }
-          }
-        });
-
-        file.renderTo(audioElement!, { mediaType: 'audio/mpeg' });
-        setupAudioEvents();
-      }
-
-      handleTorrentReady(torrent, torrentData.selectedFileIndex);
+      await setupP2PPlayback(torrent, torrentData.selectedFileIndex);
     } catch (err) {
+      p2pFailed = true;
       console.warn('[player] P2P failed, falling back to server stream:', err);
+      tryServerFallback();
+    }
 
-      if (torrentData.serverSeed && torrentData.streamUrl) {
-        audioElement.src = torrentData.streamUrl;
-        setupAudioEvents();
+    async function setupP2PPlayback(torrent: WTTorrent, fileIndex: number) {
+      const mp3Files = torrent.files.filter((f: WTFile) => f.name.toLowerCase().endsWith('.mp3'));
+      const file = mp3Files[fileIndex] || mp3Files[0];
 
-        audioElement.play()
-          .then(() => set({ isPlaying: true, loading: false }))
-          .catch(() => {
-            audioElement!.addEventListener('canplay', () => {
-              audioElement?.play()
-                .then(() => set({ isPlaying: true, loading: false }))
-                .catch(() => set({ error: 'Playback blocked by browser', loading: false }));
-            }, { once: true });
-          });
-
-        streamTimeout = setTimeout(() => {
-          if (get().loading) {
-            set({ error: 'Stream timeout. The torrent may have no seeders.', loading: false });
-          }
-        }, 120000);
-      } else {
-        set({ error: err instanceof Error ? err.message : 'Failed to play track', loading: false });
+      if (!file) {
+        set({ error: 'No MP3 file found in torrent', loading: false });
+        return;
       }
+
+      file.select();
+
+      torrent.files.forEach((f: WTFile) => {
+        if (f !== file && f.name.toLowerCase().endsWith('.mp3')) {
+          const fivePercentBytes = Math.floor(f.length * 0.05);
+          const pieceLength = torrent.pieceLength;
+          const endPiece = Math.min(Math.ceil(fivePercentBytes / pieceLength), torrent.pieces.length - 1);
+          try { f.select(0, endPiece, 1); } catch { /* ignore */ }
+        }
+      });
+
+      // Set up audio error handler for P2P fallback BEFORE renderTo
+      audioElement!.onerror = () => {
+        if (!p2pFailed && get().loading) {
+          p2pFailed = true;
+          tryServerFallback();
+        }
+      };
+
+      file.renderTo(audioElement!, { mediaType: 'audio/mpeg' });
+
+      // Set up canplay/timeupdate/ended
+      audioElement!.addEventListener('canplay', () => {
+        audioElement?.play()
+          .then(() => set({ isPlaying: true, loading: false }))
+          .catch(() => set({ error: 'Playback blocked by browser', loading: false }));
+      }, { once: true });
+
+      audioElement!.addEventListener('timeupdate', () => {
+        if (audioElement) {
+          set({ progress: audioElement.currentTime, duration: audioElement.duration || 0 });
+        }
+      });
+
+      audioElement!.addEventListener('ended', () => {
+        set({ isPlaying: false, loading: false });
+      });
+
+      // If audio doesn't start playing within 15s, fall back to server
+      streamTimeout = setTimeout(() => {
+        if (get().loading && !get().isPlaying && !p2pFailed) {
+          p2pFailed = true;
+          tryServerFallback();
+        }
+      }, 15000);
+    }
+
+    // Server stream timeout
+    if (torrentData.serverSeed && torrentData.streamUrl) {
+      streamTimeout = setTimeout(() => {
+        if (get().loading && !get().isPlaying) {
+          set({ error: 'Stream timeout. The torrent may have no seeders.', loading: false });
+        }
+      }, 120000);
     }
   },
 

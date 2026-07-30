@@ -15,7 +15,7 @@ export function SearchResultList() {
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-4">
             Songs
           </h3>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4">
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 relative z-0">
             {tracks.map((track, i) => (
               <TrackCard key={track.id} track={track} index={i} />
             ))}
@@ -127,7 +127,7 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
   return (
     <button
       onClick={handlePlay}
-      className={`flex-shrink-0 w-40 group text-left rounded-lg overflow-hidden glass transition-all duration-200 hover:scale-[1.02] animate-fade-in ${isActive ? 'ring-1 ring-white/20' : ''}`}
+      className={`flex-shrink-0 w-40 group text-left rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-white/20 animate-fade-in relative z-0 hover:z-10 ${isActive ? 'ring-1 ring-white/30' : ''}`}
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="aspect-square overflow-hidden bg-muted relative">
