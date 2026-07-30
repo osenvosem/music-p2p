@@ -6,7 +6,7 @@ export function Header() {
   const { clearSearch } = useSearchStore();
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full glass-strong">
       <div className="flex h-16 items-center px-6 lg:px-8">
         <Link
           to="/"

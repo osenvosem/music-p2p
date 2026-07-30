@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
 import { playTrack as playTrackApi } from '@/api';
+import { LiveBadge } from '@/components/ui/LiveBadge';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
 export function AlbumPage() {
@@ -50,7 +51,7 @@ export function AlbumPage() {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row gap-8 mb-10">
-        <div className="w-48 h-48 shrink-0 overflow-hidden bg-muted rounded-lg">
+        <div className="relative w-48 h-48 shrink-0 overflow-hidden glass rounded-xl">
           {album.imageUrl ? (
             <img
               src={album.imageUrl}
@@ -62,6 +63,7 @@ export function AlbumPage() {
               {album.title.charAt(0)}
             </div>
           )}
+          {/\s[Ll]ive\b|\bLive\b|\(Live\)/.test(album.title) && <LiveBadge />}
         </div>
         <div className="flex flex-col justify-center">
           <h1 className="text-3xl font-medium tracking-tight mb-1">{album.title}</h1>
@@ -143,7 +145,7 @@ function TrackRow({
 
   return (
     <div
-      className={`flex items-center gap-3 px-4 py-2.5 hover:opacity-70 transition-opacity border-b border-border ${isActive ? 'bg-muted' : ''}`}
+      className={`flex items-center gap-3 px-4 py-2.5 hover:bg-secondary/50 transition-colors border-b border-border rounded ${isActive ? 'glass' : ''}`}
     >
       <span className="w-6 text-center text-xs text-muted-foreground">
         {track.position}

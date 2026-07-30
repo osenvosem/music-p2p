@@ -23,7 +23,7 @@ export function Player() {
   const progressPercent = duration > 0 ? (progress / duration) * 100 : 0;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background">
+    <div className="fixed bottom-0 left-0 right-0 z-50 glass-strong">
       <div className="h-0.5 bg-muted">
         <div
           className="h-full bg-foreground transition-all"
@@ -45,7 +45,7 @@ export function Player() {
           {!error && (
             <button
               onClick={isPlaying ? pause : resume}
-              className="p-2 hover:opacity-70 transition-opacity"
+              className="p-2 hover:scale-95 transition-transform"
             >
               {isPlaying ? (
                 <svg
@@ -74,7 +74,7 @@ export function Player() {
 
           <button
             onClick={stop}
-            className="p-2 hover:opacity-70 transition-opacity"
+            className="p-2 hover:scale-95 transition-transform"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
