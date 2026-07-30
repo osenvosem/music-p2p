@@ -101,7 +101,7 @@ export function SearchBar({ hero }: SearchBarProps) {
           onKeyDown={handleKeyDown}
           className={cn(
             'w-full text-foreground placeholder:text-muted-foreground transition-all',
-            hero && 'h-16 pl-14 pr-14 text-lg border-2 bg-secondary/50 border-border hover:border-muted-foreground/30 focus-visible:ring-2 focus-visible:ring-ring/30 rounded-xl shadow-sm',
+            hero && 'h-16 pl-14 pr-14 text-lg glass border-transparent rounded-xl shadow-sm',
             !hero && 'h-9 pl-9 pr-8 text-sm bg-background border-input'
           )}
         />

@@ -8,7 +8,6 @@ export function SearchPage() {
   const showHero = !query && !isLoading && !error;
   const hasResults = tracks.length > 0 || artists.length > 0 || albums.length > 0;
   const hasNoResults = query && !isLoading && !error && !hasResults;
-  const showResults = query && !isLoading && !error && hasResults;
 
   if (showHero) {
     return (
@@ -33,7 +32,7 @@ export function SearchPage() {
         <SearchBar hero />
       </div>
 
-      {isLoading && (
+      {isLoading && !hasResults && (
         <div className="flex items-center justify-center py-24">
           <div className="flex flex-col items-center gap-3">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
@@ -42,18 +41,9 @@ export function SearchPage() {
         </div>
       )}
 
-      {isCacheOnly && hasResults && (
-        <div className="flex items-center justify-center py-2">
-          <p className="text-xs text-muted-foreground flex items-center gap-2">
-            <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
-            Showing cached results — still searching...
-          </p>
-        </div>
-      )}
-
-      {error && (
+      {error && !hasResults && (
         <div className="flex items-center justify-center py-16">
-          <div className="text-sm text-destructive border border-destructive/30 px-4 py-3">
+          <div className="text-sm text-destructive glass px-4 py-3 rounded-lg">
             {error}
           </div>
         </div>
@@ -65,9 +55,16 @@ export function SearchPage() {
         </p>
       )}
 
-      {showResults && (
+      {hasResults && (
         <div className="pb-24">
           <SearchResultList />
+          {isCacheOnly && (
+            <div className="flex items-center justify-center gap-2 mt-6 animate-pulse-glow">
+              <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+              <p className="text-xs text-muted-foreground">Still searching...</p>
+              <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+            </div>
+          )}
         </div>
       )}
     </div>
