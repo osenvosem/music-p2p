@@ -47,6 +47,20 @@ interface PlayTorrentData {
   magnetUri: string;
 }
 
+const SHUFFLE_KEY = 'player:shuffle';
+const REPEAT_KEY = 'player:repeat';
+
+function loadShuffle(): boolean {
+  try { return localStorage.getItem(SHUFFLE_KEY) === 'true'; } catch { return false; }
+}
+function loadRepeat(): RepeatMode {
+  try {
+    const v = localStorage.getItem(REPEAT_KEY);
+    if (v === 'album' || v === 'track') return v;
+    return 'off';
+  } catch { return 'off'; }
+}
+
 let audioElement: HTMLAudioElement | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
@@ -61,8 +75,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   selectedFileIndex: null,
   error: null,
   loading: false,
-  shuffle: false,
-  repeat: 'off',
+  shuffle: loadShuffle(),
+  repeat: loadRepeat(),
   tracklist: [],
   tracklistIndex: -1,
   client: null,
@@ -101,11 +115,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       tracklistIndex: index,
     });
 
-    if (audioElement) {
-      audioElement.pause();
-      audioElement.src = '';
-      audioElement.load();
-      audioElement = null;
+    const prevAudio = audioElement;
+    audioElement = null;
+    if (prevAudio) {
+      prevAudio.pause();
+      prevAudio.src = '';
+      prevAudio.load();
     }
 
     audioElement = new Audio();
@@ -132,10 +147,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
       audioElement.addEventListener('ended', () => {
         get().playNext();
-      });
+      }, { once: true });
 
       audioElement.addEventListener('error', () => {
-        if (get().loading && !get().isPlaying) {
+        if (audioElement === this && get().loading && !get().isPlaying) {
           set({ error: 'Playback failed. No peers available — try again later or check network.', loading: false });
         }
       }, { once: true });
@@ -274,17 +289,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   toggleShuffle: () => {
-    set((state) => ({ shuffle: !state.shuffle }));
+    set((state) => {
+      const next = !state.shuffle;
+      try { localStorage.setItem(SHUFFLE_KEY, String(next)); } catch { /* noop */ }
+      return { shuffle: next };
+    });
   },
 
   toggleRepeat: () => {
-    set((state) => ({
-      repeat: state.repeat === 'off' ? 'album' : state.repeat === 'album' ? 'track' : 'off',
-    }));
+    set((state) => {
+      const next = state.repeat === 'off' ? 'album' : state.repeat === 'album' ? 'track' : 'off';
+      try { localStorage.setItem(REPEAT_KEY, next); } catch { /* noop */ }
+      return { repeat: next };
+    });
   },
 
   playNext: async () => {
-    const { tracklist, tracklistIndex, shuffle, repeat, artistName, albumTitle } = get();
+    const { tracklist, tracklistIndex, shuffle, repeat, artistName, albumTitle, loading } = get();
+    if (loading) return;
     if (tracklist.length === 0) {
       set({ isPlaying: false });
       return;
@@ -328,7 +350,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playPrev: async () => {
-    const { tracklist, tracklistIndex, artistName, albumTitle } = get();
+    const { tracklist, tracklistIndex, artistName, albumTitle, loading } = get();
+    if (loading) return;
     // If more than 3 seconds into the track, restart it
     if (get().progress > 3) {
       get().seek(0);

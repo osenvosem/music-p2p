@@ -11,7 +11,7 @@ export function SearchPage() {
 
   if (showHero) {
     return (
-      <div className="relative flex items-center justify-center px-4 overflow-hidden mb-[-8rem]" style={{ height: 'calc(100vh - 4rem)' }}>
+      <div className="relative flex items-center justify-center px-4 overflow-hidden" style={{ height: 'calc(100vh - 3.5rem)' }}>
         <div className="flex flex-col items-center gap-5 w-full max-w-2xl">
           <div className="text-center">
             <p className="text-sm text-muted-foreground tracking-wide">

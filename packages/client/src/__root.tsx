@@ -4,9 +4,9 @@ import { Player } from './components/player/Player';
 
 export const Route = createRootRoute({
   component: () => (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen overflow-hidden bg-background">
       <Header />
-      <main className="pb-32">
+      <main className="overflow-y-auto" style={{ height: 'calc(100vh - 3.5rem)' }}>
         <Outlet />
       </main>
       <Player />
