@@ -118,12 +118,15 @@ function TrackRow({
   artistName: string;
 }) {
   const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, playTrack: playTrackAction, setError } = usePlayerStore();
+  const { currentTrack, isPlaying, playTrack: playTrackAction, togglePause, setError } = usePlayerStore();
 
   const isActive = currentTrack?.id === track.id;
 
   const handlePlay = async () => {
-    if (isActive) return;
+    if (isActive) {
+      togglePause();
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -135,7 +138,7 @@ function TrackRow({
         album.title,
         track.position
       );
-      await playTrackAction(track, artistName, album.title, torrentData);
+      await playTrackAction(track, artistName, album.title, torrentData, album.tracklist);
     } catch (err) {
       if (err instanceof PlayError) {
         setError(err.message);
@@ -159,7 +162,7 @@ function TrackRow({
       >
         {isLoading ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />
-        ) : isActive ? (
+        ) : isActive && isPlaying ? (
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="16"
@@ -170,6 +173,17 @@ function TrackRow({
           >
             <rect x="6" y="4" width="4" height="16" rx="1" />
             <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        ) : isActive && !isPlaying ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            className="text-accent-green shrink-0"
+          >
+            <polygon points="6 3 20 12 6 21 6 3" />
           </svg>
         ) : (
           <svg

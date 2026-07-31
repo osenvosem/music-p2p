@@ -104,13 +104,17 @@ export function SearchResultList() {
 
 function TrackCard({ track, index }: { track: { id: string; title: string; albumTitle: string; artistName: string; albumId: string; albumImageUrl?: string; position: number; duration?: string }; index: number }) {
   const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, playTrack: playTrackAction, setError } = usePlayerStore();
+  const { currentTrack, isPlaying, playTrack: playTrackAction, togglePause, setError } = usePlayerStore();
   const isActive = currentTrack?.id === track.id;
 
   const handlePlay = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (isActive || isLoading) return;
+    if (isActive) {
+      togglePause();
+      return;
+    }
+    if (isLoading) return;
     setIsLoading(true);
     try {
       const torrentData = await playTrackApi(track.id, track.albumId, track.title, track.artistName, track.albumTitle, track.position);
@@ -145,8 +149,10 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
         <div className={`absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
           {isLoading ? (
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
-          ) : isActive ? (
+          ) : isActive && isPlaying ? (
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
+          ) : isActive && !isPlaying ? (
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white"><polygon points="6 3 20 12 6 21 6 3" /></svg>
           ) : (
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5"><polygon points="6 3 20 12 6 21 6 3" /></svg>
           )}
