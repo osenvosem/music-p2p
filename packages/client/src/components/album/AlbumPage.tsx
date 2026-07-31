@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
-import { playTrack as playTrackApi, PlayError } from '@/api';
+import { playTrack as playTrackApi, preloadAlbum, PlayError } from '@/api';
 import { LiveBadge } from '@/components/ui/LiveBadge';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
@@ -25,6 +25,8 @@ export function AlbumPage() {
       .then((data) => {
         setAlbum(data);
         setLoading(false);
+        // Start preloading torrent in background
+        preloadAlbum(data.artist, data.title).catch(() => {});
       })
       .catch((err) => {
         setError(err.message);
@@ -117,17 +119,18 @@ function TrackRow({
   album: AlbumType;
   artistName: string;
 }) {
-  const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, isPlaying, playTrack: playTrackAction, togglePause, setError } = usePlayerStore();
+  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
+  const [playError, setPlayError] = useState<string | null>(null);
 
   const isActive = currentTrack?.id === track.id;
+  const isTrackLoading = loading && isActive;
 
   const handlePlay = async () => {
+    setPlayError(null);
     if (isActive) {
       togglePause();
       return;
     }
-    setIsLoading(true);
 
     try {
       const torrentData = await playTrackApi(
@@ -138,13 +141,12 @@ function TrackRow({
         album.title,
         track.position
       );
-      await playTrackAction(track, artistName, album.title, torrentData, album.tracklist);
+      await playTrackAction(track, artistName, album.title, torrentData, album.tracklist, album.imageUrl || undefined);
     } catch (err) {
       if (err instanceof PlayError) {
-        setError(err.message);
+        setPlayError(err.message);
+        setTimeout(() => setPlayError(null), 5000);
       }
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -157,10 +159,10 @@ function TrackRow({
       </span>
       <button
         onClick={handlePlay}
-        disabled={isLoading}
+        disabled={isTrackLoading}
         className="flex-1 flex items-center gap-2 text-left min-w-0"
       >
-        {isLoading ? (
+        {isTrackLoading ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />
         ) : isActive && isPlaying ? (
           <svg
@@ -205,9 +207,11 @@ function TrackRow({
           {track.title}
         </span>
       </button>
-      {track.duration && (
+      {playError ? (
+        <span className="text-xs text-red-400 truncate max-w-[200px]">{playError}</span>
+      ) : track.duration ? (
         <span className="text-xs text-muted-foreground">{track.duration}</span>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -166,6 +166,28 @@ export async function saveTorrentLink(
   }).run();
 }
 
+export function getTrackTorrentLink(trackId: string): {
+  torrentHash: string;
+  fileIndex: number;
+  magnetUri: string | null;
+} | null {
+  const db = getDb();
+  const row = db
+    .select()
+    .from(schema.trackTorrentMap)
+    .where(eq(schema.trackTorrentMap.trackId, trackId))
+    .orderBy(desc(schema.trackTorrentMap.createdAt))
+    .limit(1)
+    .get();
+
+  if (!row) return null;
+  return {
+    torrentHash: row.torrentHash,
+    fileIndex: row.fileIndex,
+    magnetUri: row.magnetUri,
+  };
+}
+
 export function getSavedTorrentLink(
   albumTitle: string,
   artistName: string,

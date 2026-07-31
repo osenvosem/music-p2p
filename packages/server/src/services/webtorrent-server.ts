@@ -209,5 +209,23 @@ function getActiveTorrentFiles(hash: string): { path: string; size: number; inde
   }));
 }
 
-export { addTorrent, getTorrentStatus, getActiveHashes, isAvailable, getActiveTorrentFiles, addWebRTCTrackers, getClient };
+function setFilePriority(hash: string, fileIndex: number): void {
+  const torrent = activeTorrents.get(hash.toLowerCase());
+  if (!torrent || !torrent.files || !torrent.files[fileIndex]) return;
+  for (let i = 0; i < torrent.files.length; i++) {
+    torrent.files[i].select(i === fileIndex ? 1 : 0);
+  }
+}
+
+function preloadFiles(hash: string): void {
+  const torrent = activeTorrents.get(hash.toLowerCase());
+  if (!torrent || !torrent.files) return;
+  for (const file of torrent.files) {
+    if (file.name.toLowerCase().endsWith('.mp3') || file.name.toLowerCase().endsWith('.flac')) {
+      file.select(1);
+    }
+  }
+}
+
+export { addTorrent, getTorrentStatus, getActiveHashes, isAvailable, getActiveTorrentFiles, addWebRTCTrackers, getClient, setFilePriority, preloadFiles };
 export type { TorrentStatus };

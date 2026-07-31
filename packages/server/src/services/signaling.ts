@@ -49,18 +49,54 @@ function createSignalingServer(server: any): WebSocketServer {
 
           if (!torrent && torrentRow?.magnetUri) {
             console.log(`[stream] Starting seed for: ${h}`);
-            await Promise.race([
-              addTorrent(torrentRow.magnetUri),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('seed timeout')), 60000)),
-            ]);
+            try {
+              await Promise.race([
+                addTorrent(torrentRow.magnetUri),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('seed timeout')), 60000)),
+              ]);
+            } catch (e) {
+              console.warn(`[stream] Seed failed for ${h}:`, (e as Error).message);
+            }
             torrent = client.torrents.find((t: any) => t.infoHash?.toLowerCase() === h);
           }
 
           if (torrent) {
+            // Wait for metadata if files aren't available yet
+            if (!torrent.files || torrent.files.length === 0) {
+              console.log(`[stream] Waiting for metadata: ${h}`);
+              await new Promise<void>((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('Metadata timeout')), 30000);
+                if (torrent.files && torrent.files.length > 0) {
+                  clearTimeout(timeout);
+                  resolve();
+                  return;
+                }
+                torrent.on('metadata', () => {
+                  clearTimeout(timeout);
+                  resolve();
+                });
+                torrent.on('error', (err: Error) => {
+                  clearTimeout(timeout);
+                  reject(err);
+                });
+              });
+            }
+
             const file = torrent.files[fileIndex];
             if (file) {
               console.log(`[stream] Streaming: ${file.name} (${file.length} bytes) progress: ${torrent.progress}`);
-              ws.send(JSON.stringify({ type: 'ready', size: file.length, name: file.name }));
+              ws.send(JSON.stringify({ type: 'ready', size: file.length, name: file.name, progress: torrent.progress }));
+
+              // Send progress updates to client
+              const progressInterval = setInterval(() => {
+                if (ws.readyState === 1) {
+                  ws.send(JSON.stringify({ type: 'progress', value: torrent.progress }));
+                } else {
+                  clearInterval(progressInterval);
+                }
+              }, 1000);
+
+              ws.on('close', () => clearInterval(progressInterval));
 
               // If torrent has no data (progress 0), try to read from disk
               if (torrent.progress === 0) {
@@ -110,7 +146,14 @@ function createSignalingServer(server: any): WebSocketServer {
                 });
               }
             } else {
-              ws.send(JSON.stringify({ type: 'error', message: 'File not found' }));
+              // Fallback: find first MP3 file
+              const mp3File = torrent.files.find((f: any) => f.name.toLowerCase().endsWith('.mp3'));
+              if (mp3File) {
+                console.log(`[stream] File index ${fileIndex} not found, falling back to: ${mp3File.name}`);
+                ws.send(JSON.stringify({ type: 'error', message: `File index ${fileIndex} not found, using first audio file` }));
+              } else {
+                ws.send(JSON.stringify({ type: 'error', message: `File index ${fileIndex} not found. Available: ${torrent.files.map((f: any) => f.name).join(', ')}` }));
+              }
             }
           } else {
             ws.send(JSON.stringify({ type: 'error', message: 'Torrent not available' }));

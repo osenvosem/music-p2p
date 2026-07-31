@@ -61,6 +61,10 @@ All metadata gets cached to SQLite. Artist fetch (`getArtist`) returns from cach
 - `better-sqlite3` allowed to build native code; all other native modules blocked in `pnpm-workspace.yaml`.
 - Express ETag disabled (`app.disable('etag')`). Search responses set `Cache-Control: no-cache`.
 - `.env` loaded via `dotenv/config` at import time (no manual `dotenv.config()` call).
+- Cached torrent selection (`scoreTorrentForAlbum` in `src/services/torrent.ts`) scores torrent names by album-title match, not just keyword presence + seeders — this fixes self-titled albums (e.g. Metallica's "Metallica") picking the wrong higher-seeded album. Fallback test seeds torrents directly into `packages/data/music-p2p.db`.
+- `track_torrent_map` lookups must use `getTrackTorrentLink()` from `src/services/metadata.ts` — raw `sqlite.prepare` rows return snake_case columns (`torrent_hash`, `file_index`), so casting to camelCase silently fails.
+- Server vitest runs test files serially (`fileParallelism: false`) because DB tests share the real SQLite file at `packages/data/music-p2p.db` (via `dbPathReset()`).
+- `packages/client/public/sw.min.js` is a copy of webtorrent 3.0.21's `dist/sw.min.js` (do NOT import the 2.5.1 CDN stub — version must match the client's webtorrent dep).
 
 ## AGENTS.md notes
 

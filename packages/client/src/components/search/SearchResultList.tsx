@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useSearchStore } from '@/stores/searchStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { playTrack as playTrackApi, PlayError } from '@/api';
-import { useState } from 'react';
 
 export function SearchResultList() {
   const { tracks, artists, albums } = useSearchStore();
@@ -103,19 +103,19 @@ export function SearchResultList() {
 }
 
 function TrackCard({ track, index }: { track: { id: string; title: string; albumTitle: string; artistName: string; albumId: string; albumImageUrl?: string; position: number; duration?: string }; index: number }) {
-  const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, isPlaying, playTrack: playTrackAction, togglePause, setError } = usePlayerStore();
+  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
+  const [playError, setPlayError] = useState<string | null>(null);
   const isActive = currentTrack?.id === track.id;
+  const isTrackLoading = loading && isActive;
 
   const handlePlay = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    setPlayError(null);
     if (isActive) {
       togglePause();
       return;
     }
-    if (isLoading) return;
-    setIsLoading(true);
     try {
       const torrentData = await playTrackApi(track.id, track.albumId, track.title, track.artistName, track.albumTitle, track.position);
       await playTrackAction(
@@ -126,10 +126,10 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
       );
     } catch (err) {
       if (err instanceof PlayError) {
-        setError(err.message);
+        setPlayError(err.message);
+        setTimeout(() => setPlayError(null), 5000);
       }
     }
-    finally { setIsLoading(false); }
   };
 
   return (
@@ -147,7 +147,7 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
           </div>
         )}
         <div className={`absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-          {isLoading ? (
+          {isTrackLoading ? (
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
           ) : isActive && isPlaying ? (
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="white"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
@@ -160,7 +160,11 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
       </div>
       <div className="p-2.5 space-y-0.5">
         <p className="text-xs font-medium truncate">{track.title}</p>
-        <p className="text-[11px] text-muted-foreground truncate">{track.artistName}</p>
+        {playError ? (
+          <p className="text-[10px] text-red-400 truncate">{playError}</p>
+        ) : (
+          <p className="text-[11px] text-muted-foreground truncate">{track.artistName}</p>
+        )}
       </div>
     </button>
   );

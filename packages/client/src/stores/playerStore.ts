@@ -9,9 +9,11 @@ interface PlayerState {
   currentTrack: Track | null;
   artistName: string;
   albumTitle: string;
+  albumImageUrl: string | null;
   isPlaying: boolean;
   progress: number;
   duration: number;
+  buffered: number;
   volume: number;
   torrentHash: string | null;
   selectedFileIndex: number | null;
@@ -25,7 +27,7 @@ interface PlayerState {
   client: any;
 
   initClient: () => Promise<void>;
-  playTrack: (track: Track, artist: string, albumTitle: string, torrentData: PlayTorrentData, tracklist?: Track[]) => Promise<void>;
+  playTrack: (track: Track, artist: string, albumTitle: string, torrentData: PlayTorrentData, tracklist?: Track[], albumImageUrl?: string) => Promise<void>;
   togglePause: () => void;
   stop: () => void;
   destroy: () => void;
@@ -33,6 +35,7 @@ interface PlayerState {
   setError: (error: string | null) => void;
   clearError: () => void;
   updateProgress: (progress: number, duration: number) => void;
+  updateBuffered: (buffered: number) => void;
   seek: (seconds: number) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
@@ -62,14 +65,17 @@ function loadRepeat(): RepeatMode {
 }
 
 let audioElement: HTMLAudioElement | null = null;
+let currentBlobUrl: string | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentTrack: null,
   artistName: '',
   albumTitle: '',
+  albumImageUrl: null,
   isPlaying: false,
   progress: 0,
   duration: 0,
+  buffered: 0,
   volume: 0.8,
   torrentHash: null,
   selectedFileIndex: null,
@@ -92,35 +98,53 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       try {
         const controller = await navigator.serviceWorker.register('/sw.min.js');
         await navigator.serviceWorker.ready;
+        if ((client as any).destroyed || get().client !== client) return;
         client.createServer({ controller });
-      } catch {
-        console.warn('Service worker registration failed');
+      } catch (err) {
+        console.warn('Service worker registration failed', err);
       }
     }
   },
 
-  playTrack: async (track, artist, albumTitle, torrentData, tracklist) => {
+  playTrack: async (track, artist, albumTitle, torrentData, tracklist, albumImageUrl) => {
     const index = tracklist?.findIndex((t) => t.id === track.id) ?? -1;
 
     set({
       currentTrack: track,
       artistName: artist,
       albumTitle: albumTitle,
+      albumImageUrl: albumImageUrl || null,
       torrentHash: torrentData.torrentHash,
       selectedFileIndex: torrentData.selectedFileIndex,
       error: null,
       loading: true,
       isPlaying: false,
+      buffered: 0,
       tracklist: tracklist || [],
       tracklistIndex: index,
     });
 
+    // Stop previous audio
     const prevAudio = audioElement;
     audioElement = null;
     if (prevAudio) {
       prevAudio.pause();
       prevAudio.src = '';
       prevAudio.load();
+    }
+    if (currentBlobUrl) {
+      URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = null;
+    }
+
+    // Remove previous torrent from client
+    const state = get();
+    const client = state.client;
+    if (client && state.torrentHash) {
+      try {
+        const prevTorrent = client.torrents.find((t: any) => t.infoHash?.toLowerCase() === state.torrentHash?.toLowerCase());
+        if (prevTorrent) client.remove(prevTorrent, { destroy: true });
+      } catch { /* ignore */ }
     }
 
     audioElement = new Audio();
@@ -131,26 +155,32 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       { magnetUri: torrentData.magnetUri, torrentHash: torrentData.torrentHash, fileIndex: torrentData.selectedFileIndex }
     );
 
+    const currentAudio = audioElement;
+
     const setupAudioEvents = () => {
-      if (!audioElement) return;
-      audioElement.addEventListener('canplay', () => {
-        audioElement?.play()
+      if (!currentAudio) return;
+      currentAudio.addEventListener('canplay', () => {
+        currentAudio?.play()
           .then(() => set({ isPlaying: true, loading: false, error: null }))
           .catch(() => set({ error: 'Playback blocked by browser', loading: false }));
       }, { once: true });
 
-      audioElement.addEventListener('timeupdate', () => {
-        if (audioElement) {
-          set({ progress: audioElement.currentTime, duration: audioElement.duration || 0 });
+      currentAudio.addEventListener('timeupdate', () => {
+        if (currentAudio && audioElement === currentAudio) {
+          set({ progress: currentAudio.currentTime, duration: currentAudio.duration || 0 });
         }
       });
 
-      audioElement.addEventListener('ended', () => {
+      currentAudio.addEventListener('ended', () => {
         get().playNext();
       }, { once: true });
 
-      audioElement.addEventListener('error', () => {
-        if (audioElement === this && get().loading && !get().isPlaying) {
+      currentAudio.addEventListener('waiting', () => {
+        set({ buffered: currentAudio.buffered.length > 0 ? currentAudio.buffered.end(currentAudio.buffered.length - 1) : 0 });
+      }, { once: false });
+
+      currentAudio.addEventListener('error', () => {
+        if (audioElement === currentAudio && get().loading && !get().isPlaying) {
           set({ error: 'Playback failed. No peers available — try again later or check network.', loading: false });
         }
       }, { once: true });
@@ -162,12 +192,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     }
 
     try {
+      // Stream file via server WebSocket
       const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/torrent/stream?hash=${torrentData.torrentHash}&fileIndex=${torrentData.selectedFileIndex}`;
       const ws = new WebSocket(wsUrl);
       ws.binaryType = 'arraybuffer';
 
       await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Stream timeout')), 60000);
+        const timeout = setTimeout(() => reject(new Error('Stream timeout')), 120000);
         const chunks: BlobPart[] = [];
 
         ws.onopen = () => console.log('[player] Stream connected');
@@ -177,11 +208,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
             const msg = JSON.parse(event.data);
             if (msg.type === 'ready') {
               console.log('[player] Stream ready:', msg.name, msg.size, 'bytes');
+              if (msg.progress != null) set({ buffered: msg.progress });
+            } else if (msg.type === 'progress') {
+              set({ buffered: msg.value });
             } else if (msg.type === 'end') {
               clearTimeout(timeout);
               const blob = new Blob(chunks, { type: 'audio/mpeg' });
               const url = URL.createObjectURL(blob);
-              audioElement!.src = url;
+              currentBlobUrl = url;
+              currentAudio.src = url;
               setupAudioEvents();
               resolve();
             } else if (msg.type === 'error') {
@@ -230,11 +265,25 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       audioElement.load();
       audioElement = null;
     }
+    if (currentBlobUrl) {
+      URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = null;
+    }
+    // Remove active torrent from client
+    const state = get();
+    if (state.client && state.torrentHash) {
+      try {
+        const torrent = state.client.torrents.find((t: any) => t.infoHash?.toLowerCase() === state.torrentHash?.toLowerCase());
+        if (torrent) state.client.remove(torrent, { destroy: true });
+      } catch { /* ignore */ }
+    }
     set({
       currentTrack: null,
       isPlaying: false,
       progress: 0,
       duration: 0,
+      buffered: 0,
+      albumImageUrl: null,
       torrentHash: null,
       selectedFileIndex: null,
       error: null,
@@ -251,6 +300,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       audioElement.load();
       audioElement = null;
     }
+    if (currentBlobUrl) {
+      URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = null;
+    }
     const { client } = get();
     if (client) {
       try { client.destroy(); } catch { /* ignore */ }
@@ -259,9 +312,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTrack: null,
       artistName: '',
       albumTitle: '',
+      albumImageUrl: null,
       isPlaying: false,
       progress: 0,
       duration: 0,
+      buffered: 0,
       torrentHash: null,
       selectedFileIndex: null,
       error: null,
@@ -281,6 +336,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   updateProgress: (progress, duration) => set({ progress, duration }),
+  updateBuffered: (buffered) => set({ buffered }),
 
   seek: (seconds) => {
     if (audioElement) {
@@ -316,7 +372,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     if (repeat === 'track') {
       nextIndex = tracklistIndex;
     } else if (shuffle) {
-      nextIndex = Math.floor(Math.random() * tracklist.length);
+      if (tracklist.length <= 1) {
+        nextIndex = 0;
+      } else {
+        do { nextIndex = Math.floor(Math.random() * tracklist.length); } while (nextIndex === tracklistIndex);
+      }
     } else {
       nextIndex = tracklistIndex + 1;
       if (nextIndex >= tracklist.length) {

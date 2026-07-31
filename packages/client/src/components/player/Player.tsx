@@ -7,10 +7,12 @@ export function Player() {
     currentTrack,
     artistName,
     albumTitle,
+    albumImageUrl,
     isPlaying,
     error,
     progress,
     duration,
+    buffered,
     shuffle,
     repeat,
     togglePause,
@@ -25,6 +27,7 @@ export function Player() {
   if (!currentTrack) return null;
 
   const progressPercent = duration ? (progress / duration) * 100 : 0;
+  const bufferedPercent = duration ? (buffered / duration) * 100 : 0;
 
   const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!duration) return;
@@ -42,6 +45,12 @@ export function Player() {
         className="relative h-1 bg-white/10 cursor-pointer group"
         onClick={handleProgressBarClick}
       >
+        {/* Buffered portion */}
+        <div
+          className="absolute top-0 left-0 h-full bg-white/20"
+          style={{ width: `${bufferedPercent}%` }}
+        />
+        {/* Played portion */}
         <div
           className="absolute top-0 left-0 h-full bg-accent-green transition-all duration-200"
           style={{ width: `${progressPercent}%` }}
@@ -53,8 +62,12 @@ export function Player() {
         <div className="flex items-center gap-4 px-4 py-2.5 max-w-screen-2xl mx-auto">
           {/* Left: track info */}
           <div className="flex items-center gap-3 min-w-0 w-1/4">
-            <div className="w-10 h-10 shrink-0 bg-muted rounded flex items-center justify-center text-xs font-medium text-muted-foreground">
-              {currentTrack.title.charAt(0)}
+            <div className="w-10 h-10 shrink-0 overflow-hidden bg-muted rounded flex items-center justify-center">
+              {albumImageUrl ? (
+                <img src={albumImageUrl} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-xs font-medium text-muted-foreground">{currentTrack.title.charAt(0)}</span>
+              )}
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{currentTrack.title}</p>

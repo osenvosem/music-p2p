@@ -48,3 +48,15 @@ export async function playTrack(
     throw new PlayError('Failed to connect to server', 0);
   }
 }
+
+export async function preloadAlbum(artist: string, albumTitle: string) {
+  try {
+    const response = await api.post('/torrent/preload', {
+      artist,
+      albumTitle,
+    }, { timeout: 35000 });
+    return response.data;
+  } catch {
+    return null;
+  }
+}

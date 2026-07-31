@@ -4,13 +4,14 @@ import { router } from './router';
 import { usePlayerStore } from './stores/playerStore';
 
 function App() {
-  const destroy = usePlayerStore((s) => s.destroy);
+  const { destroy, initClient } = usePlayerStore();
 
   useEffect(() => {
+    initClient();
     return () => {
       destroy();
     };
-  }, [destroy]);
+  }, [initClient, destroy]);
 
   return <RouterProvider router={router} />;
 }

@@ -12,21 +12,7 @@ export async function prepareTorrent(
   const discographyResult = await checkDiscographyShortcut(artist, albumTitle, trackTitle);
   if (discographyResult) return discographyResult;
 
-  const searchQueries = [
-    `${artist} ${albumTitle} 320`,
-    `${artist} ${albumTitle}`,
-    `${albumTitle} 320`,
-  ];
-
-  let bestTorrent: TorrentResult | null = null;
-
-  for (const query of searchQueries) {
-    const cached = await getCachedTorrentForQuery(query);
-    if (cached) {
-      bestTorrent = cached;
-      break;
-    }
-  }
+  const bestTorrent = await getBestCachedTorrent(artist, albumTitle);
 
   if (!bestTorrent) {
     return null;
@@ -169,10 +155,46 @@ function findTrackInFiles(
   return bestIndex >= 0 ? bestIndex : (files[0]?.index ?? -1);
 }
 
-async function getCachedTorrentForQuery(query: string): Promise<TorrentResult | null> {
-  const parts = query.split(' ');
-  const keywords = parts.filter((p) => p.length > 2);
+export function scoreTorrentForAlbum(
+  torrentName: string,
+  artist: string,
+  albumTitle: string
+): number {
+  const artistNorm = normalizeTrackTitle(artist);
+  const albumNorm = normalizeTrackTitle(albumTitle);
+  const nameNorm = normalizeTrackTitle(torrentName);
 
+  // If the torrent declares an artist prefix ("Artist - ..."), it must match the
+  // requested artist. A missing prefix is fine — score the album title against
+  // the full name (e.g. "Master of Puppets (1986)").
+  const dashMatch = torrentName.match(/^([^([]+?)\s*[-–—]\s*/);
+  if (dashMatch) {
+    const declaredArtist = normalizeTrackTitle(dashMatch[1]);
+    const sameArtist =
+      declaredArtist.includes(artistNorm) || artistNorm.includes(declaredArtist);
+    if (!sameArtist) return 0;
+    const albumPart = nameNorm
+      .slice(declaredArtist.length)
+      .replace(/^[-–—\s]+/, '')
+      .trim();
+    return calculateMatchScore(albumNorm, albumPart);
+  }
+
+  // No dash separator: if the name starts with the artist name, treat that as
+  // an artist prefix (e.g. "Metallica Ride The Lightning") so a self-titled
+  // album request doesn't false-match on the artist word alone.
+  if (artistNorm && nameNorm.startsWith(artistNorm)) {
+    const albumPart = nameNorm.slice(artistNorm.length).trim();
+    return calculateMatchScore(albumNorm, albumPart);
+  }
+
+  return calculateMatchScore(albumNorm, nameNorm);
+}
+
+async function getBestCachedTorrent(
+  artist: string,
+  albumTitle: string
+): Promise<TorrentResult | null> {
   const db = getDb();
   const torrents = db
     .select()
@@ -181,23 +203,33 @@ async function getCachedTorrentForQuery(query: string): Promise<TorrentResult | 
     .limit(100)
     .all();
 
+  let best: { result: TorrentResult; score: number } | null = null;
+
   for (const t of torrents) {
-    const name = t.name.toLowerCase();
-    if (keywords.every((k) => name.includes(k.toLowerCase()))) {
-      return {
-        hash: t.hash,
-        name: t.name,
-        size: t.size,
-        seeders: t.seeders ?? 0,
-        leechers: t.leechers ?? 0,
-        contentType: '',
-        files: t.filesList ? JSON.parse(t.filesList) : [],
-        magnetUri: t.magnetUri ?? undefined,
-      };
+    const score = scoreTorrentForAlbum(t.name, artist, albumTitle);
+    if (score <= 0) continue;
+
+    const result: TorrentResult = {
+      hash: t.hash,
+      name: t.name,
+      size: t.size,
+      seeders: t.seeders ?? 0,
+      leechers: t.leechers ?? 0,
+      contentType: '',
+      files: t.filesList ? JSON.parse(t.filesList) : [],
+      magnetUri: t.magnetUri ?? undefined,
+    };
+
+    if (
+      !best ||
+      score > best.score ||
+      (score === best.score && result.seeders > best.result.seeders)
+    ) {
+      best = { result, score };
     }
   }
 
-  return null;
+  return best ? best.result : null;
 }
 
 function findMatchingFileIndex(
