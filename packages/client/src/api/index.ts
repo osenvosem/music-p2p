@@ -7,14 +7,20 @@ const api = axios.create({
   timeout: 30000,
 });
 
-export async function searchMusic(query: string) {
-  const response = await api.get('/search', { params: { q: query } });
+export async function searchMusic(query: string, signal?: AbortSignal) {
+  const response = await api.get('/search', { params: { q: query }, signal });
   return response.data;
 }
 
 export async function getArtist(id: string) {
   const response = await api.get(`/artists/${id}`);
   return response.data;
+}
+
+export class PlayError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
 }
 
 export async function playTrack(
@@ -25,13 +31,20 @@ export async function playTrack(
   albumTitle: string,
   trackPosition?: number
 ) {
-  const response = await api.post('/torrent/play', {
-    trackId,
-    albumId,
-    trackTitle,
-    artist,
-    albumTitle,
-    trackPosition,
-  });
-  return response.data;
+  try {
+    const response = await api.post('/torrent/play', {
+      trackId,
+      albumId,
+      trackTitle,
+      artist,
+      albumTitle,
+      trackPosition,
+    }, { timeout: 180000 });
+    return response.data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.data?.error) {
+      throw new PlayError(err.response.data.error, err.response.status);
+    }
+    throw new PlayError('Failed to connect to server', 0);
+  }
 }

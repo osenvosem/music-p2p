@@ -4,7 +4,7 @@ import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
 import { useArtistStore } from '@/stores/artistStore';
 import type { Album, Track } from '@music-p2p/shared';
-import { playTrack as playTrackApi } from '@/api';
+import { playTrack as playTrackApi, PlayError } from '@/api';
 import { usePlayerStore } from '@/stores/playerStore';
 
 export function ArtistPage() {
@@ -180,7 +180,7 @@ function TrackRow({
   artistName: string;
 }) {
   const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, playTrack: playTrackAction } = usePlayerStore();
+  const { currentTrack, playTrack: playTrackAction, setError } = usePlayerStore();
 
   const isActive = currentTrack?.id === track.id;
 
@@ -197,8 +197,10 @@ function TrackRow({
         album.title
       );
       await playTrackAction(track, artistName, album.title, torrentData);
-    } catch {
-      console.error('Failed to play track');
+    } catch (err) {
+      if (err instanceof PlayError) {
+        setError(err.message);
+      }
     } finally {
       setIsLoading(false);
     }

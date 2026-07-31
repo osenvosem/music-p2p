@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { Readable } from 'stream';
+import { getDb, schema } from '../db/index.js';
+import { eq } from 'drizzle-orm';
 
-// Lazy-loaded WebTorrent (ESM, may fail if native WebRTC module can't build)
+// Lazy-loaded WebTorrent v3 (ESM, includes WebRTC via simple-peer)
 let WebTorrent: any = null;
 let webtorrentError: Error | null = null;
 let webtorrentLoaded = false;
@@ -19,7 +20,7 @@ async function loadWebTorrent() {
   }
 }
 
-// Global WebTorrent client (Node.js, TCP/UDP)
+// Global WebTorrent client (Node.js, TCP/UDP + WebRTC via simple-peer)
 let client: any = null;
 
 // Active torrents: hash -> torrent object
@@ -76,51 +77,110 @@ async function addTorrent(magnetUri: string): Promise<void> {
   const c = await getClient(); // throws if webtorrent unavailable
   const hash = magnetUri.match(/btih:([^&]+)/)?.[1]?.toLowerCase() || '';
   if (activeTorrents.has(hash)) return;
+  // Also check WebTorrent's internal torrent list
+  if ((c as any).torrents?.some((t: any) => t.infoHash?.toLowerCase() === hash)) return;
 
-  const fullMagnet = ensureTrackers(magnetUri);
+  // Try to get .torrent file from DB (instant metadata, no peer fetch needed)
+  const torrentFileBuffer = await getTorrentFileBuffer(hash);
 
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       if (!activeTorrents.has(hash)) {
         reject(new Error('Failed to fetch torrent metadata'));
       }
-    }, 60000);
+    }, 300000);
 
-    c.add(fullMagnet, (torrent: any) => {
+    try {
+      if (torrentFileBuffer) {
+        // Use .torrent file for instant seeding (no metadata fetch from peers)
+        c.add(torrentFileBuffer, (torrent: any) => {
+          clearTimeout(timeout);
+          activeTorrents.set(hash, torrent);
+          console.log(`[webtorrent] Added (file): ${torrent.name} | Peers: ${torrent.numPeers} | Size: ${formatBytes(torrent.length)}`);
+          resolve();
+          torrent.on('done', () => console.log(`[webtorrent] Done: ${torrent.name}`));
+        });
+      } else {
+        // Fall back to magnet URI (slow metadata fetch from peers)
+        const fullMagnet = ensureTrackers(magnetUri);
+        console.log(`[webtorrent] Adding magnet: ${fullMagnet.substring(0, 120)}...`);
+        const torrent = c.add(fullMagnet);
+        torrent.on('metadata', () => {
+          clearTimeout(timeout);
+          activeTorrents.set(hash, torrent);
+          console.log(`[webtorrent] Added (magnet): ${torrent.name} | Peers: ${torrent.numPeers} | Size: ${formatBytes(torrent.length)}`);
+          resolve();
+          torrent.on('done', () => console.log(`[webtorrent] Done: ${torrent.name}`));
+          // Cache .torrent file for instant seeding next time
+          try {
+            const torrentFile = torrent.torrentFile;
+            if (torrentFile) {
+              const db = getDb();
+              db.update(schema.torrents).set({
+                torrentFile: torrentFile.toString('base64'),
+              }).where(eq(schema.torrents.hash, hash)).run();
+              console.log(`[webtorrent] Cached .torrent file: ${hash} (${torrentFile.length} bytes)`);
+            }
+          } catch (e) {
+            console.warn(`[webtorrent] Failed to cache .torrent file:`, (e as Error).message);
+          }
+        });
+        torrent.on('warning', (err: Error) => console.warn(`[webtorrent] warning:`, err.message));
+        torrent.on('error', (err: Error) => {
+          console.error(`[webtorrent] error:`, err.message);
+          clearTimeout(timeout);
+          reject(err);
+        });
+        torrent.on('peer', (peer: string) => console.log(`[webtorrent] peer connected: ${peer}`));
+      }
+    } catch (e) {
       clearTimeout(timeout);
-      activeTorrents.set(hash, torrent);
-      console.log(`[webtorrent] Added: ${torrent.name} | Peers: ${torrent.numPeers} | Size: ${formatBytes(torrent.length)}`);
-      resolve();
-
-      torrent.on('done', () => {
-        console.log(`[webtorrent] Done: ${torrent.name}`);
-      });
-    });
+      reject(e);
+    }
   });
 }
 
+// Get .torrent file as Buffer from DB cache
+async function getTorrentFileBuffer(hash: string): Promise<Buffer | null> {
+  const db = getDb();
+  const torrent = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
+  if (!torrent?.torrentFile) return null;
+  try {
+    return Buffer.from(torrent.torrentFile, 'base64');
+  } catch {
+    return null;
+  }
+}
+
+// WebRTC trackers for browser-to-browser and server-to-browser P2P
+const WEBrTC_TRACKERS = [
+  'wss%3A%2F%2Ftracker.openwebtorrent.com',
+];
+
+// TCP/UDP trackers for discovering regular BitTorrent peers
+const TCP_TRACKERS = [
+  'udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce',
+  'udp%3A%2F%2Fexodus.desync.com%3A8389',
+  'udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce',
+  'udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969',
+  'udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969',
+  'udp%3A%2F%2Ftracker.openbittorrent.com%3A6969',
+  'udp%3A%2F%2Fopen.demonii.com%3A1337',
+];
+
 function ensureTrackers(magnetUri: string): string {
-  // Strip wss:// trackers (browser-only) and rebuild with TCP/UDP trackers
-  const trackers = [
-    'udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce',
-    'udp%3A%2F%2Fexodus.desync.com%3A8389',
-    'udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce',
-    'udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969',
-    'udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969',
-    'udp%3A%2F%2Ftracker.openbittorrent.com%3A6969',
-    'udp%3A%2F%2Fopen.demonii.com%3A1337',
-  ];
-  // Remove existing trackers from magnet URI
+  // Include BOTH WebRTC (wss://) and TCP/UDP trackers.
+  // WebRTC trackers enable browser-to-browser and server-to-browser P2P.
+  // TCP/UDP trackers enable server to download from regular BitTorrent peers.
+  const trackers = [...WEBrTC_TRACKERS, ...TCP_TRACKERS];
   const base = magnetUri.replace(/&tr=[^&]*/g, '');
   return `${base}&tr=${trackers.join('&tr=')}`;
 }
 
-function getFileStream(hash: string, fileIndex: number): Readable | null {
-  const torrent = activeTorrents.get(hash.toLowerCase());
-  if (!torrent) return null;
-  const file = torrent.files?.[fileIndex];
-  if (!file) return null;
-  return file.createReadStream();
+// Return magnet URI with wss:// trackers for browser P2P discovery
+function addWebRTCTrackers(magnetUri: string): string {
+  const base = magnetUri.replace(/&tr=[^&]*/g, '');
+  return `${base}&tr=${WEBrTC_TRACKERS.join('&tr=')}`;
 }
 
 function getActiveHashes(): string[] {
@@ -149,5 +209,5 @@ function getActiveTorrentFiles(hash: string): { path: string; size: number; inde
   }));
 }
 
-export { addTorrent, getFileStream, getTorrentStatus, getActiveHashes, isAvailable, getActiveTorrentFiles };
+export { addTorrent, getTorrentStatus, getActiveHashes, isAvailable, getActiveTorrentFiles, addWebRTCTrackers, getClient };
 export type { TorrentStatus };

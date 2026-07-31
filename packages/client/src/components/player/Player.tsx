@@ -12,10 +12,41 @@ export function Player() {
     pause,
     resume,
     stop,
+    setError,
   } = usePlayerStore();
 
-  if (!currentTrack) {
+  if (!currentTrack && !error) {
     return null;
+  }
+
+  // Error-only state (no track selected yet)
+  if (error && !currentTrack) {
+    return (
+      <div className="fixed bottom-0 left-0 right-0 z-50 glass-strong">
+        <div className="container mx-auto px-4 py-3 flex items-center gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-red-400">{error}</p>
+          </div>
+          <button
+            onClick={() => setError(null)}
+            className="p-2 hover:scale-95 transition-transform"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M18 6L6 18" />
+              <path d="M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const formattedProgress = formatTime(progress);
@@ -32,7 +63,7 @@ export function Player() {
       </div>
       <div className="container mx-auto px-4 py-3 flex items-center gap-4">
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{currentTrack.title}</p>
+          <p className="text-sm font-medium truncate">{currentTrack!.title}</p>
           <p className="text-xs text-muted-foreground truncate">
             {artistName} \u00B7 {albumTitle}
           </p>

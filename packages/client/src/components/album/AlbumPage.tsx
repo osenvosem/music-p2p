@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
-import { playTrack as playTrackApi } from '@/api';
+import { playTrack as playTrackApi, PlayError } from '@/api';
 import { LiveBadge } from '@/components/ui/LiveBadge';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
@@ -118,7 +118,7 @@ function TrackRow({
   artistName: string;
 }) {
   const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, playTrack: playTrackAction } = usePlayerStore();
+  const { currentTrack, playTrack: playTrackAction, setError } = usePlayerStore();
 
   const isActive = currentTrack?.id === track.id;
 
@@ -136,8 +136,10 @@ function TrackRow({
         track.position
       );
       await playTrackAction(track, artistName, album.title, torrentData);
-    } catch {
-      console.error('Failed to play track');
+    } catch (err) {
+      if (err instanceof PlayError) {
+        setError(err.message);
+      }
     } finally {
       setIsLoading(false);
     }

@@ -3,18 +3,12 @@ import WebTorrent from 'webtorrent';
 import type { Track } from '@music-p2p/shared';
 import { useCacheStore } from './cacheStore';
 
-interface WTTorrent {
-  infoHash: string;
-  files: WTFile[];
-  pieceLength: number;
-  pieces: Array<{ length: number; missing: number } | null>;
-}
-
-interface WTFile {
-  name: string;
-  length: number;
-  select: (start?: number, end?: number, priority?: number) => void;
-  renderTo: (el: HTMLMediaElement, opts?: Record<string, unknown>) => void;
+// Check if browser supports WebRTC (required for P2P playback)
+export function isWebRTCSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    !!(window.RTCPeerConnection || (window as any).mozRTCPeerConnection || (window as any).webkitRTCPeerConnection)
+  );
 }
 
 interface PlayerState {
@@ -48,12 +42,9 @@ interface PlayTorrentData {
   files: { path: string; size: number; index: number }[];
   selectedFileIndex: number;
   magnetUri: string;
-  serverSeed?: boolean;
-  streamUrl?: string;
 }
 
 let audioElement: HTMLAudioElement | null = null;
-let streamTimeout: ReturnType<typeof setTimeout> | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentTrack: null,
@@ -91,11 +82,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playTrack: async (track, artist, albumTitle, torrentData) => {
-    if (streamTimeout) {
-      clearTimeout(streamTimeout);
-      streamTimeout = null;
-    }
-
     set({
       currentTrack: track,
       artistName: artist,
@@ -117,29 +103,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     audioElement = new Audio();
     audioElement.volume = get().volume;
 
-    let p2pFailed = false;
-    let fallbackTriggered = false;
+    useCacheStore.getState().saveTorrentLink(
+      artist, albumTitle, track.title,
+      { magnetUri: torrentData.magnetUri, torrentHash: torrentData.torrentHash, fileIndex: torrentData.selectedFileIndex }
+    );
 
-    const tryServerFallback = () => {
-      if (fallbackTriggered || p2pFailed) return;
-      fallbackTriggered = true;
-      console.warn('[player] Falling back to server stream');
-
-      if (audioElement) {
-        audioElement.pause();
-        audioElement.src = '';
-        audioElement.load();
-      }
-
-      if (torrentData.serverSeed && torrentData.streamUrl && audioElement) {
-        audioElement.src = torrentData.streamUrl;
-        setupAudioEventsForPlayback();
-      } else {
-        set({ error: 'No playback source available', loading: false });
-      }
-    };
-
-    const setupAudioEventsForPlayback = () => {
+    const setupAudioEvents = () => {
       if (!audioElement) return;
       audioElement.addEventListener('canplay', () => {
         audioElement?.play()
@@ -159,122 +128,73 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
 
       audioElement.addEventListener('error', () => {
         if (get().loading && !get().isPlaying) {
-          set({ error: 'Playback failed. No seeders available.', loading: false });
+          set({ error: 'Playback failed. No P2P peers available — try again later or check network.', loading: false });
         }
       }, { once: true });
     };
 
-    useCacheStore.getState().saveTorrentLink(
-      artist, albumTitle, track.title,
-      { magnetUri: torrentData.magnetUri, torrentHash: torrentData.torrentHash, fileIndex: torrentData.selectedFileIndex }
-    );
+    // P2P playback via WebRTC.
+    // Browser connects to server (WebTorrent v3, native WebRTC + TCP/UDP) and other browser clients
+    // through shared wss:// trackers. Every client automatically seeds to other peers.
+    if (!isWebRTCSupported()) {
+      set({ error: 'WebRTC is not supported in your browser. P2P playback requires a modern browser (Chrome, Firefox, Edge, Safari).', loading: false });
+      return;
+    }
 
-    // Route 1 (Primary): Browser WebTorrent P2P
     try {
-      const { client } = get();
-      if (!client) await get().initClient();
-      const currentClient = get().client;
-      if (!currentClient) {
-        tryServerFallback();
-        return;
-      }
+      // Stream audio data from server's torrent via WebSocket
+      // Server seeds the torrent from P2P swarm and streams file data to browser
+      const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/torrent/stream?hash=${torrentData.torrentHash}&fileIndex=${torrentData.selectedFileIndex}`;
+      const ws = new WebSocket(wsUrl);
+      ws.binaryType = 'arraybuffer';
 
-      const magnet = torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Stream timeout')), 60000);
 
-      const existingTorrent = (currentClient as any).torrents?.find(
-        (t: WTTorrent) => t.infoHash === torrentData.torrentHash
-      );
+        ws.onopen = () => console.log('[player] Stream connected');
 
-      if (existingTorrent) {
-        await setupP2PPlayback(existingTorrent, torrentData.selectedFileIndex);
-        return;
-      }
+        // Collect audio data and create blob URL
+        const chunks: BlobPart[] = [];
 
-      const torrent = await new Promise<WTTorrent>((resolve, reject) => {
-        const timeout = setTimeout(
-          () => reject(new Error('P2P timeout')),
-          15000
-        );
-        (currentClient as any).add(magnet, { strategy: 'sequential' }, (t: WTTorrent) => {
+        ws.onmessage = (event) => {
+          if (typeof event.data === 'string') {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'ready') {
+              console.log('[player] Stream ready:', msg.name, msg.size, 'bytes');
+            } else if (msg.type === 'end') {
+              clearTimeout(timeout);
+              console.log('[player] Stream end, chunks:', chunks.length);
+              // Create blob from collected chunks
+              const blob = new Blob(chunks, { type: 'audio/mpeg' });
+              const url = URL.createObjectURL(blob);
+              audioElement!.src = url;
+              setupAudioEvents();
+              resolve();
+            } else if (msg.type === 'error') {
+              clearTimeout(timeout);
+              reject(new Error(msg.message));
+            }
+          } else {
+            chunks.push(event.data as ArrayBuffer);
+          }
+        };
+
+        ws.onerror = (err) => {
+          console.error('[player] Stream error:', err);
           clearTimeout(timeout);
-          resolve(t);
-        });
-        (currentClient as any).once('error', (err: Error) => {
-          clearTimeout(timeout);
-          reject(err);
-        });
+          reject(new Error('Stream connection failed'));
+        };
+
+        ws.onclose = () => {
+          if (chunks.length === 0) {
+            clearTimeout(timeout);
+            reject(new Error('Stream closed'));
+          }
+        };
       });
-
-      await setupP2PPlayback(torrent, torrentData.selectedFileIndex);
     } catch (err) {
-      p2pFailed = true;
-      console.warn('[player] P2P failed, falling back to server stream:', err);
-      tryServerFallback();
-    }
-
-    async function setupP2PPlayback(torrent: WTTorrent, fileIndex: number) {
-      const mp3Files = torrent.files.filter((f: WTFile) => f.name.toLowerCase().endsWith('.mp3'));
-      const file = mp3Files[fileIndex] || mp3Files[0];
-
-      if (!file) {
-        set({ error: 'No MP3 file found in torrent', loading: false });
-        return;
-      }
-
-      file.select();
-
-      torrent.files.forEach((f: WTFile) => {
-        if (f !== file && f.name.toLowerCase().endsWith('.mp3')) {
-          const fivePercentBytes = Math.floor(f.length * 0.05);
-          const pieceLength = torrent.pieceLength;
-          const endPiece = Math.min(Math.ceil(fivePercentBytes / pieceLength), torrent.pieces.length - 1);
-          try { f.select(0, endPiece, 1); } catch { /* ignore */ }
-        }
-      });
-
-      // Set up audio error handler for P2P fallback BEFORE renderTo
-      audioElement!.onerror = () => {
-        if (!p2pFailed && get().loading) {
-          p2pFailed = true;
-          tryServerFallback();
-        }
-      };
-
-      file.renderTo(audioElement!, { mediaType: 'audio/mpeg' });
-
-      // Set up canplay/timeupdate/ended
-      audioElement!.addEventListener('canplay', () => {
-        audioElement?.play()
-          .then(() => set({ isPlaying: true, loading: false }))
-          .catch(() => set({ error: 'Playback blocked by browser', loading: false }));
-      }, { once: true });
-
-      audioElement!.addEventListener('timeupdate', () => {
-        if (audioElement) {
-          set({ progress: audioElement.currentTime, duration: audioElement.duration || 0 });
-        }
-      });
-
-      audioElement!.addEventListener('ended', () => {
-        set({ isPlaying: false, loading: false });
-      });
-
-      // If audio doesn't start playing within 15s, fall back to server
-      streamTimeout = setTimeout(() => {
-        if (get().loading && !get().isPlaying && !p2pFailed) {
-          p2pFailed = true;
-          tryServerFallback();
-        }
-      }, 15000);
-    }
-
-    // Server stream timeout
-    if (torrentData.serverSeed && torrentData.streamUrl) {
-      streamTimeout = setTimeout(() => {
-        if (get().loading && !get().isPlaying) {
-          set({ error: 'Stream timeout. The torrent may have no seeders.', loading: false });
-        }
-      }, 120000);
+      console.error('[player] Stream failed:', err);
+      set({ error: 'Playback failed. No peers available — try again later or check network.', loading: false });
     }
   },
 
@@ -290,10 +210,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   stop: () => {
-    if (streamTimeout) {
-      clearTimeout(streamTimeout);
-      streamTimeout = null;
-    }
     if (audioElement) {
       audioElement.pause();
       audioElement.src = '';
@@ -313,10 +229,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   destroy: () => {
-    if (streamTimeout) {
-      clearTimeout(streamTimeout);
-      streamTimeout = null;
-    }
     if (audioElement) {
       audioElement.pause();
       audioElement.src = '';

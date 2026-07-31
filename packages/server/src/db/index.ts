@@ -168,6 +168,12 @@ export function initDb(): void {
   if (!torrentColNames.includes('artist_id')) {
     database.exec("ALTER TABLE torrents ADD COLUMN artist_id TEXT REFERENCES artists(id)");
   }
+  if (!torrentColNames.includes('torrent_file')) {
+    database.exec("ALTER TABLE torrents ADD COLUMN torrent_file TEXT");
+  }
+  if (!torrentColNames.includes('download_url')) {
+    database.exec("ALTER TABLE torrents ADD COLUMN download_url TEXT");
+  }
 
   const atmColumns = database.prepare("PRAGMA table_info('album_torrent_map')").all() as { name: string }[];
   const atmColNames = atmColumns.map(c => c.name);

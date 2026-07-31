@@ -139,13 +139,18 @@ export async function saveTorrentLink(
   const db = getDb();
 
   if (trackId && fileIndex !== undefined) {
-    db.insert(schema.trackTorrentMap).values({
-      trackId,
-      torrentHash,
-      fileIndex,
-      magnetUri,
-      metadataSource: source,
-    }).run();
+    try {
+      db.insert(schema.trackTorrentMap).values({
+        trackId,
+        torrentHash,
+        fileIndex,
+        magnetUri,
+        metadataSource: source,
+      }).run();
+    } catch (e) {
+      // Track might not exist in DB yet (e.g., from search results)
+      console.warn('[metadata] Failed to save track_torrent_map (FK constraint):', (e as Error).message);
+    }
   }
 
   db.insert(schema.albumTorrentMap).values({

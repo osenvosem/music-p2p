@@ -52,6 +52,8 @@ export const torrents = sqliteTable('torrents', {
   filesList: text('files_list'),
   realFileList: text('real_file_list'),
   magnetUri: text('magnet_uri'),
+  torrentFile: text('torrent_file'),
+  downloadUrl: text('download_url'),
   metadataSource: text('metadata_source').default('unknown'),
   albumTitle: text('album_title'),
   artistName: text('artist_name'),

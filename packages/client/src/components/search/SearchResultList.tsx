@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useSearchStore } from '@/stores/searchStore';
 import { usePlayerStore } from '@/stores/playerStore';
-import { playTrack as playTrackApi } from '@/api';
+import { playTrack as playTrackApi, PlayError } from '@/api';
 import { useState } from 'react';
 
 export function SearchResultList() {
@@ -104,7 +104,7 @@ export function SearchResultList() {
 
 function TrackCard({ track, index }: { track: { id: string; title: string; albumTitle: string; artistName: string; albumId: string; albumImageUrl?: string; position: number; duration?: string }; index: number }) {
   const [isLoading, setIsLoading] = useState(false);
-  const { currentTrack, playTrack: playTrackAction } = usePlayerStore();
+  const { currentTrack, playTrack: playTrackAction, setError } = usePlayerStore();
   const isActive = currentTrack?.id === track.id;
 
   const handlePlay = async (e: React.MouseEvent) => {
@@ -120,7 +120,11 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
         track.albumTitle,
         torrentData
       );
-    } catch { console.error('Failed to play track'); }
+    } catch (err) {
+      if (err instanceof PlayError) {
+        setError(err.message);
+      }
+    }
     finally { setIsLoading(false); }
   };
 

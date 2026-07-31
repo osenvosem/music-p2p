@@ -119,8 +119,6 @@ export interface PlayResponse {
   files: TorrentStreamFile[];
   selectedFileIndex: number;
   magnetUri: string;
-  serverSeed?: boolean;
-  streamUrl?: string;
   scope?: 'album' | 'discography' | 'single';
   isLive?: boolean;
 }

@@ -4,7 +4,7 @@ import { prepareTorrent } from '../services/torrent.js';
 import { searchTorrents, isLive } from '../services/prowlarr.js';
 import { saveTorrentLink, getSavedTorrentLink } from '../services/metadata.js';
 import { getDb, getSqliteClient, schema } from '../db/index.js';
-import { addTorrent, isAvailable, getActiveTorrentFiles } from '../services/webtorrent-server.js';
+import { addTorrent, isAvailable, getActiveTorrentFiles, addWebRTCTrackers } from '../services/webtorrent-server.js';
 import type { PlayRequest, PlayResponse } from '@music-p2p/shared';
 
 const router: RouterType = Router();
@@ -52,187 +52,190 @@ function findFileIndex(
 }
 
 router.post('/play', async (req: Request, res: Response) => {
-  const playRequest: PlayRequest = req.body;
+  try {
+    const playRequest: PlayRequest = req.body;
 
-  if (!playRequest.trackTitle || !playRequest.artist) {
-    return res.status(400).json({ error: 'trackTitle and artist are required' });
-  }
+    if (!playRequest.trackTitle || !playRequest.artist) {
+      return res.status(400).json({ error: 'trackTitle and artist are required' });
+    }
 
-  const db = getDb();
-  const sqlite = getSqliteClient();
+    const db = getDb();
+    const sqlite = getSqliteClient();
 
-  // Step 1: Check track_torrent_map
-  const trackLink = sqlite.prepare(
-    "SELECT * FROM track_torrent_map WHERE track_id = ? ORDER BY created_at DESC LIMIT 1"
-  ).get(playRequest.trackId) as { torrentHash: string; fileIndex: number } | undefined;
+    // Step 1: Check track_torrent_map
+    const trackLink = sqlite.prepare(
+      "SELECT * FROM track_torrent_map WHERE track_id = ? ORDER BY created_at DESC LIMIT 1"
+    ).get(playRequest.trackId) as { torrentHash: string; fileIndex: number } | undefined;
 
-  if (trackLink) {
-    const torrent = db.select().from(schema.torrents).where(eq(schema.torrents.hash, trackLink.torrentHash)).get();
-    if (torrent) {
-      const magnetUri = torrent.magnetUri || `magnet:?xt=urn:btih:${torrent.hash}`;
-      let files = torrent.realFileList ? JSON.parse(torrent.realFileList) : (torrent.filesList ? JSON.parse(torrent.filesList) : []);
-      let selectedFileIndex = trackLink.fileIndex;
-
-      if (await isAvailable()) {
+    if (trackLink) {
+      const torrent = db.select().from(schema.torrents).where(eq(schema.torrents.hash, trackLink.torrentHash)).get();
+      if (torrent) {
+        const magnetUri = torrent.magnetUri || `magnet:?xt=urn:btih:${torrent.hash}`;
+        let files: { path: string; size: number; index: number }[] = [];
         try {
-          await addTorrent(magnetUri);
+          files = torrent.realFileList ? JSON.parse(torrent.realFileList) : (torrent.filesList ? JSON.parse(torrent.filesList) : []);
+        } catch { /* ignore malformed JSON */ }
+        let selectedFileIndex = trackLink.fileIndex;
+
+        if (await isAvailable()) {
+          // Start seeding in background (non-blocking) so the server acts as a WebRTC peer
+          addTorrent(magnetUri).catch((e) => {
+            console.error('[torrent] background addTorrent failed:', e);
+          });
+
           const realFiles = getActiveTorrentFiles(torrent.hash);
           if (realFiles && realFiles.length > 0) {
             files = realFiles;
             selectedFileIndex = findFileIndex(realFiles, playRequest.trackTitle, playRequest.trackPosition);
           }
-          return res.json({
-            torrentHash: torrent.hash,
-            torrentName: torrent.name,
-            files,
-            selectedFileIndex,
-            magnetUri,
-            serverSeed: true,
-            streamUrl: `/api/torrent/stream/${torrent.hash}/${selectedFileIndex}`,
-            scope: torrent.scope ?? 'album',
-            isLive: isLive(torrent.name),
-          });
-        } catch (e) {
-          console.error('[torrent] addTorrent failed:', e);
         }
-      }
 
-      return res.json({
-        torrentHash: torrent.hash,
-        torrentName: torrent.name,
-        files,
-        selectedFileIndex,
-        magnetUri,
-        scope: torrent.scope ?? 'album',
-        isLive: isLive(torrent.name),
-      });
+        return res.json({
+          torrentHash: torrent.hash,
+          torrentName: torrent.name,
+          files,
+          selectedFileIndex,
+          magnetUri: addWebRTCTrackers(magnetUri),
+          scope: torrent.scope ?? 'album',
+          isLive: isLive(torrent.name),
+        });
+      }
     }
-  }
 
-  // Step 2: Check album_torrent_map
-  const cachedTorrent = getSavedTorrentLink(
-    playRequest.albumTitle,
-    playRequest.artist,
-    playRequest.trackTitle
-  );
+    // Step 2: Check album_torrent_map
+    const cachedTorrent = getSavedTorrentLink(
+      playRequest.albumTitle,
+      playRequest.artist,
+      playRequest.trackTitle
+    );
 
-  let cachedRow = null;
-  if (cachedTorrent) {
-    cachedRow = db
-      .select()
-      .from(schema.torrents)
-      .where(eq(schema.torrents.hash, cachedTorrent.torrentHash))
-      .get();
-  }
+    let cachedRow = null;
+    if (cachedTorrent) {
+      cachedRow = db
+        .select()
+        .from(schema.torrents)
+        .where(eq(schema.torrents.hash, cachedTorrent.torrentHash))
+        .get();
+    }
 
-  // Step 3: Try prepareTorrent (includes discography shortcut)
-  if (!cachedRow) {
-    let result: PlayResponse | null = await prepareTorrent(playRequest);
-
-    if (!result) {
-      // Parallel Prowlarr searches
-      const [albumResults, discographyResults] = await Promise.allSettled([
-        searchTorrents(`${playRequest.artist} ${playRequest.albumTitle}`, { limit: 10, minSeeders: 1 }),
-        searchTorrents(playRequest.artist, { limit: 20, minSeeders: 1 }),
-      ]);
-
-      const allResults = [
-        ...(albumResults.status === 'fulfilled' ? albumResults.value : []),
-        ...(discographyResults.status === 'fulfilled' ? discographyResults.value : []),
-      ];
-
-      if (allResults.length > 0) {
-        result = await prepareTorrent(playRequest);
-      }
+    // Step 3: Try prepareTorrent (includes discography shortcut)
+    if (!cachedRow) {
+      let result: PlayResponse | null = await prepareTorrent(playRequest);
 
       if (!result) {
-        return res.status(404).json({ error: 'No suitable torrent found' });
+        // Parallel Prowlarr searches
+        const [albumResults, discographyResults] = await Promise.allSettled([
+          searchTorrents(`${playRequest.artist} ${playRequest.albumTitle}`, { limit: 10, minSeeders: 1 }),
+          searchTorrents(playRequest.artist, { limit: 20, minSeeders: 1 }),
+        ]);
+
+        const allResults = [
+          ...(albumResults.status === 'fulfilled' ? albumResults.value : []),
+          ...(discographyResults.status === 'fulfilled' ? discographyResults.value : []),
+        ];
+
+        if (allResults.length > 0) {
+          result = await prepareTorrent(playRequest);
+        }
+
+        if (!result) {
+          return res.status(404).json({ error: 'No suitable torrent found' });
+        }
+
+        // Save torrent link
+        await saveTorrentLink(
+          playRequest.albumTitle,
+          playRequest.artist,
+          playRequest.trackTitle,
+          result.torrentHash,
+          result.magnetUri,
+          'combined',
+          playRequest.albumId,
+          playRequest.trackId,
+          result.selectedFileIndex
+        );
+
+        cachedRow = db.select().from(schema.torrents).where(eq(schema.torrents.hash, result.torrentHash)).get();
+
+        if (cachedRow) {
+          db.update(schema.torrents).set({
+            metadataSource: 'combined',
+            albumTitle: playRequest.albumTitle,
+            artistName: playRequest.artist,
+          }).where(eq(schema.torrents.hash, result.torrentHash)).run();
+        }
+      } else {
+        // Save from prepareTorrent
+        await saveTorrentLink(
+          playRequest.albumTitle,
+          playRequest.artist,
+          playRequest.trackTitle,
+          result.torrentHash,
+          result.magnetUri,
+          'cache',
+          playRequest.albumId,
+          playRequest.trackId,
+          result.selectedFileIndex
+        );
+        cachedRow = db.select().from(schema.torrents).where(eq(schema.torrents.hash, result.torrentHash)).get();
       }
-
-      // Save torrent link
-      await saveTorrentLink(
-        playRequest.albumTitle,
-        playRequest.artist,
-        playRequest.trackTitle,
-        result.torrentHash,
-        result.magnetUri,
-        'combined',
-        playRequest.albumId,
-        playRequest.trackId,
-        result.selectedFileIndex
-      );
-
-      cachedRow = db.select().from(schema.torrents).where(eq(schema.torrents.hash, result.torrentHash)).get();
-
-      if (cachedRow) {
-        db.update(schema.torrents).set({
-          metadataSource: 'combined',
-          albumTitle: playRequest.albumTitle,
-          artistName: playRequest.artist,
-        }).where(eq(schema.torrents.hash, result.torrentHash)).run();
-      }
-    } else {
-      // Save from prepareTorrent
-      await saveTorrentLink(
-        playRequest.albumTitle,
-        playRequest.artist,
-        playRequest.trackTitle,
-        result.torrentHash,
-        result.magnetUri,
-        'cache',
-        playRequest.albumId,
-        playRequest.trackId,
-        result.selectedFileIndex
-      );
-      cachedRow = db.select().from(schema.torrents).where(eq(schema.torrents.hash, result.torrentHash)).get();
     }
-  }
 
-  if (!cachedRow) {
-    return res.status(404).json({ error: 'Torrent not found in database' });
-  }
+    if (!cachedRow) {
+      return res.status(404).json({ error: 'Torrent not found in database' });
+    }
 
-  const magnetUri = cachedRow.magnetUri || `magnet:?xt=urn:btih:${cachedRow.hash}`;
+    const magnetUri = cachedRow.magnetUri || `magnet:?xt=urn:btih:${cachedRow.hash}`;
 
-  let serverSeed = false;
-  let streamUrl: string | undefined;
-  let selectedFileIndex = 0;
-  let files = cachedRow.realFileList ? JSON.parse(cachedRow.realFileList) : (cachedRow.filesList ? JSON.parse(cachedRow.filesList) : []);
-
-  if (await isAvailable()) {
+    let selectedFileIndex = 0;
+    let files: { path: string; size: number; index: number }[] = [];
     try {
-      await addTorrent(magnetUri);
-      serverSeed = true;
+      files = cachedRow.realFileList ? JSON.parse(cachedRow.realFileList) : (cachedRow.filesList ? JSON.parse(cachedRow.filesList) : []);
+    } catch { /* ignore malformed JSON */ }
 
-      const realFiles = getActiveTorrentFiles(cachedRow.hash);
+    if (await isAvailable()) {
+      // Check if torrent is already available (from previous request)
+      let realFiles = getActiveTorrentFiles(cachedRow.hash);
+      if (!realFiles || realFiles.length === 0) {
+        // Try to seed with 30s timeout so the server can act as a WebRTC peer
+        try {
+          await Promise.race([
+            addTorrent(magnetUri),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('seed timeout')), 30000)),
+          ]);
+          realFiles = getActiveTorrentFiles(cachedRow.hash);
+        } catch (e) {
+          // Continue seeding in background
+          addTorrent(magnetUri).then(() => {
+            const bgFiles = getActiveTorrentFiles(cachedRow.hash);
+            if (bgFiles && bgFiles.length > 0 && !cachedRow.realFileList) {
+              db.update(schema.torrents).set({
+                realFileList: JSON.stringify(bgFiles),
+              }).where(eq(schema.torrents.hash, cachedRow.hash)).run();
+            }
+          }).catch(() => {});
+        }
+      }
+
       if (realFiles && realFiles.length > 0) {
         files = realFiles;
-        // Update real_file_list in DB for future discography matching
-        if (!cachedRow.realFileList) {
-          db.update(schema.torrents).set({
-            realFileList: JSON.stringify(realFiles),
-          }).where(eq(schema.torrents.hash, cachedRow.hash)).run();
-        }
         selectedFileIndex = findFileIndex(realFiles, playRequest.trackTitle, playRequest.trackPosition);
       }
-
-      streamUrl = `/api/torrent/stream/${cachedRow.hash}/${selectedFileIndex}`;
-    } catch (e) {
-      console.error('[torrent] addTorrent failed:', e);
     }
-  }
 
-  res.json({
-    torrentHash: cachedRow.hash,
-    torrentName: cachedRow.name,
-    files,
-    selectedFileIndex,
-    magnetUri,
-    serverSeed,
-    streamUrl,
-    scope: cachedRow.scope ?? 'album',
-    isLive: isLive(cachedRow.name),
-  });
+    res.json({
+      torrentHash: cachedRow.hash,
+      torrentName: cachedRow.name,
+      files,
+      selectedFileIndex,
+      magnetUri: addWebRTCTrackers(magnetUri),
+      scope: cachedRow.scope ?? 'album',
+      isLive: isLive(cachedRow.name),
+    });
+  } catch (error) {
+    console.error('[torrent] /play unhandled error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
 });
 
 export { router as torrentRouter };
