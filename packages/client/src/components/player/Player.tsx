@@ -1,27 +1,26 @@
-import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, X } from 'lucide-react';
+import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp } from 'lucide-react';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatTime } from '@/utils/formatTime';
+import { formatSpeed } from '@/utils/torrentStats';
 
 export function Player() {
   const {
     currentTrack,
     artistName,
-    albumTitle,
     albumImageUrl,
     isPlaying,
-    error,
     progress,
     duration,
     buffered,
     shuffle,
     repeat,
+    torrentStats,
     togglePause,
     playNext,
     playPrev,
     toggleShuffle,
     toggleRepeat,
     seek,
-    clearError,
   } = usePlayerStore();
 
   if (!currentTrack) return null;
@@ -78,43 +77,19 @@ export function Player() {
           {/* Center: controls */}
           <div className="flex flex-col items-center gap-1 flex-1">
             <div className="flex items-center gap-3">
-              <button
-                onClick={toggleShuffle}
-                className={`hover:text-white transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`}
-                title={shuffle ? 'Shuffle on' : 'Shuffle off'}
-              >
+              <button onClick={toggleShuffle} className={`hover:text-white transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`} title={shuffle ? 'Shuffle on' : 'Shuffle off'}>
                 <Shuffle size={16} />
               </button>
-
-              <button
-                onClick={playPrev}
-                className="text-muted-foreground hover:text-white transition-colors"
-                title="Previous"
-              >
+              <button onClick={playPrev} className="text-muted-foreground hover:text-white transition-colors" title="Previous">
                 <SkipBack size={18} />
               </button>
-
-              <button
-                onClick={togglePause}
-                className="text-white hover:text-accent-green transition-colors"
-                title={isPlaying ? 'Pause' : 'Play'}
-              >
+              <button onClick={togglePause} className="text-white hover:text-accent-green transition-colors" title={isPlaying ? 'Pause' : 'Play'}>
                 {isPlaying ? <Pause size={22} /> : <Play size={22} />}
               </button>
-
-              <button
-                onClick={playNext}
-                className="text-muted-foreground hover:text-white transition-colors"
-                title="Next"
-              >
+              <button onClick={playNext} className="text-muted-foreground hover:text-white transition-colors" title="Next">
                 <SkipForward size={18} />
               </button>
-
-              <button
-                onClick={toggleRepeat}
-                className={`hover:text-white transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`}
-                title={repeat === 'track' ? 'Repeat one' : repeat === 'album' ? 'Repeat album' : 'Repeat off'}
-              >
+              <button onClick={toggleRepeat} className={`hover:text-white transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`} title={repeat === 'track' ? 'Repeat one' : repeat === 'album' ? 'Repeat album' : 'Repeat off'}>
                 <RepeatIcon size={16} />
               </button>
             </div>
@@ -127,18 +102,27 @@ export function Player() {
             </div>
           </div>
 
-          {/* Right: error or album */}
+          {/* Right: torrent swarm stats */}
           <div className="w-1/4 flex justify-end min-w-0">
-            {error ? (
-              <div className="flex items-center gap-2 text-red-400 text-xs">
-                <span className="truncate">{error}</span>
-                <button onClick={clearError} className="text-muted-foreground hover:text-white shrink-0">
-                  <X size={14} />
-                </button>
-              </div>
-            ) : (
-              albumTitle && <p className="text-xs text-muted-foreground truncate">{albumTitle}</p>
-            )}
+            <div className={`flex items-center gap-3 text-xs tabular-nums ${torrentStats ? 'text-muted-foreground' : 'text-muted-foreground/40'}`}>
+              <span className="flex items-center gap-1" title="Seeders">
+                <Sprout size={14} className="shrink-0" />
+                <span>{torrentStats?.numSeeders ?? '–'}</span>
+              </span>
+              <span className="flex items-center gap-1" title="Peers">
+                <Users size={14} className="shrink-0" />
+                <span>{torrentStats?.numPeers ?? '–'}</span>
+              </span>
+              <span className="hidden md:block w-px h-4 bg-white/10" />
+              <span className="hidden md:flex items-center gap-1" title="Download speed">
+                <ArrowDown size={14} className="shrink-0" />
+                <span>{torrentStats ? formatSpeed(torrentStats.downloadSpeed) : '–'}</span>
+              </span>
+              <span className="hidden md:flex items-center gap-1" title="Upload speed">
+                <ArrowUp size={14} className="shrink-0" />
+                <span>{torrentStats ? formatSpeed(torrentStats.uploadSpeed) : '–'}</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>

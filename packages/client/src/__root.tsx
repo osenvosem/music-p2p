@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { Header } from './components/layout/Header';
 import { Player } from './components/player/Player';
+import { Toaster } from './components/ui/sonner';
 
 export const Route = createRootRoute({
   component: () => (
@@ -10,6 +11,7 @@ export const Route = createRootRoute({
         <Outlet />
       </main>
       <Player />
+      <Toaster />
     </div>
   ),
 });

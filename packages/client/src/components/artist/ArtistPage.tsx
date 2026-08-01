@@ -6,6 +6,7 @@ import { useArtistStore } from '@/stores/artistStore';
 import type { Album, Track } from '@music-p2p/shared';
 import { playTrack as playTrackApi, PlayError } from '@/api';
 import { usePlayerStore } from '@/stores/playerStore';
+import { showError } from '@/lib/toast';
 
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
@@ -179,7 +180,7 @@ function TrackRow({
   album: Album;
   artistName: string;
 }) {
-  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause, setError } = usePlayerStore();
+  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
 
   const isActive = currentTrack?.id === track.id;
   const isTrackLoading = loading && isActive;
@@ -201,7 +202,7 @@ function TrackRow({
       await playTrackAction(track, artistName, album.title, torrentData, album.tracklist, album.imageUrl || undefined);
     } catch (err) {
       if (err instanceof PlayError) {
-        setError(err.message);
+        showError(err.message);
       }
     }
   };

@@ -4,6 +4,7 @@ import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
 import { playTrack as playTrackApi, preloadAlbum, PlayError } from '@/api';
 import { LiveBadge } from '@/components/ui/LiveBadge';
+import { showError } from '@/lib/toast';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
 export function AlbumPage() {
@@ -14,24 +15,30 @@ export function AlbumPage() {
 
   useEffect(() => {
     if (!id) return;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
 
-    fetch(`/api/artists/${id}/albums/${id}`)
+    fetch(`/api/artists/${id}/albums/${id}`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error('Album not found');
         return res.json();
       })
       .then((data) => {
+        if (controller.signal.aborted) return;
         setAlbum(data);
+        setError(null);
         setLoading(false);
         // Start preloading torrent in background
         preloadAlbum(data.artist, data.title).catch(() => {});
       })
       .catch((err) => {
-        setError(err.message);
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : 'Album not found');
         setLoading(false);
       });
+
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {
@@ -120,17 +127,22 @@ function TrackRow({
   artistName: string;
 }) {
   const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
-  const [playError, setPlayError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const isActive = currentTrack?.id === track.id;
   const isTrackLoading = loading && isActive;
+  const isStarting = starting && !isActive;
 
   const handlePlay = async () => {
-    setPlayError(null);
     if (isActive) {
       togglePause();
       return;
     }
+
+    setStarting(true);
+    // Warm the torrent cache first (searches + caches + starts preloading) so
+    // the play lookup below hits instantly instead of racing its own search.
+    await preloadAlbum(artistName, album.title, track.title, track.position).catch(() => {});
 
     try {
       const torrentData = await playTrackApi(
@@ -144,9 +156,10 @@ function TrackRow({
       await playTrackAction(track, artistName, album.title, torrentData, album.tracklist, album.imageUrl || undefined);
     } catch (err) {
       if (err instanceof PlayError) {
-        setPlayError(err.message);
-        setTimeout(() => setPlayError(null), 5000);
+        showError(err.message);
       }
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -159,10 +172,10 @@ function TrackRow({
       </span>
       <button
         onClick={handlePlay}
-        disabled={isTrackLoading}
+        disabled={isTrackLoading || isStarting}
         className="flex-1 flex items-center gap-2 text-left min-w-0"
       >
-        {isTrackLoading ? (
+        {isTrackLoading || isStarting ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />
         ) : isActive && isPlaying ? (
           <svg
@@ -207,9 +220,7 @@ function TrackRow({
           {track.title}
         </span>
       </button>
-      {playError ? (
-        <span className="text-xs text-red-400 truncate max-w-[200px]">{playError}</span>
-      ) : track.duration ? (
+      {track.duration ? (
         <span className="text-xs text-muted-foreground">{track.duration}</span>
       ) : null}
     </div>

@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { useSearchStore } from '@/stores/searchStore';
 import { SearchBar } from '@/components/search/SearchBar';
 import { SearchResultList } from '@/components/search/SearchResultList';
+import { showError } from '@/lib/toast';
 
 export function SearchPage() {
   const { query, tracks, artists, albums, isLoading, isCacheOnly, error } = useSearchStore();
+
+  useEffect(() => {
+    if (error) showError(error);
+  }, [error]);
 
   const showHero = !query && !isLoading && !error;
   const hasResults = tracks.length > 0 || artists.length > 0 || albums.length > 0;
@@ -37,14 +43,6 @@ export function SearchPage() {
           <div className="flex flex-col items-center gap-3">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
             <p className="text-xs text-muted-foreground">Searching...</p>
-          </div>
-        </div>
-      )}
-
-      {error && !hasResults && (
-        <div className="flex items-center justify-center py-16">
-          <div className="text-sm text-destructive glass px-4 py-3 rounded-lg">
-            {error}
           </div>
         </div>
       )}
