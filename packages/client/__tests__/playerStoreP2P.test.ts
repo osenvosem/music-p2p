@@ -5,8 +5,9 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn() },
 }));
 
-const { add, destroyClient, createServer, FakeWebTorrent } = vi.hoisted(() => {
+const { add, remove, destroyClient, createServer, FakeWebTorrent } = vi.hoisted(() => {
   const add = vi.fn();
+  const remove = vi.fn();
   const destroyClient = vi.fn();
   const createServer = vi.fn();
   class FakeWebTorrent {
@@ -29,10 +30,10 @@ const { add, destroyClient, createServer, FakeWebTorrent } = vi.hoisted(() => {
       return {};
     }
 
-    remove() {}
+    remove = remove;
     add = add;
   }
-  return { add, destroyClient, createServer, FakeWebTorrent };
+  return { add, remove, destroyClient, createServer, FakeWebTorrent };
 });
 
 vi.mock('webtorrent', () => ({ default: FakeWebTorrent }));
@@ -171,7 +172,7 @@ describe('P2P playback + torrent stats', () => {
 
     const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
 
-    await vi.advanceTimersByTimeAsync(10000);
+    await vi.advanceTimersByTimeAsync(20000);
     expect(FakeWebSocket.instances.length).toBe(1);
 
     FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: 'error', message: 'no peers' }) });
@@ -182,7 +183,108 @@ describe('P2P playback + torrent stats', () => {
     expect(usePlayerStore.getState().torrentStats).toBeNull();
   });
 
-  it('falls back to the server stream when the P2P audio element errors', async () => {
+  it('uses P2P when metadata resolves before the timeout and reports live swarm stats', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [file],
+      numPeers: 2,
+      downloadSpeed: 512,
+      uploadSpeed: 256,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [seederWire(), seederWire()],
+    };
+    add.mockImplementation((_magnet: string, _opts: unknown, cb: (t: unknown) => void) => {
+      setTimeout(() => cb(torrent), 11000);
+      return torrent;
+    });
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(11000);
+    await playPromise;
+
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(file.streamTo).toHaveBeenCalled();
+    expect(FakeWebSocket.instances.length).toBe(0);
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 2, numSeeders: 2, downloadSpeed: 512, uploadSpeed: 256 });
+  });
+
+  it('keeps the torrent alive and shows swarm stats when the server stream takes over after a metadata timeout', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc',
+      ready: true,
+      name: 'Album',
+      files: [file],
+      numPeers: 1,
+      downloadSpeed: 1024,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [seederWire()],
+    };
+    add.mockImplementation(() => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      /* metadata callback never fires -> store's timeout wins */
+    });
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(20000);
+
+    expect(FakeWebSocket.instances.length).toBe(1);
+    expect(FakeWebTorrent.lastInstance?.torrents).toContain(torrent);
+    expect(file.select).toHaveBeenCalled();
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 1, numSeeders: 1, downloadSpeed: 1024, uploadSpeed: 0 });
+
+    FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: 'ready', name: 'track.mp3', size: 1000, progress: 0 }) });
+    FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: 'end' }) });
+    await vi.advanceTimersByTimeAsync(0);
+    FakeAudio.lastInstance?.trigger('canplay');
+    await playPromise;
+
+    expect(usePlayerStore.getState().loading).toBe(false);
+    expect(usePlayerStore.getState().torrentStats).not.toBeNull();
+  });
+
+  it('reuses an existing torrent when switching tracks within the same album', async () => {
+    const file0 = { name: '01 track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const file1 = { name: '02 track.mp3', length: 1000, index: 1, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc',
+      ready: true,
+      name: 'Album',
+      files: [file0, file1],
+      numPeers: 2,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+    };
+    add.mockImplementation((_magnet: string, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      cb(torrent);
+      return torrent;
+    });
+
+    const track2: Track = { ...track, id: 't2', title: 'Song 2', position: 2 };
+
+    await usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track, track2]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(add).toHaveBeenCalledTimes(1);
+
+    await usePlayerStore.getState().playTrack(track2, 'Artist', 'Album', { ...torrentData, selectedFileIndex: 1 }, [track, track2]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+    expect(file1.streamTo).toHaveBeenCalled();
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 2, numSeeders: 0, downloadSpeed: 0, uploadSpeed: 0 });
+  });
+
+  it('falls back to the server stream when the P2P audio element errors but keeps the torrent + swarm stats alive', async () => {
     const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
     const torrent = {
       infoHash: 'abc',
@@ -196,6 +298,7 @@ describe('P2P playback + torrent stats', () => {
       wires: [],
     };
     add.mockImplementation((magnet: string, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
       cb(torrent);
       return torrent;
     });
@@ -218,9 +321,11 @@ describe('P2P playback + torrent stats', () => {
     FakeAudio.lastInstance?.trigger('canplay');
     await playPromise;
 
-    // Server fallback succeeded: no error toast, loading cleared.
+    // Server fallback succeeded: no error toast, loading cleared. The torrent is
+    // kept alive so the widget keeps reporting live swarm stats.
     expect(toast.error).not.toHaveBeenCalled();
     expect(usePlayerStore.getState().loading).toBe(false);
-    expect(usePlayerStore.getState().torrentStats).toBeNull();
+    expect(remove).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 0, numSeeders: 0, downloadSpeed: 0, uploadSpeed: 0 });
   });
 });

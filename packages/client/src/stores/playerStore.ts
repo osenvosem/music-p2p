@@ -52,7 +52,9 @@ interface PlayTorrentData {
 
 const SHUFFLE_KEY = 'player:shuffle';
 const REPEAT_KEY = 'player:repeat';
-const P2P_METADATA_TIMEOUT = 10000;
+// WebRTC metadata handshake over public trackers reliably lands around ~11s,
+// so a shorter timeout made P2P always lose the race to the server fallback.
+const P2P_METADATA_TIMEOUT = 20000;
 const P2P_CANPLAY_TIMEOUT = 15000;
 const STATS_INTERVAL = 1000;
 
@@ -86,6 +88,33 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     statsInterval = setInterval(update, STATS_INTERVAL);
   };
 
+  // After the P2P metadata timeout forces the server-stream fallback, keep the
+  // (still-fetching) torrent alive in the client and surface its live swarm
+  // stats once metadata resolves, instead of discarding the widget data.
+  const attachStatsWhenReady = (hash: string, fileIndex: number) => {
+    let attempts = 0;
+    const check = () => {
+      const currentClient = get().client;
+      if (!currentClient) return;
+      const t = currentClient.torrents.find((x: any) => x.infoHash?.toLowerCase() === hash.toLowerCase());
+      if (!t) {
+        if (attempts++ < 30) setTimeout(check, 500);
+        return;
+      }
+      const onReady = () => {
+        if (!get().client || get().torrentHash?.toLowerCase() !== hash.toLowerCase()) return;
+        try {
+          const file = t.files?.[fileIndex] || t.files?.find((f: any) => /\.(mp3|flac)$/i.test(f.name || ''));
+          if (file) file.select();
+        } catch { /* ignore */ }
+        startStatsCollection(t);
+      };
+      if (t.ready) onReady();
+      else t.once?.('ready', onReady);
+    };
+    check();
+  };
+
   const setupAudioEvents = (currentAudio: HTMLAudioElement) => {
     currentAudio.addEventListener('canplay', () => {
       if (p2pFallbackTimer) { clearTimeout(p2pFallbackTimer); p2pFallbackTimer = null; }
@@ -115,15 +144,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           console.warn('[player] P2P stream error, falling back to server stream');
           const fallback = p2pFallback;
           p2pFallback = null;
-          clearStatsCollection();
-          set({ torrentStats: null });
-          try {
-            const currentClient = get().client;
-            if (currentClient && get().torrentHash) {
-              const t = currentClient.torrents.find((x: any) => x.infoHash?.toLowerCase() === get().torrentHash?.toLowerCase());
-              if (t) currentClient.remove(t, { destroy: true });
-            }
-          } catch { /* ignore */ }
+          // Keep the torrent in the client (file already selected in startP2P) so
+          // the stats interval keeps reporting live swarm activity.
           fallback();
         } else {
           showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
@@ -288,6 +310,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     playTrack: async (track, artist, albumTitle, torrentData, tracklist, albumImageUrl) => {
       const index = tracklist?.findIndex((t) => t.id === track.id) ?? -1;
+      const prevTorrentHash = get().torrentHash;
 
       clearStatsCollection();
       p2pFallback = null;
@@ -319,12 +342,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         currentBlobUrl = null;
       }
 
-      // Remove previous torrent from client
-      const state = get();
-      const client = state.client;
-      if (client && state.torrentHash) {
+      // Remove the previous album's torrent, but keep the same-hash torrent so
+      // switching tracks within an album reuses it instead of re-adding/destroying it.
+      const client = get().client;
+      if (client && prevTorrentHash && prevTorrentHash.toLowerCase() !== torrentData.torrentHash.toLowerCase()) {
         try {
-          const prevTorrent = client.torrents.find((t: any) => t.infoHash?.toLowerCase() === state.torrentHash?.toLowerCase());
+          const prevTorrent = client.torrents.find((t: any) => t.infoHash?.toLowerCase() === prevTorrentHash.toLowerCase());
           if (prevTorrent) client.remove(prevTorrent, { destroy: true });
         } catch { /* ignore */ }
       }
@@ -370,6 +393,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         startP2P(torrent, torrentData.selectedFileIndex, () => streamViaServer(torrentData));
       } catch (err) {
         console.warn('[player] P2P failed, falling back to server stream:', err);
+        attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
         await streamViaServer(torrentData);
       }
     },
