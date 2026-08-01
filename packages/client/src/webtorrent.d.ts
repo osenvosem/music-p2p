@@ -35,7 +35,7 @@ declare module 'webtorrent' {
       _startPiece: number;
       _endPiece: number;
       stream: () => NodeJS.ReadableStream;
-      renderTo: (elem: HTMLMediaElement, opts?: { autoplay?: boolean; mediaType?: string }) => void;
+      streamTo: (elem: HTMLMediaElement) => void;
       select(priority?: number, from?: number, to?: number): void;
     }
 

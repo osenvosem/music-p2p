@@ -38,16 +38,26 @@ const { add, destroyClient, createServer, FakeWebTorrent } = vi.hoisted(() => {
 vi.mock('webtorrent', () => ({ default: FakeWebTorrent }));
 
 class FakeAudio {
+  static lastInstance: FakeAudio | null = null;
   play = vi.fn(() => Promise.resolve());
   pause = vi.fn();
   load = vi.fn();
-  addEventListener = vi.fn();
+  listeners = new Map<string, () => void>();
+  addEventListener = vi.fn((event: string, cb: () => void) => this.listeners.set(event, cb));
   removeEventListener = vi.fn();
   currentTime = 0;
   duration = 0;
   volume = 1;
   src = '';
   buffered = { length: 0, end: () => 0 };
+
+  constructor() {
+    FakeAudio.lastInstance = this;
+  }
+
+  trigger(event: string) {
+    this.listeners.get(event)?.();
+  }
 }
 
 class FakeWebSocket {
@@ -115,8 +125,8 @@ describe('P2P playback + torrent stats', () => {
     vi.useRealTimers();
   });
 
-  it('adds the magnet to the client, streams via renderTo, and reports swarm stats', async () => {
-    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), renderTo: vi.fn() };
+  it('adds the magnet to the client, streams via streamTo, and reports swarm stats', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
     const torrent = {
       infoHash: 'abc',
       name: 'Album',
@@ -139,7 +149,7 @@ describe('P2P playback + torrent stats', () => {
     const magnet = String(add.mock.calls[0][0]);
     expect(magnet).toContain('urn:btih:abc');
     expect(file.select).toHaveBeenCalled();
-    expect(file.renderTo).toHaveBeenCalled();
+    expect(file.streamTo).toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1000);
     expect(usePlayerStore.getState().torrentStats).toEqual({
@@ -168,6 +178,48 @@ describe('P2P playback + torrent stats', () => {
     await playPromise;
 
     expect(toast.error).toHaveBeenCalled();
+    expect(usePlayerStore.getState().loading).toBe(false);
+    expect(usePlayerStore.getState().torrentStats).toBeNull();
+  });
+
+  it('falls back to the server stream when the P2P audio element errors', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [file],
+      numPeers: 0,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+    };
+    add.mockImplementation((magnet: string, _opts: unknown, cb: (t: unknown) => void) => {
+      cb(torrent);
+      return torrent;
+    });
+    const { toast } = await import('sonner');
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(file.streamTo).toHaveBeenCalled();
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 0, numSeeders: 0, downloadSpeed: 0, uploadSpeed: 0 });
+
+    // SW-served streamURL 404s because the swarm has no peers -> audio 'error' fires.
+    FakeAudio.lastInstance?.trigger('error');
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeWebSocket.instances.length).toBe(1);
+    FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: 'ready', name: 'track.mp3', size: 1000, progress: 0 }) });
+    FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: 'end' }) });
+    await vi.advanceTimersByTimeAsync(0);
+    FakeAudio.lastInstance?.trigger('canplay');
+    await playPromise;
+
+    // Server fallback succeeded: no error toast, loading cleared.
+    expect(toast.error).not.toHaveBeenCalled();
     expect(usePlayerStore.getState().loading).toBe(false);
     expect(usePlayerStore.getState().torrentStats).toBeNull();
   });

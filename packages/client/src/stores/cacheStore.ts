@@ -31,6 +31,12 @@ interface CacheStore {
   searchCache: (query: string) => Promise<SearchResult | null>;
 }
 
+export function matchScore(text: string, words: string[]): number {
+  const lower = text.toLowerCase();
+  const tokens: string[] = lower.match(/[a-z0-9]+/g) ?? [];
+  return words.filter(w => tokens.includes(w)).length;
+}
+
 function makeTorrentKey(artistName: string, albumTitle: string, trackTitle: string): string {
   return `${artistName.toLowerCase().trim()}:${albumTitle.toLowerCase().trim()}:${trackTitle.toLowerCase().trim()}`;
 }
@@ -142,11 +148,7 @@ export const useCacheStore = create<CacheStore>((set, get) => ({
     const artists = await db.getAllFromIndex('artists', 'name');
     const albums = await db.getAllFromIndex('albums', 'title');
 
-    const score = (text: string) => {
-      const lower = text.toLowerCase();
-      return words.filter(w => lower.includes(w)).length;
-    };
-
+    const score = (text: string) => matchScore(text, words);
     const filteredTracks = tracks
       .filter(t => score(t.title) > 0 || score(t.artistName) > 0)
       .sort((a, b) => score(b.title) - score(a.title))

@@ -71,6 +71,7 @@ let audioElement: HTMLAudioElement | null = null;
 let currentBlobUrl: string | null = null;
 let statsInterval: ReturnType<typeof setInterval> | null = null;
 let p2pFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let p2pFallback: (() => Promise<void>) | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
   const clearStatsCollection = () => {
@@ -88,6 +89,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   const setupAudioEvents = (currentAudio: HTMLAudioElement) => {
     currentAudio.addEventListener('canplay', () => {
       if (p2pFallbackTimer) { clearTimeout(p2pFallbackTimer); p2pFallbackTimer = null; }
+      p2pFallback = null;
       currentAudio?.play()
         .then(() => set({ isPlaying: true, loading: false }))
         .catch(() => { showError('Playback blocked by browser'); set({ loading: false }); });
@@ -109,8 +111,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     currentAudio.addEventListener('error', () => {
       if (audioElement === currentAudio && get().loading && !get().isPlaying) {
-        showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
-        set({ loading: false });
+        if (p2pFallback) {
+          console.warn('[player] P2P stream error, falling back to server stream');
+          const fallback = p2pFallback;
+          p2pFallback = null;
+          clearStatsCollection();
+          set({ torrentStats: null });
+          try {
+            const currentClient = get().client;
+            if (currentClient && get().torrentHash) {
+              const t = currentClient.torrents.find((x: any) => x.infoHash?.toLowerCase() === get().torrentHash?.toLowerCase());
+              if (t) currentClient.remove(t, { destroy: true });
+            }
+          } catch { /* ignore */ }
+          fallback();
+        } else {
+          showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
+          set({ loading: false });
+        }
       }
     }, { once: true });
   };
@@ -131,6 +149,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       return;
     }
 
+    p2pFallback = fallback;
     file.select();
 
     // Preload the first 5% of each sibling audio file so switching tracks is fast.
@@ -146,7 +165,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     } catch { /* ignore */ }
 
     if (audioElement) {
-      file.renderTo(audioElement, { mediaType: 'audio/mpeg' });
+      try {
+        file.streamTo(audioElement);
+      } catch {
+        fallback();
+        return;
+      }
     }
 
     startStatsCollection(torrent);
@@ -155,7 +179,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     p2pFallbackTimer = setTimeout(() => {
       if (get().loading && audioElement) {
         console.warn('[player] P2P playback stalled, falling back to server stream');
+        p2pFallback = null;
         clearStatsCollection();
+        set({ torrentStats: null });
         try {
           const currentClient = get().client;
           if (currentClient && torrent.infoHash) currentClient.remove(torrent, { destroy: true });
@@ -264,6 +290,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const index = tracklist?.findIndex((t) => t.id === track.id) ?? -1;
 
       clearStatsCollection();
+      p2pFallback = null;
       set({
         currentTrack: track,
         artistName: artist,
@@ -361,6 +388,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     stop: () => {
       clearStatsCollection();
+      p2pFallback = null;
       if (audioElement) {
         audioElement.pause();
         audioElement.src = '';
@@ -397,6 +425,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     destroy: () => {
       clearStatsCollection();
+      p2pFallback = null;
       if (audioElement) {
         audioElement.pause();
         audioElement.src = '';
