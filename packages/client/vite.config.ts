@@ -31,6 +31,10 @@ export default defineConfig({
         ws: true,
         forward: 'http://localhost:3001',
       },
+      '/cover-art': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
   optimizeDeps: {

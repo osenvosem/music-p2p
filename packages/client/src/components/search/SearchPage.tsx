@@ -5,7 +5,7 @@ import { SearchResultList } from '@/components/search/SearchResultList';
 import { showError } from '@/lib/toast';
 
 export function SearchPage() {
-  const { query, tracks, artists, albums, isLoading, isCacheOnly, error } = useSearchStore();
+  const { query, tracks, artists, albums, isLoading, error } = useSearchStore();
 
   useEffect(() => {
     if (error) showError(error);
@@ -56,13 +56,6 @@ export function SearchPage() {
       {hasResults && (
         <div className="pb-24">
           <SearchResultList />
-          {isCacheOnly && (
-            <div className="flex items-center justify-center gap-2 mt-6 animate-pulse-glow">
-              <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-              <p className="text-xs text-muted-foreground">Still searching...</p>
-              <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
-            </div>
-          )}
         </div>
       )}
     </div>

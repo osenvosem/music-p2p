@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import WebTorrent from 'webtorrent';
 import type { Track } from '@music-p2p/shared';
-import { useCacheStore } from './cacheStore';
 import { collectStats, type TorrentStats } from '@/utils/torrentStats';
 import { showError } from '@/lib/toast';
 
@@ -371,11 +370,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       audioElement = new Audio();
       audioElement.volume = get().volume;
       setupAudioEvents(audioElement);
-
-      useCacheStore.getState().saveTorrentLink(
-        artist, albumTitle, track.title,
-        { magnetUri: torrentData.magnetUri, torrentHash: torrentData.torrentHash, fileIndex: torrentData.selectedFileIndex }
-      );
 
       // WebRTC unavailable → go straight to the server stream fallback.
       if (typeof window !== 'undefined' && !(window.RTCPeerConnection || (window as any).mozRTCPeerConnection || (window as any).webkitRTCPeerConnection)) {
