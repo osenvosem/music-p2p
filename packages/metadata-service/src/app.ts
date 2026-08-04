@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { getPool, getReplicationStatus } from './db.js';
+import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
 
 const app: express.Express = express();
@@ -11,6 +12,7 @@ app.use(express.json());
 const routes: Array<() => void> = [];
 function mountRoutes(): void {
   for (const m of routes) m();
+  app.use('/cover-art', createCoverArtRouter());
   app.use('/health', createHealthRouter(getReplicationStatus));
 }
 
