@@ -328,4 +328,77 @@ describe('P2P playback + torrent stats', () => {
     expect(remove).not.toHaveBeenCalled();
     expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 0, numSeeders: 0, downloadSpeed: 0, uploadSpeed: 0 });
   });
+
+  it('keeps the server stream alive while data keeps arriving (no fixed 120s cap)', async () => {
+    add.mockImplementation(() => {
+      /* metadata never resolves -> server stream fallback */
+    });
+    const { toast } = await import('sonner');
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(20000);
+    const ws = FakeWebSocket.instances[0];
+    ws.onmessage?.({ data: JSON.stringify({ type: 'ready', name: 'track.mp3', size: 1000, progress: 0 }) });
+
+    // Feed binary chunks every 20s (within the idle window) for 160s total —
+    // past the old fixed 120s cap. Traffic must keep resetting the watchdog.
+    for (let i = 0; i < 8; i++) {
+      (ws.onmessage as any)?.({ data: new ArrayBuffer(4096) });
+      await vi.advanceTimersByTimeAsync(20000);
+    }
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().loading).toBe(true);
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 'end' }) });
+    await vi.advanceTimersByTimeAsync(0);
+    FakeAudio.lastInstance?.trigger('canplay');
+    await playPromise;
+
+    expect(usePlayerStore.getState().loading).toBe(false);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('times out the server stream when it goes silent for the idle window', async () => {
+    add.mockImplementation(() => {
+      /* metadata never resolves -> server stream fallback */
+    });
+    const { toast } = await import('sonner');
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(20000);
+    const ws = FakeWebSocket.instances[0];
+    ws.onmessage?.({ data: JSON.stringify({ type: 'ready', name: 'track.mp3', size: 1000, progress: 0 }) });
+
+    // No data for longer than the idle window -> stream fails with a toast.
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(toast.error).toHaveBeenCalled();
+    await playPromise;
+    expect(usePlayerStore.getState().loading).toBe(false);
+  });
+
+  it('waits through the server metadata bootstrap instead of timing out early', async () => {
+    add.mockImplementation(() => {
+      /* metadata never resolves -> server stream fallback */
+    });
+    const { toast } = await import('sonner');
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(20000);
+    const ws = FakeWebSocket.instances[0];
+
+    // The server needs up to ~60s to fetch torrent metadata (no peers yet) and
+    // sends nothing in the meantime. The client must NOT kill the stream with
+    // a short idle timeout while the server is still bootstrapping.
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(toast.error).not.toHaveBeenCalled();
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 'ready', name: 'track.mp3', size: 1000, progress: 0 }) });
+    ws.onmessage?.({ data: JSON.stringify({ type: 'end' }) });
+    await vi.advanceTimersByTimeAsync(0);
+    FakeAudio.lastInstance?.trigger('canplay');
+    await playPromise;
+
+    expect(usePlayerStore.getState().loading).toBe(false);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });

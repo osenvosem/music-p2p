@@ -244,7 +244,7 @@ router.post('/play', async (req: Request, res: Response) => {
 
 router.post('/preload', async (req: Request, res: Response) => {
   try {
-    const { artist, albumTitle }: { artist: string; albumTitle: string } = req.body;
+    const { artist, albumTitle, trackTitle, trackPosition }: { artist: string; albumTitle: string; trackTitle?: string; trackPosition?: number } = req.body;
     if (!artist || !albumTitle) {
       return res.status(400).json({ error: 'artist and albumTitle are required' });
     }
@@ -287,7 +287,14 @@ router.post('/preload', async (req: Request, res: Response) => {
           addTorrent(magnetUri),
           new Promise((_, reject) => setTimeout(() => reject(new Error('preload timeout')), 30000)),
         ]);
-        preloadFiles(hash);
+        let priorityFileIndex: number | undefined;
+        if (trackTitle) {
+          const realFiles = getActiveTorrentFiles(hash);
+          if (realFiles && realFiles.length > 0) {
+            priorityFileIndex = findFileIndex(realFiles, trackTitle, trackPosition);
+          }
+        }
+        preloadFiles(hash, priorityFileIndex);
         res.json({ status: 'preload-started', torrentHash: hash });
       } catch (e) {
         console.warn(`[torrent] Preload timed out for ${hash}, continuing in background`);

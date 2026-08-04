@@ -9,7 +9,7 @@ interface SearchBarProps {
 
 export function SearchBar({ hero }: SearchBarProps) {
   const [value, setValue] = useState('');
-  const { query, search, clearSearch } = useSearchStore();
+  const { query, search, clearSearch, isLoading } = useSearchStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -105,7 +105,12 @@ export function SearchBar({ hero }: SearchBarProps) {
             !hero && 'h-9 pl-9 pr-8 text-sm bg-background border-input'
           )}
         />
-        {value && (
+        {isLoading && (
+          <div className="absolute top-1/2 -translate-y-1/2 right-2 pointer-events-none" aria-label="Searching">
+            <div className={cn('animate-spin rounded-full border-2 border-muted-foreground border-t-transparent', hero ? 'h-5 w-5' : 'h-3.5 w-3.5')} />
+          </div>
+        )}
+        {value && !isLoading && (
           <button
             onClick={handleClear}
             className={cn(

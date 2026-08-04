@@ -32,12 +32,14 @@ async function rateLimit(): Promise<void> {
   lastRequestTime = Date.now();
 }
 
-function isRetryableError(error: unknown): boolean {
+export function isRetryableError(error: unknown): boolean {
   if (error instanceof AxiosError) {
     const status = error.response?.status;
     if (status === 503 || status === 429 || status === 502) return true;
     if (!error.response && error.code === 'ECONNABORTED') return true;
     if (!error.response && error.code === 'ERR_NETWORK') return true;
+    // Transient TLS/socket resets (common on flaky networks) — retry these too
+    if (!error.response && (error.code === 'ECONNRESET' || error.code === 'ETIMEDOUT' || error.code === 'EPIPE')) return true;
   }
   return false;
 }
@@ -262,6 +264,7 @@ const musicbrainzService: MetadataProvider = {
             query: `release:"${query}" OR artist:"${query}"`,
             limit: 15,
             fmt: 'json',
+            inc: 'artist-credits',
           },
         }),
         client.get<MusicBrainzSearchResponse>('/recording/', {
@@ -315,6 +318,7 @@ const musicbrainzService: MetadataProvider = {
         const seen = new Set<string>();
         for (const r of releases) {
           const artistName = r['artist-credit']?.[0]?.name || r['artist-credit']?.[0]?.artist?.name || 'Unknown';
+          const artistMbid = r['artist-credit']?.[0]?.artist?.id || '';
           const key = `${artistName}-${r.title}`;
           if (seen.has(key)) continue;
           seen.add(key);
@@ -326,6 +330,7 @@ const musicbrainzService: MetadataProvider = {
             id: r.id,
             name: r.title,
             artist: artistName,
+            artistId: artistMbid,
             year: r.date?.slice(0, 4),
             format: r['release-group']?.['primary-type'],
             label: r['label-info']?.[0]?.label?.name,
@@ -353,9 +358,10 @@ const musicbrainzService: MetadataProvider = {
 
     if (cached) {
       let albums = await getArtistAlbumsFromDb(mbid);
-      const allHaveImages = albums.length > 0 && albums.every((a) => a.imageUrl);
-      if (albums.length === 0 || !allHaveImages) {
-        albums = await getArtistAlbumsFromApi(mbid);
+      // Fetch from API if no albums cached, or if none of them have tracks
+      if (albums.length === 0 || !albums.some((a) => a.tracklist.length > 0)) {
+        const apiAlbums = await getArtistAlbumsFromApi(mbid);
+        if (apiAlbums.length > albums.length) albums = apiAlbums;
       }
 
       let imageUrl = cached.imageUrl;
@@ -504,6 +510,7 @@ async function getArtistAlbumsFromApi(artistMbid: string): Promise<Album[]> {
           fmt: 'json',
           limit: 20,
           type: 'album|ep|single',
+          inc: 'artist-credits',
         },
       }
     );
@@ -759,7 +766,9 @@ async function fetchAlbumById(albumId: string): Promise<Album | null> {
 
     const release = resp.data;
     if (!release.title) {
-      return cached ? rowToAlbum(cached) : null;
+      const tracks = getTracksForAlbum(mbid);
+      if (tracks.length > 0 && cached) return rowToAlbum(cached);
+      return null;
     }
 
     const artistCredit = release['artist-credit']?.[0];
@@ -855,7 +864,9 @@ async function fetchAlbumById(albumId: string): Promise<Album | null> {
       tracklist: tracks,
     };
   } catch {
-    return cached ? rowToAlbum(cached) : null;
+    const tracks = getTracksForAlbum(mbid);
+    if (tracks.length > 0 && cached) return rowToAlbum(cached);
+    return null;
   }
 }
 

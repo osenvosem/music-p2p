@@ -49,11 +49,13 @@ export async function playTrack(
   }
 }
 
-export async function preloadAlbum(artist: string, albumTitle: string) {
+export async function preloadAlbum(artist: string, albumTitle: string, trackTitle?: string, trackPosition?: number) {
   try {
     const response = await api.post('/torrent/preload', {
       artist,
       albumTitle,
+      trackTitle,
+      trackPosition,
     }, { timeout: 35000 });
     return response.data;
   } catch {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { isMp3320 } from '../src/services/prowlarr.js';
 
 describe('Track matching', () => {
   function normalizeTrackTitle(title: string): string {
@@ -59,23 +60,19 @@ describe('Track matching', () => {
 });
 
 describe('Mp3 filter', () => {
-  function isMp3320(name: string): boolean {
-    const lower = name.toLowerCase();
-    const hasMp3 = lower.includes('.mp3') || lower.includes('mp3');
-    const has320 = lower.includes('320') || lower.includes('cb320') || lower.includes('320kbps');
-    const hasVbr = lower.includes('v0') || lower.includes('v2');
-    return (hasMp3 || has320) && (has320 || hasVbr);
-  }
-
   it('should match 320kbps mp3 torrents', () => {
     expect(isMp3320('Artist - Album (2023) [320kbps]')).toBe(true);
     expect(isMp3320('Artist - Album MP3 320')).toBe(true);
     expect(isMp3320('Artist - Album [CB320]')).toBe(true);
+    expect(isMp3320('King Crimson   Islands 1971 (320k) Progressive')).toBe(true);
+    expect(isMp3320('King Crimson   1971   Islands (320)')).toBe(true);
   });
 
   it('should reject non-mp3 torrents', () => {
     expect(isMp3320('Artist - Album (2023) [FLAC]')).toBe(false);
     expect(isMp3320('Artist - Album (2023) [AAC]')).toBe(false);
+    expect(isMp3320('King Crimson - Islands [FLAC] [surround]')).toBe(false);
+    expect(isMp3320('King Crimson Islands (1971 Rock) [Flac 24 44]')).toBe(false);
   });
 
   it('should reject low quality mp3', () => {

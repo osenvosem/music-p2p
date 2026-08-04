@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { getDb, schema } from '../db/index.js';
 import { eq } from 'drizzle-orm';
+import { ensureTrackers, addWebRTCTrackers } from './trackers.js';
 
 // Lazy-loaded WebTorrent v3 (ESM, includes WebRTC via simple-peer)
 let WebTorrent: any = null;
@@ -152,37 +153,6 @@ async function getTorrentFileBuffer(hash: string): Promise<Buffer | null> {
   }
 }
 
-// WebRTC trackers for browser-to-browser and server-to-browser P2P
-const WEBrTC_TRACKERS = [
-  'wss%3A%2F%2Ftracker.openwebtorrent.com',
-];
-
-// TCP/UDP trackers for discovering regular BitTorrent peers
-const TCP_TRACKERS = [
-  'udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce',
-  'udp%3A%2F%2Fexodus.desync.com%3A8389',
-  'udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce',
-  'udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969',
-  'udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969',
-  'udp%3A%2F%2Ftracker.openbittorrent.com%3A6969',
-  'udp%3A%2F%2Fopen.demonii.com%3A1337',
-];
-
-function ensureTrackers(magnetUri: string): string {
-  // Include BOTH WebRTC (wss://) and TCP/UDP trackers.
-  // WebRTC trackers enable browser-to-browser and server-to-browser P2P.
-  // TCP/UDP trackers enable server to download from regular BitTorrent peers.
-  const trackers = [...WEBrTC_TRACKERS, ...TCP_TRACKERS];
-  const base = magnetUri.replace(/&tr=[^&]*/g, '');
-  return `${base}&tr=${trackers.join('&tr=')}`;
-}
-
-// Return magnet URI with wss:// trackers for browser P2P discovery
-function addWebRTCTrackers(magnetUri: string): string {
-  const base = magnetUri.replace(/&tr=[^&]*/g, '');
-  return `${base}&tr=${WEBrTC_TRACKERS.join('&tr=')}`;
-}
-
 function getActiveHashes(): string[] {
   return [...activeTorrents.keys()];
 }
@@ -217,13 +187,29 @@ function setFilePriority(hash: string, fileIndex: number): void {
   }
 }
 
-function preloadFiles(hash: string): void {
+function preloadFiles(hash: string, priorityFileIndex?: number): void {
   const torrent = activeTorrents.get(hash.toLowerCase());
-  if (!torrent || !torrent.files) return;
-  for (const file of torrent.files) {
-    if (file.name.toLowerCase().endsWith('.mp3') || file.name.toLowerCase().endsWith('.flac')) {
-      file.select(1);
+  if (!torrent || !torrent.files || !torrent.pieceLength) return;
+
+  // Drop the default whole-torrent selection so we only fetch what we preload.
+  torrent.deselect(0, torrent.pieces.length - 1);
+
+  const pieceLength = torrent.pieceLength;
+  const audioFiles = torrent.files.filter((f: any) =>
+    f.name.toLowerCase().endsWith('.mp3') || f.name.toLowerCase().endsWith('.flac')
+  );
+
+  for (const file of audioFiles) {
+    if (file.index === priorityFileIndex) {
+      // Prioritize the clicked track: select the whole file at high priority.
+      file.select(2);
+      continue;
     }
+    // Preload the first 5% of each remaining track so switching songs is fast.
+    const startPiece = file._startPiece;
+    const endByte = file.offset + file.length * 0.05;
+    const endPiece = Math.min(file._endPiece, Math.floor(endByte / pieceLength));
+    torrent.select(startPiece, endPiece, 1);
   }
 }
 

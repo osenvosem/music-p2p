@@ -3,6 +3,12 @@ import { getDb, getSqliteClient, schema } from '../db/index.js';
 import { isLive, detectScope } from './prowlarr.js';
 import type { PlayRequest, PlayResponse, TorrentResult } from '@music-p2p/shared';
 
+const STOPWORDS = new Set([
+  'the', 'a', 'an', 'of', 'to', 'in', 'on', 'for', 'and', 'or', 'with',
+  'at', 'by', 'from', 'as', 'is', 'are', 'was', 'were', 'be', 'been',
+  'it', 'its', 'this', 'that', 'not', 'but',
+]);
+
 export async function prepareTorrent(
   playRequest: PlayRequest
 ): Promise<PlayResponse | null> {
@@ -155,6 +161,12 @@ function findTrackInFiles(
   return bestIndex >= 0 ? bestIndex : (files[0]?.index ?? -1);
 }
 
+function stripLeadingTags(name: string): string {
+  return name
+    .replace(/^\s*\([^)]*\)\s*/, '')
+    .replace(/^\s*\[[^\]]*\]\s*/, '');
+}
+
 export function scoreTorrentForAlbum(
   torrentName: string,
   artist: string,
@@ -162,21 +174,22 @@ export function scoreTorrentForAlbum(
 ): number {
   const artistNorm = normalizeTrackTitle(artist);
   const albumNorm = normalizeTrackTitle(albumTitle);
-  const nameNorm = normalizeTrackTitle(torrentName);
+  const stripped = stripLeadingTags(torrentName);
+  const nameNorm = normalizeTrackTitle(stripped);
 
-  // If the torrent declares an artist prefix ("Artist - ..."), it must match the
-  // requested artist. A missing prefix is fine — score the album title against
-  // the full name (e.g. "Master of Puppets (1986)").
-  const dashMatch = torrentName.match(/^([^([]+?)\s*[-–—]\s*/);
-  if (dashMatch) {
-    const declaredArtist = normalizeTrackTitle(dashMatch[1]);
+  // If the torrent declares an artist prefix before the first dash
+  // ("Artist - ..."), it must match the requested artist. A missing prefix is
+  // fine — score the album title against the full name (e.g. "Master of
+  // Puppets (1986)").
+  const dashIdx = stripped.search(/[-–—]/);
+  if (dashIdx > 0) {
+    const declaredArtist = normalizeTrackTitle(
+      stripped.slice(0, dashIdx).replace(/\[[^\]]*\]/g, ' ')
+    );
     const sameArtist =
       declaredArtist.includes(artistNorm) || artistNorm.includes(declaredArtist);
     if (!sameArtist) return 0;
-    const albumPart = nameNorm
-      .slice(declaredArtist.length)
-      .replace(/^[-–—\s]+/, '')
-      .trim();
+    const albumPart = normalizeTrackTitle(stripped.slice(dashIdx + 1));
     return calculateMatchScore(albumNorm, albumPart);
   }
 
@@ -280,8 +293,8 @@ function calculateMatchScore(track: string, filename: string): number {
   if (normalizedFilename.includes(track)) return 100;
   if (track.includes(normalizedFilename)) return 90;
 
-  const trackWords = track.split(' ');
-  const fileWords = normalizedFilename.split(' ');
+  const trackWords = track.split(' ').filter((w) => !STOPWORDS.has(w));
+  const fileWords = normalizedFilename.split(' ').filter((w) => !STOPWORDS.has(w));
   let matches = 0;
 
   for (const word of trackWords) {

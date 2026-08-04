@@ -64,6 +64,51 @@ describe('scoreTorrentForAlbum', () => {
     );
     expect(score).toBe(100);
   });
+
+  it('should reject an unrelated torrent that only shares common words with the album', () => {
+    const score = scoreTorrentForAlbum(
+      '(Progressive Rock / Jazz Fusion / Instrumental) Tony Levin (King Crimson) - Bringing It Down to the Bass - 2024, MP3, 320 kbps',
+      'The Offspring',
+      'The Offspring'
+    );
+    expect(score).toBe(0);
+  });
+
+  it('should not pick an unrelated cached torrent over a Prowlarr search for the real album', () => {
+    const score = scoreTorrentForAlbum(
+      'King Crimson - In the Court of the Crimson King (1969) [MP3 320]',
+      'The Offspring',
+      'The Offspring'
+    );
+    expect(score).toBe(0);
+  });
+
+  it('should reject a cover/tribute torrent that only mentions the artist in its title', () => {
+    const score = scoreTorrentForAlbum(
+      "(Lullaby, Children's Music, Alternative) Sparrow Sleeps [The Offspring] - Let The Bedtimes Roll: Lullaby renditions of The Offspring - 2025, MP3, 320 kbps",
+      'The Offspring',
+      'The Offspring'
+    );
+    expect(score).toBe(0);
+  });
+
+  it('should still match the real self-titled album torrent', () => {
+    const score = scoreTorrentForAlbum(
+      'The Offspring - The Offspring (2002) [MP3 320]',
+      'The Offspring',
+      'The Offspring'
+    );
+    expect(score).toBe(100);
+  });
+
+  it('should handle a leading parenthetical genre tag before the artist prefix', () => {
+    const score = scoreTorrentForAlbum(
+      '(Rock) The Offspring - The Offspring (2002) [MP3 320]',
+      'The Offspring',
+      'The Offspring'
+    );
+    expect(score).toBe(100);
+  });
 });
 
 describe('prepareTorrent album selection', () => {

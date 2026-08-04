@@ -1,8 +1,9 @@
-import crypto from 'crypto';
 import axios from 'axios';
+import parseTorrent from 'parse-torrent';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import type { TorrentResult } from '@music-p2p/shared';
+import { WEBRTC_TRACKERS, TCP_TRACKERS } from './trackers.js';
 
 const PROWLARR_URL = process.env.PROWLARR_URL || 'http://192.168.8.100:9696';
 const PROWLARR_API_KEY = process.env.PROWLARR_API_KEY || '';
@@ -12,6 +13,16 @@ const api = axios.create({
   timeout: 30000,
   headers: { 'X-Api-Key': PROWLARR_API_KEY },
 });
+
+// In-flight search deduplication: concurrent requests for the same query share
+// a single Prowlarr request (the album page preload and a track play often fire
+// for the same album at the same time). Without this, each request hammers
+// Prowlarr independently and the slower one can time out and 404.
+const inflightSearches = new Map<string, Promise<TorrentResult[]>>();
+
+function searchKey(query: string, limit: number, minSeeders: number): string {
+  return `${query}\u0000${limit}\u0000${minSeeders}`;
+}
 
 interface ProwlarrRelease {
   title: string;
@@ -27,12 +38,15 @@ interface ProwlarrRelease {
   guid: string;
 }
 
-function isMp3320(name: string): boolean {
+export function isMp3320(name: string): boolean {
   const lower = name.toLowerCase();
+  // Lossless formats are never accepted regardless of bitrate markers.
+  if (/\b(flac|alac|ape|wav|aiff|dsd|lossless)\b/.test(lower)) return false;
+
   const hasMp3 = lower.includes('mp3');
-  const has320 = lower.includes('320') || lower.includes('320kbps');
+  const has320 = lower.includes('320') || lower.includes('cb320') || lower.includes('320kbps');
   const hasVbr = lower.includes('v0') || lower.includes('v2');
-  return hasMp3 && (has320 || hasVbr);
+  return (hasMp3 || has320) && (has320 || hasVbr);
 }
 
 export function isLive(title: string): boolean {
@@ -62,37 +76,55 @@ function isAudioCategory(categories: { id: number }[]): boolean {
 // Download .torrent file from Prowlarr, extract infoHash, cache as base64 in DB
 // Returns the infoHash (hex) and .torrent buffer if available
 // If indexer only provides magnet URI, extracts hash from magnet and returns no buffer
-async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<{ hash: string; buffer: Buffer | null } | null> {
+export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<{ hash: string; buffer: Buffer | null } | null> {
+  // Walk redirects manually: follow-redirects throws on non-http(s) Location
+  // (e.g. "Unsupported protocol magnet:") without exposing the response, so the
+  // magnet redirect never got handled. maxRedirects: 0 keeps the 3xx response
+  // so we can read the Location header ourselves.
+  let current = downloadUrl;
+  let seen = 0;
   try {
-    const resp = await axios.get(downloadUrl, {
-      responseType: 'arraybuffer',
-      timeout: 15000,
-      maxRedirects: 5,
-      headers: { 'User-Agent': 'MusicP2P/1.0' },
-    });
-    const buffer = Buffer.from(resp.data);
-    // Verify it's a valid .torrent file (starts with 'd' = 0x64 for bencode)
-    if (buffer.length < 10 || buffer[0] !== 0x64) {
-      console.warn('[prowlarr] Invalid .torrent file (not bencode)');
-      return null;
-    }
-    // Extract infoHash: parse bencode to find info dict, then SHA-1 hash it
-    const hash = extractInfoHash(buffer);
-    if (!hash) {
-      console.warn('[prowlarr] Could not extract infoHash from .torrent file');
-      return null;
-    }
-    return { hash, buffer };
-  } catch (e: any) {
-    // If redirect to magnet URI, extract hash from the redirect
-    const location = e?.response?.headers?.location;
-    if (typeof location === 'string' && location.startsWith('magnet:')) {
-      const hash = extractHashFromMagnet(location);
-      if (hash) {
-        console.log(`[prowlarr] Extracted hash from magnet redirect: ${hash}`);
-        return { hash, buffer: null };
+    while (seen++ < 5) {
+      const resp = await axios.get(current, {
+        responseType: 'arraybuffer',
+        timeout: 60000,
+        maxRedirects: 0,
+        validateStatus: (status) => status < 400,
+        headers: { 'User-Agent': 'MusicP2P/1.0' },
+      });
+
+      const location: string | undefined = resp.headers.location;
+      if (location && resp.status >= 300 && resp.status < 400) {
+        if (location.startsWith('magnet:')) {
+          const hash = extractHashFromMagnet(location);
+          if (hash) {
+            console.log(`[prowlarr] Extracted hash from magnet redirect: ${hash}`);
+            return { hash, buffer: null };
+          }
+          console.warn('[prowlarr] Magnet redirect had no extractable infoHash');
+          return null;
+        }
+        current = location;
+        continue;
       }
+
+      const buffer = Buffer.from(resp.data);
+      // Verify it's a valid .torrent file (starts with 'd' = 0x64 for bencode)
+      if (buffer.length < 10 || buffer[0] !== 0x64) {
+        console.warn('[prowlarr] Invalid .torrent file (not bencode)');
+        return null;
+      }
+      // Extract infoHash: parse bencode to find info dict, then SHA-1 hash it
+      const hash = await extractInfoHash(buffer);
+      if (!hash) {
+        console.warn('[prowlarr] Could not extract infoHash from .torrent file');
+        return null;
+      }
+      return { hash, buffer };
     }
+    console.warn('[prowlarr] Too many redirects downloading .torrent file');
+    return null;
+  } catch (e: any) {
     console.warn('[prowlarr] Failed to download .torrent file:', e?.message || String(e));
     return null;
   }
@@ -110,63 +142,10 @@ function extractHashFromMagnet(magnetUri: string): string | null {
 }
 
 // Extract SHA-1 infoHash from .torrent file (bencode format)
-function extractInfoHash(torrentBuffer: Buffer): string | null {
+async function extractInfoHash(torrentBuffer: Buffer): Promise<string | null> {
   try {
-    // Parse bencode dict to find 'info' key
-    const decoded = torrentBuffer.toString('latin1');
-    const infoMatch = decoded.match(/d9:info(d[^e]*e)/);
-    if (!infoMatch) return null;
-
-    // Create proper binary buffer for info dict
-    const infoStart = torrentBuffer.indexOf('9:info');
-    if (infoStart === -1) return null;
-
-    // Find the info dict boundaries by counting nesting
-    let depth = 0;
-    let infoEnd = -1;
-    let inString = false;
-    let stringEnd = -1;
-
-    for (let i = infoStart + 6; i < torrentBuffer.length; i++) {
-      if (inString) {
-        if (i === stringEnd) inString = false;
-        continue;
-      }
-
-      const char = torrentBuffer[i];
-      if (char === 0x64) { // 'd'
-        depth++;
-      } else if (char === 0x69) { // 'i' - integer start
-        // skip to 'e'
-        const ePos = torrentBuffer.indexOf(0x6e, i + 1);
-        if (ePos > 0) i = ePos;
-      } else if (char === 0x6c) { // 'l' - list
-        depth++;
-      } else if (char === 0x6e) { // 'e'
-        depth--;
-        if (depth === 0) {
-          infoEnd = i;
-          break;
-        }
-      } else if (char >= 0x30 && char <= 0x39) { // digit - string length prefix
-        const colonPos = torrentBuffer.indexOf(0x3a, i);
-        if (colonPos > i) {
-          const strLen = parseInt(torrentBuffer.slice(i, colonPos).toString());
-          stringEnd = colonPos + 1 + strLen;
-          inString = true;
-          i = colonPos;
-        }
-      }
-    }
-
-    if (infoEnd === -1) return null;
-
-    // Extract info dict: from '9:info' to end
-    const infoDict = torrentBuffer.slice(infoStart, infoEnd + 1);
-
-    // SHA-1 hash
-    const hash = crypto.createHash('sha1').update(infoDict).digest('hex');
-    return hash;
+    const parsed = await parseTorrent(torrentBuffer);
+    return typeof parsed.infoHash === 'string' ? parsed.infoHash.toLowerCase() : null;
   } catch (e) {
     console.warn('[prowlarr] Error extracting infoHash:', (e as Error).message);
     return null;
@@ -178,7 +157,23 @@ export async function searchTorrents(
   options: { limit?: number; minSeeders?: number } = {}
 ): Promise<TorrentResult[]> {
   const { limit = 50, minSeeders = 1 } = options;
+  const key = searchKey(query, limit, minSeeders);
 
+  const existing = inflightSearches.get(key);
+  if (existing) return existing;
+
+  const promise = doSearch(query, limit, minSeeders).finally(() => {
+    inflightSearches.delete(key);
+  });
+  inflightSearches.set(key, promise);
+  return promise;
+}
+
+async function doSearch(
+  query: string,
+  limit: number,
+  minSeeders: number
+): Promise<TorrentResult[]> {
   try {
     const response = await api.get<ProwlarrRelease[]>('/api/v1/search', {
       params: { query, type: 'search', limit, categories: [3000, 3010] },
@@ -202,19 +197,27 @@ export async function searchTorrents(
         const torrentData = await downloadAndCacheTorrentFile(downloadLink);
         if (torrentData) {
           hash = torrentData.hash.toLowerCase();
-          // Cache .torrent file in DB for instant seeding
-          db.insert(schema.torrents).values({
-            hash,
-            name: release.title,
-            size: release.size,
-            seeders: release.seeders ?? 0,
-            leechers: release.leechers ?? 0,
-            scope: detectScope(release.title),
-            filesList: JSON.stringify([{ path: release.title.replace(/\[.*?\]/g, '').trim() + '.mp3', size: release.size, index: 0 }]),
-            magnetUri: `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
-            torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : null,
-            artistName: extractArtist(release.title) || null,
-          }).run();
+          const existing = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
+          if (existing) {
+            if (torrentData.buffer && !existing.torrentFile) {
+              db.update(schema.torrents).set({ torrentFile: torrentData.buffer.toString('base64') })
+                .where(eq(schema.torrents.hash, hash)).run();
+            }
+          } else {
+            // Cache .torrent file in DB for instant seeding
+            db.insert(schema.torrents).values({
+              hash,
+              name: release.title,
+              size: release.size,
+              seeders: release.seeders ?? 0,
+              leechers: release.leechers ?? 0,
+              scope: detectScope(release.title),
+              filesList: JSON.stringify([{ path: release.title.replace(/\[.*?\]/g, '').trim() + '.mp3', size: release.size, index: 0 }]),
+              magnetUri: `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
+              torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : null,
+              artistName: extractArtist(release.title) || null,
+            }).run();
+          }
           results.push({
             hash,
             name: release.title,
@@ -231,13 +234,7 @@ export async function searchTorrents(
 
       if (!hash) continue;
 
-      const trackers = [
-        'wss%3A%2F%2Ftracker.openwebtorrent.com',
-        'wss%3A%2F%2Ftracker.opentrackr.org%3A443%2Fannounce',
-        'udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce',
-        'udp%3A%2F%2Fexodus.desync.com%3A8389',
-        'udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce',
-      ].join('&tr=');
+      const trackers = [...WEBRTC_TRACKERS, ...TCP_TRACKERS].join('&tr=');
       // Use Prowlarr's magnet URL only if it's a proper magnet link
       const magnetUri = (release.magnetUrl?.startsWith('magnet:') ? release.magnetUrl : null)
         || `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}&tr=${trackers}`;

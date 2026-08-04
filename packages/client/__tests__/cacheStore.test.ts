@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useCacheStore, matchScore } from '@/stores/cacheStore';
+import { useCacheStore, matchScore, searchTerms, minMatchCount } from '@/stores/cacheStore';
 
 describe('cacheStore', () => {
   beforeEach(() => {
@@ -42,5 +42,30 @@ describe('matchScore', () => {
     const words = ['dark', 'side'];
     expect(matchScore('The Dark Side of the Moon', words)).toBe(2);
     expect(matchScore('SIDES', words)).toBe(0);
+  });
+});
+
+describe('searchTerms / minMatchCount', () => {
+  it('drops stop words like "the" so they do not match everything', () => {
+    expect(searchTerms('the doors')).toEqual(['doors']);
+    expect(searchTerms('a pink floyd')).toEqual(['pink', 'floyd']);
+  });
+
+  it('keeps meaningful words intact', () => {
+    expect(searchTerms('wish you were here')).toEqual(['wish', 'you', 'were', 'here']);
+  });
+
+  it('minMatchCount requires all words for short queries, 2 for longer ones', () => {
+    expect(minMatchCount(1)).toBe(1);
+    expect(minMatchCount(2)).toBe(2);
+    expect(minMatchCount(3)).toBe(2);
+    expect(minMatchCount(4)).toBe(2);
+  });
+
+  it('excludes weak matches that only share a single common word', () => {
+    const words = searchTerms('wish you were here');
+    // "I Gotta Try You Girl" only shares "you" -> below the required threshold.
+    expect(matchScore('I Gotta Try You Girl', words)).toBeLessThan(minMatchCount(words.length));
+    expect(matchScore('Wish You Were Here Pink Floyd', words)).toBeGreaterThanOrEqual(minMatchCount(words.length));
   });
 });

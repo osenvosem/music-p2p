@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { create } from 'zustand';
-import type { MusicResult, TrackSearchResult } from '@music-p2p/shared';
+import type { MusicResult, TrackSearchResult, SearchResult } from '@music-p2p/shared';
 import { searchMusic } from '@/api';
 import { useCacheStore } from '@/stores/cacheStore';
+import { dedupeSearchResult } from '@/utils/dedupeSearch';
 
 interface SearchState {
   query: string;
@@ -14,6 +15,28 @@ interface SearchState {
   error: string | null;
   search: (query: string) => Promise<void>;
   clearSearch: () => void;
+}
+
+// Merge the fresh server result with cached results. The server is authoritative:
+// its items come first (so name-based dedup keeps the canonical entity), and
+// cached items only fill gaps. Otherwise a stale cached entry with the same
+// name as a different, newer entity (e.g. two bands both named "Pink Floyd")
+// would shadow the correct server result.
+export function mergeSearchResults(server: SearchResult | null, cache: SearchResult | null): SearchResult {
+  const mergeById = <T extends { id: string }>(serverList: T[], cacheList: T[]) => {
+    const map = new Map<string, T>();
+    for (const item of serverList) map.set(item.id, item);
+    for (const item of cacheList) if (!map.has(item.id)) map.set(item.id, item);
+    return Array.from(map.values());
+  };
+
+  return dedupeSearchResult({
+    query: server?.query || cache?.query || '',
+    source: server?.source || cache?.source || 'cache',
+    tracks: mergeById(server?.tracks || [], cache?.tracks || []),
+    artists: mergeById(server?.artists || [], cache?.artists || []),
+    albums: mergeById(server?.albums || [], cache?.albums || []),
+  });
 }
 
 // Module-level AbortController to cancel in-flight search requests
@@ -69,18 +92,13 @@ export const useSearchStore = create<SearchState>((set) => ({
       // Ignore if a newer search has started (saveSearchResult may be async)
       if (searchId !== currentSearchId) return;
 
-      // Merge: deduplicate by id, prefer server results
-      const mergeById = <T extends { id: string }>(server: T[], cache: T[]) => {
-        const map = new Map<string, T>();
-        for (const item of cache) map.set(item.id, item);
-        for (const item of server) map.set(item.id, item);
-        return Array.from(map.values());
-      };
+      // Merge: prefer the fresh server result, cache fills gaps only.
+      const merged = mergeSearchResults(serverResult, cacheResult);
 
       set({
-        tracks: mergeById(serverResult.tracks || [], cacheResult?.tracks || []),
-        artists: mergeById(serverResult.artists || [], cacheResult?.artists || []),
-        albums: mergeById(serverResult.albums || [], cacheResult?.albums || []),
+        tracks: merged.tracks,
+        artists: merged.artists,
+        albums: merged.albums,
         isLoading: false,
         isCacheOnly: false,
       });

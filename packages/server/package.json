@@ -20,6 +20,7 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "express": "^5.2.1",
+    "parse-torrent": "11.0.24",
     "simple-peer": "^9.11.1",
     "webtorrent": "^3.0.21",
     "ws": "^8.21.1"
@@ -29,6 +30,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.1.2",
+    "@types/parse-torrent": "^5.8.8",
     "@types/ws": "^8.18.1",
     "drizzle-kit": "^0.31.10",
     "tsx": "^4.23.1",

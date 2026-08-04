@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import type { SearchResult, TrackSearchResult } from '@music-p2p/shared';
+import { dedupeSearchResult } from '../utils/dedupeSearch';
 
 interface TorrentLinkEntry {
   key: string;
@@ -29,6 +30,28 @@ interface CacheStore {
   saveTorrentLink: (artistName: string, albumTitle: string, trackTitle: string, link: { magnetUri: string; torrentHash: string; fileIndex: number }) => Promise<void>;
   getTorrentLink: (artistName: string, albumTitle: string, trackTitle: string) => Promise<TorrentLinkEntry | null>;
   searchCache: (query: string) => Promise<SearchResult | null>;
+}
+
+// Common words that carry no search signal. Keeping them in the term list makes
+// a query like "the doors" match every cached title that contains "the".
+const STOP_WORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'of', 'for', 'in', 'on', 'to', 'with', 'at', 'by',
+  'from', 'feat', 'ft', 'featuring', 'remix', 'edit', 'live', 'part', 'version',
+  'cd', 'disc', 'vol', 'acoustic', 'bonus', 'track',
+]);
+
+// Split a query into the meaningful terms used for matching (stop words removed).
+export function searchTerms(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+}
+
+// How many query terms must appear for a cached entry to be a real match.
+// Short queries must match every term; longer queries need at least two so a
+// single coincidental shared word ("you" in "wish you were here") never ranks
+// an unrelated result.
+export function minMatchCount(wordCount: number): number {
+  if (wordCount <= 0) return 1;
+  return wordCount <= 2 ? wordCount : 2;
 }
 
 export function matchScore(text: string, words: string[]): number {
@@ -136,12 +159,13 @@ export const useCacheStore = create<CacheStore>((set, get) => ({
     if (!db) return null;
 
     const lowerQuery = query.toLowerCase().trim();
-    const words = lowerQuery.split(/\s+/).filter(w => w.length > 1);
+    const words = searchTerms(lowerQuery);
     if (words.length === 0) return null;
+    const required = minMatchCount(words.length);
 
     const cached = await db.get('search-results', query);
     if (cached && Date.now() - cached.cachedAt < 24 * 60 * 60 * 1000) {
-      return cached.result;
+      return dedupeSearchResult(cached.result);
     }
 
     const tracks = await db.getAllFromIndex('tracks', 'title');
@@ -149,9 +173,13 @@ export const useCacheStore = create<CacheStore>((set, get) => ({
     const albums = await db.getAllFromIndex('albums', 'title');
 
     const score = (text: string) => matchScore(text, words);
+    const passes = (s: number) => s >= required;
+
+    const bestScore = (title: string, artistName: string) => Math.max(score(title), score(artistName));
+
     const filteredTracks = tracks
-      .filter(t => score(t.title) > 0 || score(t.artistName) > 0)
-      .sort((a, b) => score(b.title) - score(a.title))
+      .filter(t => passes(bestScore(t.title, t.artistName)))
+      .sort((a, b) => bestScore(b.title, b.artistName) - bestScore(a.title, a.artistName))
       .slice(0, 10)
       .map(t => ({
         id: t.id, title: t.title, albumId: t.albumId, albumTitle: t.albumTitle,
@@ -160,16 +188,20 @@ export const useCacheStore = create<CacheStore>((set, get) => ({
       } as TrackSearchResult));
 
     const filteredArtists = artists
-      .filter(a => score(a.name) > 0)
+      .map(a => ({ a, s: score(a.name) }))
+      .filter(x => passes(x.s))
+      .sort((x, y) => y.s - x.s)
       .slice(0, 5)
-      .map(a => ({
+      .map(({ a }) => ({
         type: 'artist' as const, id: a.id, name: a.name, coverArt: a.imageUrl, source: 'cache',
       }));
 
     const filteredAlbums = albums
-      .filter(a => score(a.title) > 0)
+      .map(a => ({ a, s: score(a.title) }))
+      .filter(x => passes(x.s))
+      .sort((x, y) => y.s - x.s)
       .slice(0, 15)
-      .map(a => ({
+      .map(({ a }) => ({
         type: 'album' as const, id: a.id, name: a.title, artist: a.artistName,
         year: a.year, coverArt: a.imageUrl, source: 'cache',
       }));
@@ -178,13 +210,13 @@ export const useCacheStore = create<CacheStore>((set, get) => ({
       return null;
     }
 
-    return {
+    return dedupeSearchResult({
       query,
       tracks: filteredTracks,
       artists: filteredArtists,
       albums: filteredAlbums,
       source: 'cache',
-    };
+    });
   },
 }));
 

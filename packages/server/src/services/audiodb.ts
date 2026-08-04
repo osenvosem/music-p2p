@@ -92,6 +92,7 @@ function audiodbService(): MetadataProvider {
               id: String(a.idAlbum),
               name: a.strAlbum || 'Unknown',
               artist: a.strArtist || undefined,
+              artistId: a.idArtist ? String(a.idArtist) : undefined,
               year: a.intYearReleased?.toString(),
               format: a.strReleaseFormat || undefined,
               label: a.strLabel || undefined,
@@ -183,7 +184,25 @@ function audiodbService(): MetadataProvider {
         .get();
 
       if (cached) {
-        return rowToAlbum(cached);
+        const tracks = getTracksForAlbum(cached.id);
+        if (tracks.length > 0 && cached.artistName !== 'Unknown' && cached.imageUrl) {
+          const album = rowToAlbum(cached);
+          album.tracklist = tracks;
+          return album;
+        }
+
+        // Cached album but no tracks — AudioDB search only caches album
+        // metadata, so fetch tracks by the AudioDB album id (idAlbum). The
+        // album-mb.php endpoint below expects an MBID, so numeric AudioDB ids
+        // must use track.php directly.
+        if (/^\d+$/.test(albumId) && cached.artistName !== 'Unknown' && cached.imageUrl) {
+          const tracks = await fetchTracksByAudioDbAlbum(albumId);
+          if (tracks.length > 0) {
+            const album = rowToAlbum(cached);
+            album.tracklist = tracks;
+            return album;
+          }
+        }
       }
 
       try {
@@ -287,11 +306,21 @@ function audiodbService(): MetadataProvider {
 
   async function fetchDiscographyFromDb(artistId: string): Promise<Album[]> {
     const db = getDb();
-    const rows = db
+    let rows = db
       .select()
       .from(schema.albums)
       .where(eq(schema.albums.artistId, artistId))
       .all();
+    if (rows.length === 0) {
+      const artist = db.select().from(schema.artists).where(eq(schema.artists.id, artistId)).get();
+      if (artist) {
+        rows = db
+          .select()
+          .from(schema.albums)
+          .where(eq(schema.albums.artistName, artist.name))
+          .all();
+      }
+    }
     return rows.map(rowToAlbum);
   }
 
@@ -380,6 +409,52 @@ function getTracksForAlbum(albumId: string): Track[] {
     torrentHash: row.torrentHash || undefined,
     musicbrainzId: row.musicbrainzId || undefined,
   }));
+}
+
+// Fetch a full tracklist for an AudioDB album id (idAlbum) via track.php.
+// Unlike album-mb.php, track.php keys off the numeric AudioDB album id, which
+// is what searchalbum.php returns.
+async function fetchTracksByAudioDbAlbum(albumId: string): Promise<Track[]> {
+  try {
+    const trackResp = await axios.get<{ track?: any[] }>(`${BASE}/track.php`, {
+      params: { m: albumId },
+      headers: { 'User-Agent': USER_AGENT },
+      timeout: 10000,
+    });
+
+    const trackData = trackResp.data.track || [];
+    const db = getDb();
+    const tracks: Track[] = [];
+
+    for (const t of trackData) {
+      const pos = t.intTrackNumber || 0;
+      const trackId = `${albumId}-${pos}`;
+
+      db.insert(schema.tracks).values({
+        id: trackId,
+        title: t.strTrack || 'Unknown',
+        albumId,
+        position: pos,
+        duration: parseDuration(t.intDuration),
+        musicbrainzId: t.strMusicBrainzID || null,
+        source: 'audiodb',
+      }).onConflictDoNothing().run();
+
+      tracks.push({
+        id: trackId,
+        title: t.strTrack || 'Unknown',
+        position: pos,
+        duration: parseDuration(t.intDuration),
+        type_: 'track',
+        source: 'audiodb',
+        musicbrainzId: t.strMusicBrainzID || undefined,
+      });
+    }
+
+    return tracks;
+  } catch {
+    return [];
+  }
 }
 
 const audioDbService = audiodbService();

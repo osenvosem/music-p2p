@@ -55,6 +55,14 @@ const REPEAT_KEY = 'player:repeat';
 // WebRTC metadata handshake over public trackers reliably lands around ~11s,
 // so a shorter timeout made P2P always lose the race to the server fallback.
 const P2P_METADATA_TIMEOUT = 20000;
+// Server-stream watchdog: fails only if NO data arrives within this window.
+// Reset on every message (binary chunk, progress, ready) so slow-but-working
+// streams are never cut off by a fixed cap.
+const STREAM_IDLE_TIMEOUT = 30000;
+// Before the first message, the server may be bootstrapping torrent metadata
+// (no peers -> it can take up to ~60s and it sends nothing). Allow that
+// window instead of killing the stream with the short idle timeout.
+const STREAM_BOOTSTRAP_TIMEOUT = 90000;
 const P2P_CANPLAY_TIMEOUT = 15000;
 const STATS_INTERVAL = 1000;
 
@@ -221,12 +229,20 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       ws.binaryType = 'arraybuffer';
 
       await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Stream timeout')), 120000);
         const chunks: BlobPart[] = [];
+        let receivedFirst = false;
+        let idleTimer = setTimeout(() => reject(new Error('Stream timeout')), STREAM_BOOTSTRAP_TIMEOUT);
+        const resetIdle = () => {
+          clearTimeout(idleTimer);
+          const wait = receivedFirst ? STREAM_IDLE_TIMEOUT : STREAM_BOOTSTRAP_TIMEOUT;
+          idleTimer = setTimeout(() => reject(new Error('Stream timeout')), wait);
+        };
 
         ws.onopen = () => console.log('[player] Stream connected');
 
         ws.onmessage = (event) => {
+          receivedFirst = true;
+          resetIdle();
           if (typeof event.data === 'string') {
             const msg = JSON.parse(event.data);
             if (msg.type === 'ready') {
@@ -235,14 +251,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
             } else if (msg.type === 'progress') {
               set({ buffered: msg.value });
             } else if (msg.type === 'end') {
-              clearTimeout(timeout);
+              clearTimeout(idleTimer);
               const blob = new Blob(chunks, { type: 'audio/mpeg' });
               const url = URL.createObjectURL(blob);
               currentBlobUrl = url;
               if (currentAudio) currentAudio.src = url;
               resolve();
             } else if (msg.type === 'error') {
-              clearTimeout(timeout);
+              clearTimeout(idleTimer);
               reject(new Error(msg.message));
             }
           } else {
@@ -251,13 +267,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         };
 
         ws.onerror = () => {
-          clearTimeout(timeout);
+          clearTimeout(idleTimer);
           reject(new Error('Stream connection failed'));
         };
 
         ws.onclose = () => {
           if (chunks.length === 0) {
-            clearTimeout(timeout);
+            clearTimeout(idleTimer);
             reject(new Error('Stream closed'));
           }
         };
