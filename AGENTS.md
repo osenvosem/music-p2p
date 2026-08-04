@@ -13,11 +13,12 @@ Client proxies `/api` to `localhost:3001`. Build order: `shared` → `client`+`s
 
 ## Architecture
 
-pnpm monorepo with 3 packages under `packages/`:
+pnpm monorepo with 4 packages under `packages/`:
 
 - **`shared/`** — TypeScript types only (`@music-p2p/shared`). CommonJS output. Must build before other packages.
-- **`client/`** — React 19 + Vite 8 + Tailwind 4 + TanStack Router + Zustand + WebTorrent. Routes defined in `src/router.tsx` (code-based, not file-based): `/`, `/artist/$id`, `/album/$id`.
-- **`server/`** — Express 5 + Drizzle ORM + better-sqlite3. Dev via `tsx watch`. Database at `data/music-p2p.db` (WAL mode, foreign keys ON).
+- **`client/`** — React 19 + Vite 8 + Tailwind 4 + TanStack Router + Zustand + WebTorrent. Routes defined in `src/router.tsx` (code-based, not file-based): `/`, `/artist/$id`, `/album/$id`. No IndexedDB caching — all metadata comes from the server.
+- **`server/`** — Express 5 + Drizzle ORM + better-sqlite3. Dev via `tsx watch`. Database at `data/music-p2p.db` (WAL mode, foreign keys ON). Proxies metadata and cover-art requests to `metadata-service` via `metadataClient`.
+- **`metadata-service/`** — Express + PostgreSQL mirror of MusicBrainz. Runs in Docker on port 5555. Serves search, artist, album, and cover-art endpoints. Hourly replication from MusicBrainz Live Data Feed. Does NOT start with `pnpm dev`; run `docker compose up --build metadata` after `pnpm build`.
 
 ## Database
 
@@ -31,21 +32,11 @@ Violating the FK order causes silent failures in catch blocks. Albums and tracks
 
 5 tables: `artists`, `albums`, `tracks`, `torrents`, `album_torrent_map`. Drizzle schema in `src/db/schema.ts`, raw SQL in `src/db/index.ts:initDb()`.
 
-## Metadata provider chain
+## Metadata
 
-Chain of Responsibility in `src/services/metadata.ts`:
+The server proxies all metadata requests to `metadata-service` (:5555) via `metadataClient` (`src/services/metadataClient.ts`). Environment variable `METADATA_SERVICE_URL` defaults to `http://localhost:5555`. The slimmed `src/services/metadata.ts` wraps these proxy calls and retains `saveTorrentLink`/`getTrackTorrentLink`/`getSavedTorrentLink(s)` for torrent→track resolution during playback. Cover-art is proxied via `src/routes/cover-art.ts`.
 
-```
-musicbrainz → audiodb (fallback)
-```
-
-MusicBrainz client has its own rate limiter (1.1s between requests) and Digest auth. Retries once with 500ms backoff (`MAX_RETRIES=1`). Direct `axios.get` is used for album detail fetches (the `client` instance has interceptor issues for `/release` lookups). `isRetryableError` (retryable: 429/502/503, `ECONNABORTED`, `ERR_NETWORK`, `ECONNRESET`, `ETIMEDOUT`, `EPIPE`) is exported and unit-tested in `__tests__/musicbrainz-retry.test.ts`. MusicBrainz intermittently drops connections with `ECONNRESET` — without retrying these, a parallel artist/recording request can fail and silently drop an entire search section (e.g. no Artists rendered), so those codes must stay retryable.
-
-AudioDB is the fallback provider. Both implement the `MetadataProvider` interface.
-
-## Caching
-
-All metadata gets cached to SQLite. Artist fetch (`getArtist`) returns from cache or fetches from API and populates the DB. Albums sorted by year. Albums without tracks in DB will be re-fetched from API.
+When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metadata service unavailable' }`.
 
 ## Client quirks
 
@@ -54,8 +45,7 @@ All metadata gets cached to SQLite. Artist fetch (`getArtist`) returns from cach
 - Tailwind 4 with `@import "tailwindcss"` — uses `@theme` directive for custom colors (no `tailwind.config.*` file). Needs `@tailwindcss/vite` plugin.
 - `DESIGN.md` at repo root is a design system reference (monochrome editorial palette). Not a functional spec.
 - Server-stream watchdog (`streamViaServer` in `src/stores/playerStore.ts`): before the first message the client waits `STREAM_BOOTSTRAP_TIMEOUT` (90s) because the server can spend up to ~60s fetching torrent metadata without sending anything; after the first message it resets a `STREAM_IDLE_TIMEOUT` (30s) on every message (chunk/progress/ready). This avoids both a fixed 120s cap killing slow-but-working streams and a 30s idle kill during the metadata bootstrap.
-- `searchStore.ts` exports `mergeSearchResults(server, cache)`: the fresh server result is authoritative and comes first (so name-based dedup keeps the canonical entity), cached results only fill gaps. Without this, a stale IndexedDB-cached entry with the same name but a different id (e.g. two bands both named "Pink Floyd") could shadow the correct server result.
-- `cacheStore.searchCache` fuzzy matching uses `searchTerms()` (stop words like "the"/"of" removed) and `minMatchCount()` (short queries must match every term, longer queries need ≥2) so a query like "the doors" doesn't match every cached title containing "the"; artists/albums are sorted by match score.
+- `searchStore.ts` calls server only (no IndexedDB merge/dedup — removed with cacheStore).
 
 ## Server quirks
 
@@ -70,6 +60,7 @@ All metadata gets cached to SQLite. Artist fetch (`getArtist`) returns from cach
 - `dbPathReset()` unlinks the DB file while a running dev server holds it open — the server keeps writing to the orphaned inode, so `sqlite3` CLI reads show stale/empty data. After running the server test suite, touch `packages/server/src/app.ts` to force a tsx watch restart and re-sync the DB handle.
 - Prowlarr `searchTorrents` has in-flight dedup keyed by query+limit+minSeeders in `src/services/prowlarr.ts` — concurrent `/preload` and `/play` requests for the same album share one Prowlarr request instead of racing (the album page preload and a user's first play fire simultaneously). `AlbumPage.tsx` `handlePlay` also `await`s `preloadAlbum` before calling `playTrack` so the torrent cache is warmed (spinner shown via local `starting` state).
 - AudioDB `getAlbum` for numeric AudioDB album ids (e.g. `2120221`): the cached-album path with no tracks now fetches tracks via `track.php?m=<idAlbum>` (`fetchTracksByAudioDbAlbum` in `src/services/audiodb.ts`). The `album-mb.php?i=` fallback expects an MBID, so numeric search-result ids would otherwise 404 on the album page.
+- `METADATA_SERVICE_URL` defaults to `http://localhost:5555`. Start with `docker compose up --build metadata` after `pnpm build`. Volume at `~/Documents/app-data/MusicBrainz_volume`. Replication is hourly with `MB_REPLICATION_TOKEN`. A schema-sequence bump requires a full re-import. Root `pnpm dev` does NOT start metadata-service (it runs in docker).
 - Torrents whose swarms are unreachable (all UDP trackers timeout, DHT "No nodes to query") never resolve metadata and playback fails with "No peers available" — a network condition, not a code bug. Torrents with a cached `.torrent` file (`torrent_file` column) start instantly.
 - `packages/client/public/sw.min.js` is a copy of webtorrent 3.0.21's `dist/sw.min.js` (do NOT import the 2.5.1 CDN stub — version must match the client's webtorrent dep).
 

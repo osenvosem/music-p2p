@@ -261,3 +261,9 @@ Robustness:
 - Edit/editor/CD-stub tables and dumps (not needed, not replicated)
 - Materialized tables / related-tags (optional MB features we don't use)
 - Commercial/enterprise mirror requirements
+
+## Implementation notes
+
+1. `dbmirror2.sql` is intentionally not vendored — the mirror has no change-capture triggers; replication packets are applied directly to the `musicbrainz` schema.
+2. Cover-art disk cache is keyed by resolved release gid regardless of requested kind (`release` vs `release-group`), so one download serves both request types.
+3. `metadata-service` has no `dev` script — root `pnpm dev` is unchanged. The service runs exclusively in Docker via `docker compose up --build metadata`.
