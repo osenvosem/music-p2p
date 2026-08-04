@@ -1,0 +1,188 @@
+import { describe, it, expect, vi } from 'vitest';
+import { mountRoutes } from '../src/app.js';
+import { getPool } from '../src/db.js';
+import { searchMusic } from '../src/search.js';
+
+vi.mock('../src/db.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/db.js')>();
+  return {
+    ...actual,
+    getPool: vi.fn(),
+  };
+});
+
+const artistRow = {
+  id: 1, gid: '83d91898-7763-47d7-b03b-b92132375c47',
+  name: 'Pink Floyd', sort_name: 'Pink Floyd',
+  begin_date_year: 1965, comment: 'English rock band',
+};
+
+const albumRow = {
+  id: 1, gid: 'b26e2d4b-6c0c-3a20-9a4f-1f1b2e5f5f5f',
+  name: 'The Dark Side of the Moon', artist_name: 'Pink Floyd', artist_id: '83d91898-7763-47d7-b03b-b92132375c47',
+  first_release_date_year: 1973, first_release_date_month: 3, first_release_date_day: 1,
+};
+
+const albumRowNoYear = {
+  ...albumRow,
+  first_release_date_year: null, first_release_date_month: null, first_release_date_day: null,
+};
+
+const trackRow = {
+  recording_gid: 'rec-gid', recording_name: 'Money',
+  position: 6, track_length: 383000,
+  rg_gid: 'b26e2d4b-6c0c-3a20-9a4f-1f1b2e5f5f5f',
+  rg_name: 'The Dark Side of the Moon',
+  artist_name: 'Pink Floyd', artist_id: '83d91898-7763-47d7-b03b-b92132375c47',
+};
+
+const trackRowDup = { ...trackRow, position: 6, recording_gid: 'rec-gid-2', recording_name: 'Money (2011 Remaster)' };
+
+type Pool = ReturnType<ReturnType<typeof vi.fn>>;
+
+function fakePool(opts: { albums?: unknown[]; noArtists?: boolean; noAlbums?: boolean; noTracks?: boolean } = {}): Pool {
+  return {
+    query: vi.fn(async (sql: string) => {
+      if (sql.includes('FROM musicbrainz.artist') && !opts.noArtists) return { rows: [artistRow] };
+      if (sql.includes('FROM musicbrainz.release_group') && !opts.noAlbums) return { rows: opts.albums ?? [albumRow] };
+      if (sql.includes('FROM musicbrainz.recording') && !opts.noTracks) return { rows: [trackRow, trackRowDup] };
+      return { rows: [] };
+    }),
+  };
+}
+
+function mockPool(pool: Pool): void {
+  (getPool as ReturnType<typeof vi.fn>).mockReturnValue(pool);
+}
+
+describe('searchMusic (pool mocked)', () => {
+  it('returns mapped SearchResult with bare year and deduped tracks', async () => {
+    const pool = fakePool();
+    mockPool(pool);
+
+    const result = await searchMusic('pink floyd');
+
+    expect(result.query).toBe('pink floyd');
+    expect(result.source).toBe('musicbrainz');
+
+    expect(result.artists).toHaveLength(1);
+    expect(result.artists[0]).toMatchObject({
+      type: 'artist',
+      id: artistRow.gid,
+      name: 'Pink Floyd',
+      source: 'musicbrainz',
+      musicbrainzId: artistRow.gid,
+    });
+
+    expect(result.albums).toHaveLength(1);
+    expect(result.albums[0]).toMatchObject({
+      type: 'album',
+      id: albumRow.gid,
+      name: 'The Dark Side of the Moon',
+      artist: 'Pink Floyd',
+      artistId: albumRow.artist_id,
+      year: '1973',
+      source: 'musicbrainz',
+    });
+
+    // trackRow + trackRowDup map to the same composed id (rg_gid-6) -> deduped to 1
+    expect(result.tracks).toHaveLength(1);
+    expect(result.tracks[0]).toMatchObject({
+      id: `${trackRow.rg_gid}-6`,
+      title: 'Money',
+      albumId: trackRow.rg_gid,
+      albumTitle: 'The Dark Side of the Moon',
+      artistName: 'Pink Floyd',
+      artistId: trackRow.artist_id,
+      position: 6,
+      duration: '6:23',
+      source: 'musicbrainz',
+    });
+
+    // parameterized: the query value is passed as a bound param, never spliced into SQL
+    const allCalls = pool.query.mock.calls;
+    expect(allCalls.length).toBeGreaterThan(0);
+    for (const [sql, params] of allCalls) {
+      expect(String(sql)).not.toContain('pink floyd');
+      expect(params).toContain('%pink floyd%');
+    }
+  });
+
+  it('omits year when first_release_date_year is null', async () => {
+    const pool = fakePool({ albums: [albumRowNoYear] });
+    mockPool(pool);
+    const result = await searchMusic('dark side');
+    expect(result.albums[0].year).toBeUndefined();
+  });
+});
+
+describe('search router', () => {
+  it('returns 400 for empty or whitespace-only q', async () => {
+    mockPool(fakePool());
+    mountRoutes();
+    const { app } = await import('../src/app.js');
+    const server = app.listen(0);
+    const { port } = server.address() as { port: number };
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const res1 = await fetch(`${base}/api/search`);
+      expect(res1.status).toBe(400);
+      const res2 = await fetch(`${base}/api/search?q=%20%20`);
+      expect(res2.status).toBe(400);
+      expect(await res2.json()).toEqual({ error: 'Search query required' });
+    } finally {
+      server.close();
+    }
+  });
+
+  it('returns 400 for an invalid type', async () => {
+    mockPool(fakePool());
+    mountRoutes();
+    const { app } = await import('../src/app.js');
+    const server = app.listen(0);
+    const { port } = server.address() as { port: number };
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const res = await fetch(`${base}/api/search?q=floyd&type=artistzz`);
+      expect(res.status).toBe(400);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('clamps limit to a maximum of 20', async () => {
+    const pool = fakePool();
+    mockPool(pool);
+    mountRoutes();
+    const { app } = await import('../src/app.js');
+    const server = app.listen(0);
+    const { port } = server.address() as { port: number };
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      await fetch(`${base}/api/search?q=floyd&limit=999`);
+      // every LIMIT bound param is <= 20
+      for (const [, params] of pool.query.mock.calls) {
+        const limit = Number(params[params.length - 1]);
+        expect(limit).toBeLessThanOrEqual(20);
+      }
+    } finally {
+      server.close();
+    }
+  });
+
+  it('returns 500 when the DB query throws', async () => {
+    const pool = { query: vi.fn(async () => { throw new Error('boom'); }) };
+    mockPool(pool);
+    mountRoutes();
+    const { app } = await import('../src/app.js');
+    const server = app.listen(0);
+    const { port } = server.address() as { port: number };
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const res = await fetch(`${base}/api/search?q=floyd`);
+      expect(res.status).toBe(500);
+    } finally {
+      server.close();
+    }
+  });
+});

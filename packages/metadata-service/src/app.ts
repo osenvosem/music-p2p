@@ -3,6 +3,7 @@ import express from 'express';
 import { getPool, getReplicationStatus } from './db.js';
 import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
+import { createSearchRouter } from './routes/search.js';
 
 const app: express.Express = express();
 app.disable('etag');
@@ -13,6 +14,7 @@ const routes: Array<() => void> = [];
 function mountRoutes(): void {
   for (const m of routes) m();
   app.use('/cover-art', createCoverArtRouter());
+  app.use('/api/search', createSearchRouter());
   app.use('/health', createHealthRouter(getReplicationStatus));
 }
 
