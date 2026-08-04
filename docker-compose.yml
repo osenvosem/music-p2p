@@ -1,4 +1,31 @@
 version: '3.8'
 
 services:
-  # Prowlarr runs externally at http://192.168.8.100:9696
+  metadata-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: musicbrainz
+      POSTGRES_USER: musicbrainz
+      POSTGRES_PASSWORD: ${MB_DB_PASSWORD}
+    volumes:
+      - ~/Documents/app-data/MusicBrainz_volume/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U musicbrainz"]
+      interval: 10s
+      retries: 12
+
+  metadata:
+    build:
+      context: .
+      dockerfile: packages/metadata-service/Dockerfile
+    ports:
+      - "5555:5555"
+    environment:
+      DATABASE_URL: postgres://musicbrainz:${MB_DB_PASSWORD}@metadata-db:5432/musicbrainz
+      MB_REPLICATION_TOKEN: ${MB_REPLICATION_TOKEN}
+      MB_DATA_DIR: /data
+    volumes:
+      - ~/Documents/app-data/MusicBrainz_volume:/data
+    depends_on:
+      metadata-db:
+        condition: service_healthy
