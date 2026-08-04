@@ -68,10 +68,14 @@ SQL
   : > /tmp/copy.sql
   for file in $(find mbdump* -type f \
       | grep -vE '/(SCHEMA_SEQUENCE|REPLICATION_SEQUENCE|TIMESTAMP|SHA256SUMS|MD5SUMS)$'); do
-    rel=${file#*/}                       # strip leading mbdump*/ dir
-    table=${rel%.dat}                    # tolerate optional .dat suffix
-    if grep -qx "$table" /tmp/existing_tables.txt; then
-      echo "\\copy $table FROM '$file'" >> /tmp/copy.sql
+    rel=${file#*/}
+    table=${rel%.dat}
+    case "$table" in
+      *.*) target="$table" ;;
+      *)   target="musicbrainz.$table" ;;
+    esac
+    if grep -qx "$target" /tmp/existing_tables.txt; then
+      echo "\\copy $target FROM '$file'" >> /tmp/copy.sql
     else
       echo "[entrypoint] skipping unknown table file: $rel"
     fi
