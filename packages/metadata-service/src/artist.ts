@@ -1,0 +1,80 @@
+import { getPool } from './db.js';
+import { resolveReleaseGroupCover } from './coverArt.js';
+import { displayName } from './mapping.js';
+import type { Artist, Album } from '@music-p2p/shared';
+
+// Approved fix #4: the discography year is the bare release year
+// (String(first_release_date_year) -> '1973'), never a padded date slice.
+export function mapDiscographyRow(row: any): Album {
+  const year =
+    row.first_release_date_year != null ? String(row.first_release_date_year) : undefined;
+  return {
+    id: row.gid,
+    title: displayName(row.name, row.artist_name),
+    source: 'musicbrainz',
+    artist: row.artist_name,
+    artistId: row.artist_id,
+    year,
+    tracklist: [],
+    imageUrl: `/cover-art/release-group/${row.gid}/250`,
+    musicbrainzId: row.gid,
+  };
+}
+
+function byYearThenTitle(a: Album, b: Album): number {
+  const yearA = a.year === undefined ? Infinity : Number(a.year);
+  const yearB = b.year === undefined ? Infinity : Number(b.year);
+  return yearA - yearB || a.title.localeCompare(b.title);
+}
+
+export async function getArtist(gid: string): Promise<Artist | null> {
+  const pool = getPool();
+
+  const artistRes = await pool.query(
+    `SELECT a.id, a.gid, a.name, a.sort_name, a.comment
+       FROM musicbrainz.artist a
+      WHERE a.gid = $1`,
+    [gid]
+  );
+  if (artistRes.rows.length === 0) return null;
+  const a = artistRes.rows[0];
+
+  const aliasRes = await pool.query(
+    `SELECT name FROM musicbrainz.artist_alias WHERE artist = $1 ORDER BY sort_name LIMIT 50`,
+    [a.id]
+  );
+
+  const discRes = await pool.query(
+    `SELECT rg.id, rg.gid, rg.name,
+            rg.first_release_date_year, rg.first_release_date_month, rg.first_release_date_day,
+            ac.name AS artist_name,
+            ar.gid AS artist_id
+       FROM musicbrainz.release_group rg
+       JOIN musicbrainz.artist_credit ac ON rg.artist_credit = ac.id
+       JOIN musicbrainz.artist_credit_name acn ON acn.artist_credit = ac.id AND acn.position = 0
+       JOIN musicbrainz.artist ar ON ar.id = acn.artist
+      WHERE acn.artist = $1
+      ORDER BY rg.first_release_date_year NULLS LAST, rg.name`,
+    [a.id]
+  );
+
+  const discography = discRes.rows.map(mapDiscographyRow).sort(byYearThenTitle);
+
+  // Artist image = cover of the earliest album in the discography.
+  let imageUrl: string | undefined;
+  if (discography.length > 0) {
+    const earliest = discography[0];
+    const cover = await resolveReleaseGroupCover(earliest.id);
+    if (cover) imageUrl = `/cover-art/release/${cover.releaseGid}/250`;
+  }
+
+  return {
+    id: gid,
+    name: displayName(a.name, a.sort_name),
+    source: 'musicbrainz',
+    aliases: aliasRes.rows.map((r: any) => r.name),
+    discography,
+    imageUrl,
+    musicbrainzId: gid,
+  };
+}

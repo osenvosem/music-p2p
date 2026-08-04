@@ -4,6 +4,7 @@ import { getPool, getReplicationStatus } from './db.js';
 import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSearchRouter } from './routes/search.js';
+import { createArtistRouter } from './routes/artist.js';
 
 const app: express.Express = express();
 app.disable('etag');
@@ -15,6 +16,7 @@ function mountRoutes(): void {
   for (const m of routes) m();
   app.use('/cover-art', createCoverArtRouter());
   app.use('/api/search', createSearchRouter());
+  app.use('/api/artists', createArtistRouter());
   app.use('/health', createHealthRouter(getReplicationStatus));
 }
 
