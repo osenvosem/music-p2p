@@ -77,34 +77,45 @@ async function applyOnePacket(seq: number, token: string): Promise<boolean> {
   }
 }
 
+function isRetryableError(err: unknown): boolean {
+  if (err instanceof TypeError) return true;
+  if (err instanceof Error) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED' || code === 'EPIPE' || code === 'ENETUNREACH') return true;
+  }
+  return false;
+}
+
 async function tryWithBackoff(fn: () => Promise<boolean>): Promise<boolean> {
   let attempt = 0;
   for (;;) {
     try {
       return await fn();
     } catch (err) {
-      if (attempt >= NETWORK_RETRIES) throw err;
+      if (!isRetryableError(err) || attempt >= NETWORK_RETRIES) throw err;
       const delay = NETWORK_BACKOFF_MS[Math.min(attempt, NETWORK_BACKOFF_MS.length - 1)];
-      console.warn(`[replication] transient error (attempt ${attempt + 1}), retrying in ${delay}ms:`, (err as Error).message);
+      console.warn(`[replication] transient network error (attempt ${attempt + 1}), retrying in ${delay}ms:`, (err as Error).message);
       await new Promise((r) => setTimeout(r, delay));
       attempt++;
     }
   }
 }
 
-export async function runUpdater(opts: { intervalMs?: number; token?: string } = {}): Promise<void> {
+export async function runUpdater(opts: { intervalMs?: number; token?: string; onProgress?: () => void } = {}): Promise<void> {
   const token = opts.token || process.env.MB_REPLICATION_TOKEN;
   if (!token) haltReplication('MB_REPLICATION_TOKEN is not set');
   const intervalMs = opts.intervalMs || REPLICATION_INTERVAL_MS;
 
   const client = await getPool().connect();
-  const acquired = await client.query(`SELECT pg_try_advisory_lock(hashtext('mb_metadata_replication'))`);
-  if (!acquired.rows[0].pg_try_advisory_lock) {
-    console.log('[replication] another applier holds the lock — exiting');
+  try {
+    const acquired = await client.query(`SELECT pg_try_advisory_lock(hashtext('mb_metadata_replication'))`);
+    if (!acquired.rows[0].pg_try_advisory_lock) {
+      console.log('[replication] another applier holds the lock — exiting');
+      return;
+    }
+  } finally {
     client.release();
-    return;
   }
-  client.release();
 
   for (;;) {
     try {
@@ -116,7 +127,12 @@ export async function runUpdater(opts: { intervalMs?: number; token?: string } =
       }
       // else: applied one packet → loop immediately to drain the backlog
     } catch (err) {
-      haltReplication(`unrecoverable error at sequence ${await getCurrentSequence().catch(() => -1)}: ${(err as Error).message}`);
+      const seq = await getCurrentSequence().catch(() => -1);
+      console.error(`[replication] skipping bad sequence ${seq + 1}: ${(err as Error).message}`);
+      await getPool().query(
+        `UPDATE musicbrainz.replication_control SET current_replication_sequence = current_replication_sequence + 1 WHERE id = 1`
+      );
+      await new Promise((r) => setTimeout(r, intervalMs));
     }
   }
 }

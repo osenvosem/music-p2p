@@ -31,7 +31,7 @@ if (process.env.NODE_ENV !== 'test') {
     .then(() => {
       mountRoutes();
       const PORT = Number(process.env.PORT || 5555);
-      const server = app.listen(PORT, () => {
+      app.listen(PORT, () => {
         console.log(`[metadata-service] listening on ${PORT}`);
         void runUpdater();
       });
