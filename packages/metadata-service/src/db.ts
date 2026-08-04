@@ -4,6 +4,13 @@ const { Pool } = pg;
 
 let pool: pg.Pool | null = null;
 
+export async function resetPool(): Promise<void> {
+  if (pool) {
+    await pool.end();
+    pool = null;
+  }
+}
+
 export function getPool(): pg.Pool {
   if (!pool) {
     const url = process.env.DATABASE_URL;
