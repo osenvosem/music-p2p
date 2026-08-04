@@ -5,6 +5,7 @@ import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSearchRouter } from './routes/search.js';
 import { createArtistRouter } from './routes/artist.js';
+import { runUpdater } from './replication/updater.js';
 
 const app: express.Express = express();
 app.disable('etag');
@@ -30,7 +31,10 @@ if (process.env.NODE_ENV !== 'test') {
     .then(() => {
       mountRoutes();
       const PORT = Number(process.env.PORT || 5555);
-      app.listen(PORT, () => console.log(`[metadata-service] listening on ${PORT}`));
+      const server = app.listen(PORT, () => {
+        console.log(`[metadata-service] listening on ${PORT}`);
+        void runUpdater();
+      });
     });
 }
 
