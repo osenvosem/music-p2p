@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { AxiosError } from 'axios';
-import { isRetryableError } from '../src/services/musicbrainz.js';
+import { isRetryableError } from '../src/services/metadataClient.js';
 
 function makeError(code?: string, status?: number): AxiosError {
   const err = new AxiosError('boom', code);

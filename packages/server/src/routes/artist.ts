@@ -23,10 +23,11 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 router.get('/:id/albums/:albumId', async (req: Request, res: Response) => {
+  const id = req.params.id as string;
   const albumId = req.params.albumId as string;
 
   try {
-    const album: Album | null = await getAlbum(albumId);
+    const album: Album | null = await getAlbum(id, albumId);
 
     if (!album) {
       return res.status(404).json({ error: 'Album not found' });
