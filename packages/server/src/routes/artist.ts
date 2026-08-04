@@ -1,42 +1,28 @@
-import { Router, type Router as RouterType, Request, Response } from 'express';
+import { Router } from 'express';
 import { getArtist, getAlbum } from '../services/metadata.js';
-import { localizeArtist, localizeAlbum } from '../services/images.js';
 import type { Artist, Album } from '@music-p2p/shared';
 
-const router: RouterType = Router();
+const router: Router = Router();
 
-router.get('/:id', async (req: Request, res: Response) => {
-  const id = req.params.id as string;
-
+router.get('/:id', async (req, res) => {
   try {
-    const artist: Artist | null = await getArtist(id);
-
-    if (!artist) {
-      return res.status(404).json({ error: 'Artist not found' });
-    }
-
-    res.json(await localizeArtist(artist));
-  } catch (error) {
-    console.error('Artist error:', error);
-    res.status(500).json({ error: 'Failed to fetch artist' });
+    const artist: Artist | null = await getArtist(req.params.id);
+    if (!artist) return res.status(404).json({ error: 'Artist not found' });
+    res.json(artist);
+  } catch (err) {
+    console.error('Artist error:', err);
+    res.status(503).json({ error: 'Metadata service unavailable' });
   }
 });
 
-router.get('/:id/albums/:albumId', async (req: Request, res: Response) => {
-  const id = req.params.id as string;
-  const albumId = req.params.albumId as string;
-
+router.get('/:id/albums/:albumId', async (req, res) => {
   try {
-    const album: Album | null = await getAlbum(id, albumId);
-
-    if (!album) {
-      return res.status(404).json({ error: 'Album not found' });
-    }
-
-    res.json(await localizeAlbum(album));
-  } catch (error) {
-    console.error('Album error:', error);
-    res.status(500).json({ error: 'Failed to fetch album' });
+    const album: Album | null = await getAlbum(req.params.id, req.params.albumId);
+    if (!album) return res.status(404).json({ error: 'Album not found' });
+    res.json(album);
+  } catch (err) {
+    console.error('Album error:', err);
+    res.status(503).json({ error: 'Metadata service unavailable' });
   }
 });
 
