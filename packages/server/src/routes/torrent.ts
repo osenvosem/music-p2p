@@ -1,6 +1,7 @@
 import { Router, type Router as RouterType, Request, Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { prepareTorrent } from '../services/torrent.js';
+import { findFileIndex } from '../services/matching.js';
 import { searchTorrents, isLive } from '../services/prowlarr.js';
 import { saveTorrentLink, getSavedTorrentLink, getTrackTorrentLink } from '../services/metadata.js';
 import { getDb, schema } from '../db/index.js';
@@ -11,74 +12,6 @@ import { createChild } from '../logger.js';
 const log = createChild('torrent');
 
 const router: RouterType = Router();
-
-function findFileIndex(
-  realFiles: { path: string; size: number; index: number }[],
-  trackTitle: string,
-  trackPosition?: number
-): number {
-  const mp3Files = realFiles.filter((f) => f.path.toLowerCase().endsWith('.mp3'));
-  if (mp3Files.length === 0) return 0;
-
-  // The album/artist name is repeated as a prefix on every file (e.g.
-  // "Metallica Ride the Lightning 01 Fight Fire with Fire..."). Strip the
-  // common prefix across all files so a track title only matches the file it
-  // actually belongs to — otherwise every file "contains" the album title and
-  // the first one wins (wrong track).
-  const commonPrefix = commonPrefixOf(mp3Files.map((f) => f.path));
-  const stripped = mp3Files.map((f) => ({
-    file: f,
-    name: normalizeForMatch(f.path.slice(commonPrefix.length)),
-  }));
-
-  // 1) Match by track number first (most torrents prefix files "01 ", "02 " ...).
-  //    The requested trackPosition is 1-indexed, matching the leading number.
-  if (trackPosition && trackPosition > 0) {
-    const wanted = String(trackPosition);
-    const byNum = stripped.find((s) => s.name.startsWith(wanted + ' ') || s.name.startsWith(wanted + '.') || s.name.startsWith(wanted + '-') || s.name.startsWith(wanted + '_'));
-    if (byNum) return byNum.file.index;
-  }
-
-  // 2) Title match against the album-stripped name.
-  const normalized = normalizeForMatch(trackTitle);
-  const byTitle = stripped.find((s) => s.name.includes(normalized) || normalized.includes(s.name));
-  if (byTitle) return byTitle.file.index;
-
-  // 3) Fall back to track position (1-indexed).
-  if (trackPosition && trackPosition > 0) {
-    const posIndex = Math.min(trackPosition - 1, mp3Files.length - 1);
-    if (posIndex >= 0) return mp3Files[posIndex].index;
-  }
-
-  return mp3Files[0].index;
-}
-
-function commonPrefixOf(strs: string[]): string {
-  if (strs.length === 0) return '';
-  let prefix = strs[0];
-  for (const s of strs) {
-    let i = 0;
-    while (i < prefix.length && i < s.length && prefix[i] === s[i]) i++;
-    prefix = prefix.slice(0, i);
-  }
-  return prefix;
-}
-
-// Shared with services/torrent.ts normalizeTrackTitle: strip straight and
-// typographic quotes plus HTML quote entities so metadata titles (which use
-// ’ ‘ “ ”) match torrent file names (which use plain quotes).
-function normalizeForMatch(title: string): string {
-  return title
-    .replace(/\.[^.]+$/, '')
-    .toLowerCase()
-    .replace(/'|"|[\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2032\u2033\u00B4\u0060\u2035\u2036\u02B9\u02BA\u02BC\u02C8\u02DD]/g, '')
-    .replace(/&(rsquo|lsquo|ldquo|rdquo|quot|apos|#39|#8217|#8216);/g, '')
-    .replace(/\([^)]*\)/g, '')
-    .replace(/\b\d+\s*[\.\-]\s*/g, '')
-    .replace(/[\-_]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 router.post('/play', async (req: Request, res: Response) => {
   try {

@@ -137,6 +137,7 @@ export interface PlayResponse {
   files: TorrentStreamFile[];
   selectedFileIndex: number;
   magnetUri: string;
+  torrentFile?: string | null;
   scope?: 'album' | 'discography' | 'single';
   isLive?: boolean;
 }
