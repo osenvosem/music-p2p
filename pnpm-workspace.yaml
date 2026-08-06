@@ -9,3 +9,5 @@ allowBuilds:
   protobufjs: set this to true or false
   utf-8-validate: true
   utp-native: false
+minimumReleaseAgeExclude:
+  - vite@8.2.1

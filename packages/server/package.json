@@ -14,8 +14,8 @@
   "dependencies": {
     "@music-p2p/shared": "workspace:*",
     "@roamhq/wrtc": "^0.10.0",
-    "axios": "^1.18.1",
-    "better-sqlite3": "^13.0.1",
+    "axios": "^1.19.0",
+    "better-sqlite3": "^13.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
@@ -25,17 +25,17 @@
     "pino-roll": "^4.0.0",
     "simple-peer": "^9.11.1",
     "webtorrent": "^3.0.21",
-    "ws": "^8.21.1"
+    "ws": "^8.21.2"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.1.2",
     "@types/parse-torrent": "^5.8.8",
     "@types/ws": "^8.18.1",
     "drizzle-kit": "^0.31.10",
-    "tsx": "^4.23.1",
+    "tsx": "^4.23.8",
     "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   }
