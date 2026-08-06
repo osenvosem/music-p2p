@@ -12,6 +12,11 @@ import { createChild } from '../logger.js';
 
 const log = createChild('torrent');
 
+function preloadRow(hash: string): { magnetUri: string | null; torrentFile: string | null } {
+  const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
+  return { magnetUri: row?.magnetUri ?? null, torrentFile: row?.torrentFile ?? null };
+}
+
 const router: RouterType = Router();
 
 router.post('/play', async (req: Request, res: Response) => {
@@ -45,7 +50,7 @@ router.post('/preload', async (req: Request, res: Response) => {
     if (cachedTorrent) {
       const hash = cachedTorrent.torrentHash.toLowerCase();
       if (getActiveHashes().includes(hash)) {
-        return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash });
+        return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash, ...preloadRow(cachedTorrent.torrentHash) });
       }
     }
 
@@ -86,14 +91,14 @@ router.post('/preload', async (req: Request, res: Response) => {
           }
         }
         preloadFiles(hash, priorityFileIndex);
-        res.json({ status: 'preload-started', torrentHash: hash });
+        res.json({ status: 'preload-started', torrentHash: hash, ...preloadRow(hash) });
       } catch (e) {
         log.warn({ hash, err: (e as Error).message }, 'Preload timed out, continuing in background');
         setFilePriority(hash, 0);
-        res.json({ status: 'preload-background', torrentHash: hash });
+        res.json({ status: 'preload-background', torrentHash: hash, ...preloadRow(hash) });
       }
     } else {
-      res.json({ status: 'no-client', torrentHash: hash });
+      res.json({ status: 'no-client', torrentHash: hash, ...preloadRow(hash) });
     }
   } catch (error) {
     log.error({ err: (error as Error).message }, '/preload error');

@@ -49,7 +49,16 @@ export async function playTrack(
   }
 }
 
-export async function preloadAlbum(artist: string, albumTitle: string, trackTitle?: string, trackPosition?: number) {
+export interface PreloadResult {
+  status: string;
+  torrentHash: string;
+  magnetUri?: string | null;
+  torrentFile?: string | null;
+}
+
+export async function preloadAlbum(
+  artist: string, albumTitle: string, trackTitle?: string, trackPosition?: number
+): Promise<PreloadResult | null> {
   try {
     const response = await api.post('/torrent/preload', {
       artist,
@@ -57,7 +66,7 @@ export async function preloadAlbum(artist: string, albumTitle: string, trackTitl
       trackTitle,
       trackPosition,
     }, { timeout: 35000 });
-    return response.data;
+    return response.data as PreloadResult;
   } catch {
     return null;
   }

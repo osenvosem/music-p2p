@@ -30,6 +30,7 @@ interface PlayerState {
 
   initClient: () => Promise<void>;
   playTrack: (track: Track, artist: string, albumTitle: string, torrentData: PlayTorrentData, tracklist?: Track[], albumImageUrl?: string) => Promise<void>;
+  warmupTorrent: (data: { torrentHash: string; magnetUri?: string | null; torrentFile?: string | null }) => void;
   togglePause: () => void;
   stop: () => void;
   destroy: () => void;
@@ -366,6 +367,34 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
         streamViaServer(torrentData);
       }
+    },
+
+    warmupTorrent: (data: { torrentHash: string; magnetUri?: string | null; torrentFile?: string | null }) => {
+      const client = get().client;
+      if (!client) return;
+      const hash = data.torrentHash.toLowerCase();
+      if (client.torrents?.some((t: any) => t.infoHash?.toLowerCase() === hash)) return;
+      const source = data.torrentFile
+        ? base64ToBytes(data.torrentFile)
+        : data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
+      try {
+        client.add(source, { strategy: 'sequential' }, (t: any) => {
+          if (data.torrentFile) addWebRtcTrackers(t);
+          try {
+            const pieceLength = t.pieceLength;
+            if (pieceLength) {
+              t.deselect(0, t.pieces.length - 1);
+              for (const f of t.files) {
+                if (/\.(mp3|flac)$/i.test(f.name || '')) {
+                  const endByte = f.offset + f.length * 0.05;
+                  const endPiece = Math.min(f._endPiece, Math.floor(endByte / pieceLength));
+                  t.select(f._startPiece, endPiece, 1);
+                }
+              }
+            }
+          } catch { /* ignore */ }
+        });
+      } catch { /* ignore */ }
     },
 
     togglePause: () => {

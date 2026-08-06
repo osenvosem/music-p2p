@@ -9,6 +9,7 @@ import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
 export function AlbumPage() {
   const { id } = albumRoute.useParams();
+  const warmupTorrent = usePlayerStore((s) => s.warmupTorrent);
   const [album, setAlbum] = useState<AlbumType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +31,9 @@ export function AlbumPage() {
         setError(null);
         setLoading(false);
         // Start preloading torrent in background
-        preloadAlbum(data.artist, data.title).catch(() => {});
+        preloadAlbum(data.artist, data.title)
+          .then((pre) => { if (pre && pre.torrentHash && !controller.signal.aborted) warmupTorrent(pre); })
+          .catch(() => {});
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -126,7 +129,7 @@ function TrackRow({
   album: AlbumType;
   artistName: string;
 }) {
-  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
+  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause, warmupTorrent } = usePlayerStore();
   const [starting, setStarting] = useState(false);
 
   const isActive = currentTrack?.id === track.id;
@@ -142,7 +145,8 @@ function TrackRow({
     setStarting(true);
     // Warm the torrent cache first (searches + caches + starts preloading) so
     // the play lookup below hits instantly instead of racing its own search.
-    await preloadAlbum(artistName, album.title, track.title, track.position).catch(() => {});
+    const pre = await preloadAlbum(artistName, album.title, track.title, track.position).catch(() => null);
+    if (pre && pre.torrentHash) warmupTorrent(pre);
 
     try {
       const torrentData = await playTrackApi(
