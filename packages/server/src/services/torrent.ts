@@ -1,4 +1,4 @@
-import { desc } from 'drizzle-orm';
+import { desc, or, eq, sql } from 'drizzle-orm';
 import { getDb, getSqliteClient, schema } from '../db/index.js';
 import { isLive, detectScope } from './prowlarr.js';
 import { scoreTorrentForAlbum, normalizeTrackTitle, findMatchingFileIndex, calculateMatchScore } from './matching.js';
@@ -166,6 +166,11 @@ async function getBestCachedTorrent(
   const torrents = db
     .select()
     .from(schema.torrents)
+    .where(or(
+      eq(schema.torrents.artistName, artist),
+      sql`lower(${schema.torrents.name}) LIKE ${'%' + albumTitle.toLowerCase() + '%'}`,
+      sql`lower(${schema.torrents.name}) LIKE ${'%' + artist.toLowerCase() + '%'}`,
+    ))
     .orderBy(desc(schema.torrents.seeders))
     .limit(100)
     .all();

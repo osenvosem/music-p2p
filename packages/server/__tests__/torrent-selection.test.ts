@@ -168,4 +168,27 @@ describe('prepareTorrent album selection', () => {
     expect(result).not.toBeNull();
     expect(result!.torrentHash).toBe('b'.repeat(40));
   });
+
+  it('finds the matching album even when 150 unrelated high-seeder torrents exist', async () => {
+    const db = getDb();
+    for (let i = 0; i < 150; i++) {
+      db.insert(schema.torrents).values({
+        hash: String(i).padStart(40, 'x'),
+        name: `Unrelated Artist - Album ${i} [MP3 320]`,
+        size: 1000, seeders: 500 - i, leechers: 0,
+        filesList: JSON.stringify([{ path: `Album ${i}.mp3`, size: 1000, index: 0 }]),
+        magnetUri: `magnet:?xt=urn:btih:${String(i).padStart(40, 'x')}`,
+        metadataSource: 'prowlarr',
+      }).run();
+    }
+    insertTorrent('b'.repeat(40), 'Metallica - Master of Puppets (1986) [MP3 320]', 17);
+
+    const result = await prepareTorrent({
+      trackId: 'track-1', albumId: 'album-1',
+      trackTitle: 'Master of Puppets', artist: 'Metallica', albumTitle: 'Master of Puppets',
+    });
+
+    expect(result).not.toBeNull();
+    expect(result!.torrentHash).toBe('b'.repeat(40));
+  });
 });
