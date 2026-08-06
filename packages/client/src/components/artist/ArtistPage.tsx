@@ -3,48 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
 import { useArtistStore } from '@/stores/artistStore';
-import type { Album, ReleaseType } from '@music-p2p/shared';
-
-const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
-  { slug: 'album', label: 'Albums' },
-  { slug: 'ep', label: 'EPs' },
-  { slug: 'single', label: 'Singles' },
-  { slug: 'live', label: 'Live albums' },
-  { slug: 'compilation', label: 'Compilations' },
-  { slug: 'soundtrack', label: 'Soundtracks' },
-  { slug: 'demo', label: 'Demos' },
-  { slug: 'remix', label: 'Remixes' },
-  { slug: 'djmix', label: 'DJ mixes' },
-  { slug: 'mixtape', label: 'Mixtapes' },
-  { slug: 'spokenword', label: 'Spoken word' },
-  { slug: 'interview', label: 'Interviews' },
-  { slug: 'audiobook', label: 'Audiobooks' },
-  { slug: 'broadcast', label: 'Broadcasts' },
-  { slug: 'other', label: 'Other' },
-];
-
-function groupByType(albums: Album[] | undefined): Record<ReleaseType, Album[]> {
-  const groups = {} as Record<ReleaseType, Album[]>;
-  for (const album of albums ?? []) {
-    const slug = album.type ?? 'other';
-    (groups[slug] ??= []).push(album);
-  }
-  return groups;
-}
-
-function buildSections(albums: Album[] | undefined): Array<{ slug: ReleaseType; label: string; albums: Album[] }> {
-  const groups = groupByType(albums);
-  const known = new Set(SECTION_ORDER.map((s) => s.slug));
-  const ordered = SECTION_ORDER.map(({ slug, label }) => ({
-    slug,
-    label,
-    albums: groups[slug] ?? [],
-  }));
-  const leftover = Object.entries(groups)
-    .filter(([slug]) => !known.has(slug as ReleaseType))
-    .map(([slug, items]) => ({ slug: slug as ReleaseType, label: 'Other', albums: items }));
-  return [...ordered, ...leftover].filter((s) => s.albums.length > 0);
-}
+import { buildSections } from '@/lib/discography';
+import type { Album } from '@music-p2p/shared';
 
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
@@ -113,7 +73,7 @@ export function ArtistPage() {
 
       <h2 className="text-lg font-medium tracking-tight mb-4">Discography</h2>
       <div className="space-y-8">
-        {buildSections(artist.discography).map((section) => (
+        {buildSections(artist.discography, []).map((section) => (
           <div key={section.slug}>
             <h3 className="text-base font-medium tracking-tight mb-3">{section.label}</h3>
             <div className="border-t border-border">
