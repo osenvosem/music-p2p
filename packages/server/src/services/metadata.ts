@@ -7,6 +7,9 @@ import type {
 } from '@music-p2p/shared';
 import { searchMusic as searchMusicClient, getArtist as getArtistClient, getAlbum as getAlbumClient } from './metadataClient.js';
 import { getDb, schema } from '../db/index.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('metadata');
 
 export async function searchMusic(query: string): Promise<SearchResult> {
   return searchMusicClient(query);
@@ -43,7 +46,7 @@ export async function saveTorrentLink(
         metadataSource: source,
       }).run();
     } catch (e) {
-      console.warn('[metadata] Failed to save track_torrent_map (FK constraint):', (e as Error).message);
+      log.warn({ err: (e as Error).message }, 'Failed to save track_torrent_map');
     }
   }
 
@@ -60,7 +63,7 @@ export async function saveTorrentLink(
       trackFileIndex: fileIndex || null,
     }).run();
   } catch (e) {
-    console.warn('[metadata] Failed to save album_torrent_map (FK constraint):', (e as Error).message);
+    log.warn({ err: (e as Error).message }, 'Failed to save album_torrent_map');
   }
 }
 

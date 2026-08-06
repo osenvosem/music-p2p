@@ -9,13 +9,14 @@ import { coverArtRouter } from './routes/coverArt.js';
 import { initDb } from './db/index.js';
 import { getActiveHashes, getTorrentStatus } from './services/webtorrent-server.js';
 import { createSignalingServer } from './services/signaling.js';
+import { logger } from './logger.js';
 
 // Prevent server crashes from unhandled stream errors
 process.on('uncaughtException', (err) => {
-  console.error('[uncaughtException]:', err.message);
+  logger.error({ err: err.message, stack: err.stack }, 'uncaughtException');
 });
 process.on('unhandledRejection', (err) => {
-  console.error('[unhandledRejection]:', err);
+  logger.error({ err: err instanceof Error ? err.message : String(err) }, 'unhandledRejection');
 });
 
 const app: Express = express();
@@ -47,7 +48,7 @@ app.get('/api/torrent/status', (_req, res) => {
 createSignalingServer(server);
 
 server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  logger.info({ port: PORT }, 'Server running');
 });
 
 export default app;

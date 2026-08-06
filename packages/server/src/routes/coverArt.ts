@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import axios from 'axios';
+import { createChild } from '../logger.js';
 
+const log = createChild('cover-art');
 const BASE = process.env.METADATA_SERVICE_URL || 'http://localhost:5555';
 
 const router: Router = Router();
@@ -25,7 +27,7 @@ router.get('/:kind/:gid/:size', async (req, res) => {
     if (upstream.status === 200) res.send(Buffer.from(upstream.data));
     else res.json(upstream.data.toString() || { error: 'Cover art unavailable' });
   } catch (err) {
-    console.error('[cover-art] metadata service unreachable:', (err as Error).message);
+    log.error({ err: (err as Error).message }, 'Metadata service unreachable');
     res.status(503).json({ error: 'Metadata service unavailable' });
   }
 });

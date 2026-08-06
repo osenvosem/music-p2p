@@ -1,6 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { getPool } from './db.js';
+import { createChild } from './logger.js';
+
+const log = createChild('cover-art');
 
 const SIZE_MAP: Record<string, string> = {
   '250': 'thumb250',
@@ -164,7 +167,7 @@ export async function serveCoverArt(
     touchCache(key, true);
     return { status: 200, body: data, contentType };
   } catch (err) {
-    console.warn(`[cover-art] download failed: ${(err as Error).message}`);
+    log.warn({ releaseGid: index.releaseGid, size, err: (err as Error).message }, 'download failed');
     return { status: 404 };
   }
 }

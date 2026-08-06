@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { getArtist } from '../artist.js';
 import { getAlbum } from '../album.js';
+import { createChild } from '../logger.js';
 
+const log = createChild('artist');
 const GID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function createArtistRouter(): Router {
@@ -16,7 +18,7 @@ export function createArtistRouter(): Router {
       if (!artist) return res.status(404).json({ error: 'Artist not found' });
       res.json(artist);
     } catch (err) {
-      console.error('[artist]', err);
+      log.error({ mbid: req.params.mbid, err: (err as Error).message }, 'failed to fetch artist');
       res.status(500).json({ error: 'Failed to fetch artist' });
     }
   });
@@ -30,7 +32,7 @@ export function createArtistRouter(): Router {
       if (!album) return res.status(404).json({ error: 'Album not found' });
       res.json(album);
     } catch (err) {
-      console.error('[album]', err);
+      log.error({ albumId: req.params.albumId, err: (err as Error).message }, 'failed to fetch album');
       res.status(500).json({ error: 'Failed to fetch album' });
     }
   });

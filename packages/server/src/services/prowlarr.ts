@@ -4,6 +4,9 @@ import { eq } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import type { TorrentResult } from '@music-p2p/shared';
 import { WEBRTC_TRACKERS, TCP_TRACKERS } from './trackers.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('prowlarr');
 
 const PROWLARR_URL = process.env.PROWLARR_URL || 'http://192.168.8.100:9696';
 const PROWLARR_API_KEY = process.env.PROWLARR_API_KEY || '';
@@ -98,10 +101,10 @@ export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<
         if (location.startsWith('magnet:')) {
           const hash = extractHashFromMagnet(location);
           if (hash) {
-            console.log(`[prowlarr] Extracted hash from magnet redirect: ${hash}`);
+            log.info({ hash }, 'Extracted hash from magnet redirect');
             return { hash, buffer: null };
           }
-          console.warn('[prowlarr] Magnet redirect had no extractable infoHash');
+          log.warn('Magnet redirect had no extractable infoHash');
           return null;
         }
         current = location;
@@ -111,21 +114,21 @@ export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<
       const buffer = Buffer.from(resp.data);
       // Verify it's a valid .torrent file (starts with 'd' = 0x64 for bencode)
       if (buffer.length < 10 || buffer[0] !== 0x64) {
-        console.warn('[prowlarr] Invalid .torrent file (not bencode)');
+        log.warn('Invalid .torrent file (not bencode)');
         return null;
       }
       // Extract infoHash: parse bencode to find info dict, then SHA-1 hash it
       const hash = await extractInfoHash(buffer);
       if (!hash) {
-        console.warn('[prowlarr] Could not extract infoHash from .torrent file');
+        log.warn('Could not extract infoHash from .torrent file');
         return null;
       }
       return { hash, buffer };
     }
-    console.warn('[prowlarr] Too many redirects downloading .torrent file');
+    log.warn('Too many redirects downloading .torrent file');
     return null;
   } catch (e: any) {
-    console.warn('[prowlarr] Failed to download .torrent file:', e?.message || String(e));
+    log.warn({ err: e?.message || String(e) }, 'Failed to download .torrent file');
     return null;
   }
 }
@@ -147,7 +150,7 @@ async function extractInfoHash(torrentBuffer: Buffer): Promise<string | null> {
     const parsed = await parseTorrent(torrentBuffer);
     return typeof parsed.infoHash === 'string' ? parsed.infoHash.toLowerCase() : null;
   } catch (e) {
-    console.warn('[prowlarr] Error extracting infoHash:', (e as Error).message);
+    log.warn({ err: (e as Error).message }, 'Error extracting infoHash');
     return null;
   }
 }
@@ -263,9 +266,9 @@ async function doSearch(
             db.update(schema.torrents).set({
               torrentFile: data.buffer.toString('base64'),
             }).where(eq(schema.torrents.hash, hash)).run();
-            console.log(`[prowlarr] Cached .torrent file for ${hash} (${data.buffer.length} bytes)`);
-          }
-        }).catch(() => {});
+              log.info({ hash, bytes: data.buffer.length }, 'Cached .torrent file');
+            }
+          }).catch(() => {});
       }
 
       results.push({
@@ -282,7 +285,7 @@ async function doSearch(
 
     return results;
   } catch (error) {
-    console.error('Prowlarr search error:', error);
+    log.error({ err: (error as Error).message }, 'Prowlarr search error');
     return [];
   }
 }

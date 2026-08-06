@@ -6,6 +6,9 @@ import { saveTorrentLink, getSavedTorrentLink, getTrackTorrentLink } from '../se
 import { getDb, schema } from '../db/index.js';
 import { addTorrent, isAvailable, getActiveTorrentFiles, getActiveHashes, addWebRTCTrackers, setFilePriority, preloadFiles } from '../services/webtorrent-server.js';
 import type { PlayRequest, PlayResponse } from '@music-p2p/shared';
+import { createChild } from '../logger.js';
+
+const log = createChild('torrent');
 
 const router: RouterType = Router();
 
@@ -105,7 +108,7 @@ router.post('/play', async (req: Request, res: Response) => {
         if (await isAvailable()) {
           // Start seeding in background (non-blocking) so the server acts as a WebRTC peer
           try { addTorrent(magnetUri); } catch (e) {
-            console.error('[torrent] background addTorrent failed:', (e as Error).message);
+            log.error({ hash: trackLink.torrentHash, err: (e as Error).message }, 'background addTorrent failed');
           }
 
           const realFiles = getActiveTorrentFiles(torrent.hash);
@@ -263,7 +266,7 @@ router.post('/play', async (req: Request, res: Response) => {
       isLive: isLive(cachedRow.name),
     });
   } catch (error) {
-    console.error('[torrent] /play unhandled error:', error);
+    log.error({ err: (error as Error).message }, '/play unhandled error');
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -323,7 +326,7 @@ router.post('/preload', async (req: Request, res: Response) => {
         preloadFiles(hash, priorityFileIndex);
         res.json({ status: 'preload-started', torrentHash: hash });
       } catch (e) {
-        console.warn(`[torrent] Preload timed out for ${hash}, continuing in background`);
+        log.warn({ hash, err: (e as Error).message }, 'Preload timed out, continuing in background');
         setFilePriority(hash, 0);
         res.json({ status: 'preload-background', torrentHash: hash });
       }
@@ -331,7 +334,7 @@ router.post('/preload', async (req: Request, res: Response) => {
       res.json({ status: 'no-client', torrentHash: hash });
     }
   } catch (error) {
-    console.error('[torrent] /preload error:', error);
+    log.error({ err: (error as Error).message }, '/preload error');
     res.status(500).json({ error: 'Internal server error' });
   }
 });

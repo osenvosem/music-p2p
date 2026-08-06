@@ -4,6 +4,9 @@ import { getPool } from '../db.js';
 import { fetchPacket } from './fetchPacket.js';
 import { parsePendingData, parsePendingKeys, type PendingRow } from './packet.js';
 import { applyPacket, getTableColumns } from './apply.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('replication');
 
 const REPLICATION_INTERVAL_MS = 60 * 60 * 1000;
 const NETWORK_RETRIES = 3;
@@ -29,7 +32,7 @@ export function readPacketFiles(dir: string): PacketFiles {
 }
 
 export function haltReplication(message: string): never {
-  console.error(`[replication] HALT: ${message}. Fix the issue or bump current_replication_sequence deliberately, then restart.`);
+  log.error({ message }, 'HALT: fix the issue or bump current_replication_sequence deliberately, then restart.');
   process.exit(1);
 }
 
@@ -70,14 +73,12 @@ async function applyOnePacket(seq: number, token: string): Promise<boolean> {
     } finally {
       client.release();
     }
-    console.log(`[replication] applied packet ${seq} -> sequence ${files.replicationSequence}`);
+    log.info({ seq, to: files.replicationSequence }, 'applied packet');
     return true;
   } finally {
     fs.rmSync(packet.dir, { recursive: true, force: true });
   }
-}
-
-function isRetryableError(err: unknown): boolean {
+}function isRetryableError(err: unknown): boolean {
   if (err instanceof TypeError) return true;
   if (err instanceof Error) {
     const code = (err as NodeJS.ErrnoException).code;
@@ -94,7 +95,7 @@ async function tryWithBackoff(fn: () => Promise<boolean>): Promise<boolean> {
     } catch (err) {
       if (!isRetryableError(err) || attempt >= NETWORK_RETRIES) throw err;
       const delay = NETWORK_BACKOFF_MS[Math.min(attempt, NETWORK_BACKOFF_MS.length - 1)];
-      console.warn(`[replication] transient network error (attempt ${attempt + 1}), retrying in ${delay}ms:`, (err as Error).message);
+      log.warn({ attempt: attempt + 1, delayMs: delay, err: (err as Error).message }, 'transient network error, retrying');
       await new Promise((r) => setTimeout(r, delay));
       attempt++;
     }
@@ -104,7 +105,7 @@ async function tryWithBackoff(fn: () => Promise<boolean>): Promise<boolean> {
 export async function runUpdater(opts: { intervalMs?: number; token?: string; onProgress?: () => void } = {}): Promise<void> {
   const token = opts.token || process.env.MB_REPLICATION_TOKEN;
   if (!token) {
-    console.warn('[replication] MB_REPLICATION_TOKEN not set — replication disabled. Service will serve cached data only.');
+    log.warn('MB_REPLICATION_TOKEN not set — replication disabled. Service will serve cached data only.');
     return;
   }
   const intervalMs = opts.intervalMs || REPLICATION_INTERVAL_MS;
@@ -113,7 +114,7 @@ export async function runUpdater(opts: { intervalMs?: number; token?: string; on
   try {
     const acquired = await client.query(`SELECT pg_try_advisory_lock(hashtext('mb_metadata_replication'))`);
     if (!acquired.rows[0].pg_try_advisory_lock) {
-      console.log('[replication] another applier holds the lock — exiting');
+      log.info('another applier holds the lock — exiting');
       return;
     }
   } finally {
@@ -125,13 +126,13 @@ export async function runUpdater(opts: { intervalMs?: number; token?: string; on
       const seq = await getCurrentSequence();
       const caughtUp = !(await tryWithBackoff(() => applyOnePacket(seq + 1, token)));
       if (caughtUp) {
-        console.log(`[replication] caught up at sequence ${seq}; next check in ${Math.round(intervalMs / 60000)}m`);
+        log.info({ seq, nextCheckMin: Math.round(intervalMs / 60000) }, 'caught up');
         await new Promise((r) => setTimeout(r, intervalMs));
       }
       // else: applied one packet → loop immediately to drain the backlog
     } catch (err) {
       const seq = await getCurrentSequence().catch(() => -1);
-      console.error(`[replication] skipping bad sequence ${seq + 1}: ${(err as Error).message}`);
+      log.error({ seq: seq + 1, err: (err as Error).message }, 'skipping bad sequence');
       await getPool().query(
         `UPDATE musicbrainz.replication_control SET current_replication_sequence = current_replication_sequence + 1 WHERE id = 1`
       );

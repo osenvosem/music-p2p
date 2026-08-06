@@ -6,6 +6,7 @@ import { createHealthRouter } from './routes/health.js';
 import { createSearchRouter } from './routes/search.js';
 import { createArtistRouter } from './routes/artist.js';
 import { runUpdater } from './replication/updater.js';
+import { logger } from './logger.js';
 
 const app: express.Express = express();
 app.disable('etag');
@@ -25,14 +26,14 @@ if (process.env.NODE_ENV !== 'test') {
   // Fail fast at boot when the DB is not ready — the entrypoint guarantees schema.
   getReplicationStatus()
     .catch((err) => {
-      console.error('[app] database not initialized:', err.message);
+      logger.error({ err: err.message }, 'database not initialized');
       process.exit(1);
     })
     .then(() => {
       mountRoutes();
       const PORT = Number(process.env.PORT || 5555);
       app.listen(PORT, () => {
-        console.log(`[metadata-service] listening on ${PORT}`);
+        logger.info({ port: PORT }, 'metadata-service listening');
         void runUpdater();
       });
     });

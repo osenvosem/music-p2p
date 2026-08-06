@@ -7,3 +7,5 @@ coverage/
 .opencode/
 packages/data/images/
 packages/server/tmp-mb-*.mjs
+packages/server/logs/
+packages/metadata-service/logs/

@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import { searchMusic, type SearchType } from '../search.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('search');
 
 const VALID_TYPES: ReadonlyArray<SearchType> = ['artist', 'album', 'track'];
 
@@ -29,7 +32,7 @@ export function createSearchRouter(): Router {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.json(await searchMusic(query, { type, limit }));
     } catch (err) {
-      console.error('[search]', err);
+      log.error({ query, type, err: (err as Error).message }, 'search failed');
       res.status(500).json({ error: 'Search failed' });
     }
   });

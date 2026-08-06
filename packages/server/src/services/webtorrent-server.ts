@@ -3,6 +3,9 @@ import path from 'path';
 import { getDb, schema } from '../db/index.js';
 import { eq } from 'drizzle-orm';
 import { ensureTrackers, addWebRTCTrackers } from './trackers.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('webtorrent');
 
 // Lazy-loaded WebTorrent v3 (ESM, includes WebRTC via simple-peer)
 let WebTorrent: any = null;
@@ -17,7 +20,7 @@ async function loadWebTorrent() {
     WebTorrent = mod.default || mod;
   } catch (e) {
     webtorrentError = e instanceof Error ? e : new Error(String(e));
-    console.warn('[webtorrent] Failed to load:', webtorrentError.message);
+    log.warn({ err: webtorrentError.message }, 'Failed to load');
   }
 }
 
@@ -97,21 +100,21 @@ async function addTorrent(magnetUri: string): Promise<void> {
         c.add(torrentFileBuffer, (torrent: any) => {
           clearTimeout(timeout);
           activeTorrents.set(hash, torrent);
-          console.log(`[webtorrent] Added (file): ${torrent.name} | Peers: ${torrent.numPeers} | Size: ${formatBytes(torrent.length)}`);
+          log.info({ hash, name: torrent.name, peers: torrent.numPeers, size: formatBytes(torrent.length) }, 'Added (file)');
           resolve();
-          torrent.on('done', () => console.log(`[webtorrent] Done: ${torrent.name}`));
+          torrent.on('done', () => log.info({ hash, name: torrent.name }, 'Done'));
         });
       } else {
         // Fall back to magnet URI (slow metadata fetch from peers)
         const fullMagnet = ensureTrackers(magnetUri);
-        console.log(`[webtorrent] Adding magnet: ${fullMagnet.substring(0, 120)}...`);
+        log.info({ hash, magnet: fullMagnet.substring(0, 120) }, 'Adding magnet');
         const torrent = c.add(fullMagnet);
         torrent.on('metadata', () => {
           clearTimeout(timeout);
           activeTorrents.set(hash, torrent);
-          console.log(`[webtorrent] Added (magnet): ${torrent.name} | Peers: ${torrent.numPeers} | Size: ${formatBytes(torrent.length)}`);
+          log.info({ hash, name: torrent.name, peers: torrent.numPeers, size: formatBytes(torrent.length) }, 'Added (magnet)');
           resolve();
-          torrent.on('done', () => console.log(`[webtorrent] Done: ${torrent.name}`));
+          torrent.on('done', () => log.info({ hash, name: torrent.name }, 'Done'));
           // Cache .torrent file for instant seeding next time
           try {
             const torrentFile = torrent.torrentFile;
@@ -120,19 +123,19 @@ async function addTorrent(magnetUri: string): Promise<void> {
               db.update(schema.torrents).set({
                 torrentFile: torrentFile.toString('base64'),
               }).where(eq(schema.torrents.hash, hash)).run();
-              console.log(`[webtorrent] Cached .torrent file: ${hash} (${torrentFile.length} bytes)`);
+              log.info({ hash, bytes: torrentFile.length }, 'Cached .torrent file');
             }
           } catch (e) {
-            console.warn(`[webtorrent] Failed to cache .torrent file:`, (e as Error).message);
+            log.warn({ hash, err: (e as Error).message }, 'Failed to cache .torrent file');
           }
         });
-        torrent.on('warning', (err: Error) => console.warn(`[webtorrent] warning:`, err.message));
+        torrent.on('warning', (err: Error) => log.warn({ hash, err: err.message }, 'warning'));
         torrent.on('error', (err: Error) => {
-          console.error(`[webtorrent] error:`, err.message);
+          log.error({ hash, err: err.message }, 'error');
           clearTimeout(timeout);
           reject(err);
         });
-        torrent.on('peer', (peer: string) => console.log(`[webtorrent] peer connected: ${peer}`));
+        torrent.on('peer', (peer: string) => log.debug({ hash, peer }, 'peer connected'));
       }
     } catch (e) {
       clearTimeout(timeout);

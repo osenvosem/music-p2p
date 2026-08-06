@@ -1,5 +1,8 @@
 import type { PendingRow } from './packet.js';
 import { groupByXid } from './packet.js';
+import { createChild } from '../logger.js';
+
+const log = createChild('replication');
 
 export async function getTableColumns(
   client: { query(sql: string): Promise<{ rows: { table_schema: string; table_name: string; column_name: string }[] }> }
@@ -46,7 +49,7 @@ export async function applyPacket(
         const table = row.table.includes('.') ? row.table : `musicbrainz.${row.table}`;
         const allowed = columns.get(table);
         if (!allowed) {
-          console.warn(`[replication] skipping unknown table: ${row.table}`);
+          log.warn({ table: row.table }, 'skipping unknown table');
           continue;
         }
         const pks = keys.get(`${row.xid}|${row.table}`) || [];
