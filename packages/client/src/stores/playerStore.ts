@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import WebTorrent from 'webtorrent';
 import type { Track } from '@music-p2p/shared';
 import { collectStats, type TorrentStats } from '@/utils/torrentStats';
+import { base64ToBytes } from '@/utils/base64';
 import { showError } from '@/lib/toast';
 
 export type RepeatMode = 'off' | 'album' | 'track';
@@ -403,7 +404,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
           try {
             const source = torrentData.torrentFile
-              ? Buffer.from(torrentData.torrentFile, 'base64')
+              ? base64ToBytes(torrentData.torrentFile)
               : torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
             currentClient.add(source, { strategy: 'sequential' }, (t: any) => {
               clearTimeout(timeout);
