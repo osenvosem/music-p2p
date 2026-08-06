@@ -3,6 +3,52 @@ import { resolveReleaseGroupCover } from './coverArt.js';
 import { displayName } from './mapping.js';
 import type { Artist, Album } from '@music-p2p/shared';
 
+const SECONDARY_PRIORITY: Array<[string, string]> = [
+  ['Live', 'live'],
+  ['Compilation', 'compilation'],
+  ['Remix', 'remix'],
+  ['DJ-mix', 'djmix'],
+  ['Mixtape/Street', 'mixtape'],
+  ['Demo', 'demo'],
+  ['Spokenword', 'spokenword'],
+  ['Interview', 'interview'],
+  ['Audiobook', 'audiobook'],
+  ['Audio drama', 'other'],
+  ['Field recording', 'other'],
+];
+
+const PRIMARY_SLUGS: Record<string, string> = {
+  Album: 'album',
+  EP: 'ep',
+  Single: 'single',
+  Live: 'live',
+  Compilation: 'compilation',
+  Soundtrack: 'soundtrack',
+  Demo: 'demo',
+  Remix: 'remix',
+  'DJ-mix': 'djmix',
+  'Mixtape/Street': 'mixtape',
+  Spokenword: 'spokenword',
+  Interview: 'interview',
+  Audiobook: 'audiobook',
+  Broadcast: 'broadcast',
+  Other: 'other',
+};
+
+export function categorizeReleaseGroup(
+  primaryType: string | null,
+  secondaryTypes: string[]
+): string {
+  for (const [name, slug] of SECONDARY_PRIORITY) {
+    if (secondaryTypes.includes(name)) return slug;
+  }
+  if (primaryType) {
+    const slug = PRIMARY_SLUGS[primaryType];
+    if (slug) return slug;
+  }
+  return 'other';
+}
+
 // Approved fix #4: the discography year is the bare release year
 // (String(first_release_date_year) -> '1973'), never a padded date slice.
 export function mapDiscographyRow(row: any): Album {

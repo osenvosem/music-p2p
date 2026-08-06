@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { mapDiscographyRow, getArtist } from '../src/artist.js';
+import { mapDiscographyRow, categorizeReleaseGroup, getArtist } from '../src/artist.js';
 import { getAlbum } from '../src/album.js';
 import { getPool } from '../src/db.js';
 import { resolveReleaseGroupCover } from '../src/coverArt.js';
@@ -81,6 +81,52 @@ function fakePool(rowsByPattern: Record<string, unknown[]>): Pool {
 function mockPool(pool: Pool): void {
   (getPool as ReturnType<typeof vi.fn>).mockReturnValue(pool);
 }
+
+describe('categorizeReleaseGroup', () => {
+  it('maps secondary type over primary (Live wins over Album)', () => {
+    expect(categorizeReleaseGroup('Album', ['Live'])).toBe('live');
+  });
+
+  it('maps primary type when no secondary type exists', () => {
+    expect(categorizeReleaseGroup('Album', [])).toBe('album');
+    expect(categorizeReleaseGroup('EP', [])).toBe('ep');
+    expect(categorizeReleaseGroup('Single', [])).toBe('single');
+    expect(categorizeReleaseGroup('Soundtrack', [])).toBe('soundtrack');
+    expect(categorizeReleaseGroup('Broadcast', [])).toBe('broadcast');
+  });
+
+  it('resolves multi-secondary priority (Live over Compilation)', () => {
+    expect(categorizeReleaseGroup('Album', ['Compilation', 'Live'])).toBe('live');
+  });
+
+  it('maps remaining secondary types to their slugs', () => {
+    expect(categorizeReleaseGroup('Album', ['Compilation'])).toBe('compilation');
+    expect(categorizeReleaseGroup('Album', ['Remix'])).toBe('remix');
+    expect(categorizeReleaseGroup('Album', ['DJ-mix'])).toBe('djmix');
+    expect(categorizeReleaseGroup('Album', ['Mixtape/Street'])).toBe('mixtape');
+    expect(categorizeReleaseGroup('Album', ['Demo'])).toBe('demo');
+    expect(categorizeReleaseGroup('Album', ['Spokenword'])).toBe('spokenword');
+    expect(categorizeReleaseGroup('Album', ['Interview'])).toBe('interview');
+    expect(categorizeReleaseGroup('Album', ['Audiobook'])).toBe('audiobook');
+  });
+
+  it('maps Audio drama and Field recording secondary types to other', () => {
+    expect(categorizeReleaseGroup('Album', ['Audio drama'])).toBe('other');
+    expect(categorizeReleaseGroup('Album', ['Field recording'])).toBe('other');
+  });
+
+  it('maps untagged release groups to other', () => {
+    expect(categorizeReleaseGroup(null, [])).toBe('other');
+  });
+
+  it('maps MB explicit Other type to other', () => {
+    expect(categorizeReleaseGroup('Other', [])).toBe('other');
+  });
+
+  it('maps unknown primary types to other', () => {
+    expect(categorizeReleaseGroup('Bogus', [])).toBe('other');
+  });
+});
 
 describe('mapDiscographyRow', () => {
   it('maps a release_group row to an Album discography entry', () => {
