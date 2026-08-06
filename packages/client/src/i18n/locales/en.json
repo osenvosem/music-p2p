@@ -1,0 +1,81 @@
+{
+  "nav": {
+    "settings": "Settings"
+  },
+  "search": {
+    "heroTagline": "Search and stream music from the torrent network",
+    "placeholder": "Search artists, albums, songs...",
+    "placeholderCompact": "Search...",
+    "searching": "Searching...",
+    "noResults": "No results found for “{{query}}”. Try a different search term.",
+    "section": {
+      "songs": "Songs",
+      "artists": "Artists",
+      "albums": "Albums"
+    },
+    "result": {
+      "artist": "Artist"
+    }
+  },
+  "artist": {
+    "notFound": "Artist not found",
+    "loadError": "Failed to load artist",
+    "alsoKnownAs": "Also known as: {{names}}",
+    "releases_one": "{{count}} release",
+    "releases_other": "{{count}} releases",
+    "discography": "Discography"
+  },
+  "album": {
+    "notFound": "Album not found",
+    "tracklist": "Tracklist",
+    "noTracks": "No tracks available"
+  },
+  "settings": {
+    "title": "Settings",
+    "discography": "Discography",
+    "discographyDescription": "Choose which release types appear on artist pages. Studio albums are always shown.",
+    "language": "Language",
+    "languageDescription": "Choose the app's display language."
+  },
+  "releaseType": {
+    "album": "Studio albums",
+    "ep": "EPs",
+    "single": "Singles",
+    "live": "Live albums",
+    "compilation": "Compilations",
+    "soundtrack": "Soundtracks",
+    "demo": "Demos",
+    "remix": "Remixes",
+    "djmix": "DJ mixes",
+    "mixtape": "Mixtapes",
+    "spokenword": "Spoken word",
+    "interview": "Interviews",
+    "audiobook": "Audiobooks",
+    "broadcast": "Broadcasts",
+    "other": "Other"
+  },
+  "player": {
+    "shuffleOn": "Shuffle on",
+    "shuffleOff": "Shuffle off",
+    "previous": "Previous",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "repeatOne": "Repeat one",
+    "repeatAlbum": "Repeat album",
+    "repeatOff": "Repeat off",
+    "torrentStats": "Torrent stats",
+    "seeders": "Seeders: {{count}}",
+    "peers": "Peers: {{count}}",
+    "download": "Download: {{speed}}",
+    "upload": "Upload: {{speed}}",
+    "live": "Live"
+  },
+  "error": {
+    "connectServer": "Failed to connect to server",
+    "playbackBlocked": "Playback blocked by browser",
+    "noPeers": "Playback failed. No peers available — try again later or check network.",
+    "nextTrack": "Failed to load next track.",
+    "prevTrack": "Failed to load previous track."
+  }
+}
