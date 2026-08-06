@@ -1,7 +1,7 @@
 import type { Album, ReleaseType } from '@music-p2p/shared';
 
 export const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
-  { slug: 'album', label: 'Albums' },
+  { slug: 'album', label: 'Studio albums' },
   { slug: 'ep', label: 'EPs' },
   { slug: 'single', label: 'Singles' },
   { slug: 'live', label: 'Live albums' },
