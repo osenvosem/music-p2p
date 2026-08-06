@@ -47,7 +47,14 @@ interface PlayTorrentData {
   files: { path: string; size: number; index: number }[];
   selectedFileIndex: number;
   magnetUri: string;
+  torrentFile?: string | null;
 }
+
+const WEBRTC_TRACKER_URLS = [
+  'wss://tracker.openwebtorrent.com',
+  'wss://tracker.btorrent.xyz',
+  'wss://tracker.webtorrent.dev',
+];
 
 const SHUFFLE_KEY = 'player:shuffle';
 const REPEAT_KEY = 'player:repeat';
@@ -74,6 +81,13 @@ function loadRepeat(): RepeatMode {
     if (v === 'album' || v === 'track') return v;
     return 'off';
   } catch { return 'off'; }
+}
+
+function addWebRtcTrackers(torrent: any): void {
+  if (!torrent || typeof torrent.addTracker !== 'function') return;
+  for (const url of WEBRTC_TRACKER_URLS) {
+    try { torrent.addTracker(url); } catch { /* ignore */ }
+  }
 }
 
 let audioElement: HTMLAudioElement | null = null;
@@ -381,8 +395,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         const currentClient = get().client;
         if (!currentClient) throw new Error('WebTorrent client not initialized');
 
-        const magnet = torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
-
         const existing = currentClient.torrents.find(
           (t: any) => t.infoHash?.toLowerCase() === torrentData.torrentHash.toLowerCase()
         );
@@ -390,8 +402,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         const torrent = existing ?? await new Promise<any>((resolve, reject) => {
           const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
           try {
-            currentClient.add(magnet, { strategy: 'sequential' }, (t: any) => {
+            const source = torrentData.torrentFile
+              ? Buffer.from(torrentData.torrentFile, 'base64')
+              : torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
+            currentClient.add(source, { strategy: 'sequential' }, (t: any) => {
               clearTimeout(timeout);
+              if (torrentData.torrentFile) addWebRtcTrackers(t);
               resolve(t);
             });
           } catch (err) {
