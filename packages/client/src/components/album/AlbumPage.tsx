@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
@@ -9,6 +10,7 @@ import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
 export function AlbumPage() {
   const { id } = albumRoute.useParams();
+  const { t } = useTranslation();
   const [album, setAlbum] = useState<AlbumType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function AlbumPage() {
 
     fetch(`/api/artists/${id}/albums/${id}`, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error('Album not found');
+        if (!res.ok) throw new Error(t('album.notFound'));
         return res.json();
       })
       .then((data) => {
@@ -52,7 +54,7 @@ export function AlbumPage() {
   if (error || !album) {
     return (
       <div className="container mx-auto px-4 py-16 text-center text-muted-foreground">
-        {error || 'Album not found'}
+        {error || t('album.notFound')}
       </div>
     );
   }
@@ -97,7 +99,7 @@ export function AlbumPage() {
         </div>
       </div>
 
-      <h2 className="text-lg font-medium tracking-tight mb-4">Tracklist</h2>
+      <h2 className="text-lg font-medium tracking-tight mb-4">{t('album.tracklist')}</h2>
       <div className="border-t border-border">
         {album.tracklist.map((track) => (
           <TrackRow
@@ -109,7 +111,7 @@ export function AlbumPage() {
         ))}
         {album.tracklist.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-8">
-            No tracks available
+            {t('album.noTracks')}
           </p>
         )}
       </div>
@@ -173,7 +175,7 @@ function TrackRow({
       <button
         onClick={handlePlay}
         disabled={isTrackLoading || isStarting}
-        className="flex-1 flex items-center gap-2 text-left min-w-0"
+        className="flex-1 flex items-center gap-2 text-start min-w-0"
       >
         {isTrackLoading || isStarting ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />

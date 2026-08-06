@@ -23,7 +23,7 @@ export function ArtistPage() {
         setArtist(data);
       })
       .catch(() => {
-        setError('Failed to load artist');
+        setError(t('artist.loadError'));
       });
   }, [id, setArtist, setLoading, setError]);
 
@@ -38,7 +38,7 @@ export function ArtistPage() {
   if (!artist) {
     return (
       <div className="container mx-auto px-4 py-16 text-center text-muted-foreground">
-        Artist not found
+        {t('artist.notFound')}
       </div>
     );
   }
@@ -66,16 +66,16 @@ export function ArtistPage() {
           )}
           {artist.aliases && artist.aliases.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Also known as: {artist.aliases.join(', ')}
+              {t('artist.alsoKnownAs', { names: artist.aliases.join(', ') })}
             </p>
           )}
           <p className="text-xs text-muted-foreground mt-3">
-            {artist.discography?.length ?? 0} releases
+            {t('artist.releases', { count: artist.discography?.length ?? 0 })}
           </p>
         </div>
       </div>
 
-      <h2 className="text-lg font-medium tracking-tight mb-4">Discography</h2>
+      <h2 className="text-lg font-medium tracking-tight mb-4">{t('artist.discography')}</h2>
       <div className="space-y-8">
         {buildSections(artist.discography, visibleReleaseTypes).map((section) => (
           <div key={section.slug}>
