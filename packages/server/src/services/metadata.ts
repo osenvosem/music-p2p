@@ -44,6 +44,9 @@ export async function saveTorrentLink(
         fileIndex,
         magnetUri,
         metadataSource: source,
+      }).onConflictDoUpdate({
+        target: schema.trackTorrentMap.trackId,
+        set: { torrentHash, fileIndex, magnetUri, metadataSource: source },
       }).run();
     } catch (e) {
       log.warn({ err: (e as Error).message }, 'Failed to save track_torrent_map');
@@ -61,6 +64,9 @@ export async function saveTorrentLink(
       magnetUri,
       metadataSource: source,
       trackFileIndex: fileIndex || null,
+    }).onConflictDoUpdate({
+      target: [schema.albumTorrentMap.albumTitle, schema.albumTorrentMap.artistName, schema.albumTorrentMap.trackTitle],
+      set: { torrentHash, magnetUri, metadataSource: source, trackFileIndex: fileIndex || null },
     }).run();
   } catch (e) {
     log.warn({ err: (e as Error).message }, 'Failed to save album_torrent_map');

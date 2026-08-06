@@ -156,6 +156,22 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_tracks_title ON tracks(title);
   `);
 
+  // Dedupe historical rows, then enforce uniqueness so map tables don't grow
+  // unbounded on every play.
+  database.exec(`
+    DELETE FROM track_torrent_map WHERE id NOT IN (
+      SELECT MAX(id) FROM track_torrent_map GROUP BY track_id
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_track_torrent_map_track_id ON track_torrent_map(track_id);
+  `);
+  database.exec(`
+    DELETE FROM album_torrent_map WHERE id NOT IN (
+      SELECT MAX(id) FROM album_torrent_map
+      GROUP BY album_title, artist_name, COALESCE(track_title, '')
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_album_torrent_map_lookup ON album_torrent_map(album_title, artist_name, track_title);
+  `);
+
   // Migrations for existing databases
   const torrentColumns = database.prepare("PRAGMA table_info('torrents')").all() as { name: string }[];
   const torrentColNames = torrentColumns.map(c => c.name);

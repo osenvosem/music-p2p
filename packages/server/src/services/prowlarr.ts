@@ -202,10 +202,11 @@ async function doSearch(
           hash = torrentData.hash.toLowerCase();
           const existing = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
           if (existing) {
-            if (torrentData.buffer && !existing.torrentFile) {
-              db.update(schema.torrents).set({ torrentFile: torrentData.buffer.toString('base64') })
-                .where(eq(schema.torrents.hash, hash)).run();
-            }
+            db.update(schema.torrents).set({
+              seeders: release.seeders ?? 0,
+              leechers: release.leechers ?? 0,
+              torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : existing.torrentFile,
+            }).where(eq(schema.torrents.hash, hash)).run();
           } else {
             // Cache .torrent file in DB for instant seeding
             db.insert(schema.torrents).values({
@@ -245,7 +246,14 @@ async function doSearch(
       const fileName = release.title.replace(/\[.*?\]/g, '').trim() + '.mp3';
       const filesData = [{ path: fileName, size: release.size, index: 0 }];
       const existing = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
-      if (!existing) {
+      if (existing) {
+        db.update(schema.torrents).set({
+          name: release.title,
+          size: release.size,
+          seeders: release.seeders ?? 0,
+          leechers: release.leechers ?? 0,
+        }).where(eq(schema.torrents.hash, hash)).run();
+      } else {
         db.insert(schema.torrents).values({
           hash,
           name: release.title,
