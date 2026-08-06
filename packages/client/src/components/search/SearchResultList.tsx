@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { useSearchStore } from '@/stores/searchStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { playTrack as playTrackApi, PlayError } from '@/api';
 
 export function SearchResultList() {
+  const { t } = useTranslation();
   const { tracks, artists, albums } = useSearchStore();
 
   return (
@@ -13,7 +15,7 @@ export function SearchResultList() {
       {tracks.length > 0 && (
         <section>
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-4">
-            Songs
+            {t('search.section.songs')}
           </h3>
           <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 relative z-0">
             {tracks.map((track, i) => (
@@ -27,7 +29,7 @@ export function SearchResultList() {
       {artists.filter((r) => r.type === 'artist').length > 0 && (
         <section>
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-4">
-            Artists
+            {t('search.section.artists')}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {artists.filter((r) => r.type === 'artist').map((artist, i) => (
@@ -53,7 +55,7 @@ export function SearchResultList() {
                   )}
                 </div>
                 <p className="text-sm font-medium leading-tight truncate">{artist.name}</p>
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Artist</p>
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{t('search.result.artist')}</p>
               </Link>
             ))}
           </div>
@@ -64,7 +66,7 @@ export function SearchResultList() {
       {albums.length > 0 && (
         <section>
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-4">
-            Albums
+            {t('search.section.albums')}
           </h3>
           <div className="space-y-1">
             {albums.map((album, i) => (
@@ -135,7 +137,7 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
   return (
     <button
       onClick={handlePlay}
-      className={`flex-shrink-0 w-40 group text-left rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-white/20 animate-fade-in relative z-0 hover:z-10 ${isActive ? 'ring-1 ring-white/30' : ''}`}
+      className={`flex-shrink-0 w-40 group text-start rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-white/20 animate-fade-in relative z-0 hover:z-10 ${isActive ? 'ring-1 ring-white/30' : ''}`}
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="aspect-square overflow-hidden bg-muted relative">

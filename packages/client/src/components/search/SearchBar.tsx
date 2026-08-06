@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { useSearchStore } from '@/stores/searchStore';
@@ -8,6 +9,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({ hero }: SearchBarProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState('');
   const { query, search, clearSearch, isLoading } = useSearchStore();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +70,7 @@ export function SearchBar({ hero }: SearchBarProps) {
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            className="absolute start-5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           >
             <circle cx="11" cy="11" r="8" />
             <path d="M21 21l-4.3-4.3" />
@@ -85,7 +87,7 @@ export function SearchBar({ hero }: SearchBarProps) {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           >
             <circle cx="11" cy="11" r="8" />
             <path d="M21 21l-4.3-4.3" />
@@ -95,18 +97,18 @@ export function SearchBar({ hero }: SearchBarProps) {
           ref={inputRef}
           id={hero ? 'hero-search-input' : 'search-input'}
           type="search"
-          placeholder={hero ? 'Search artists, albums, songs...' : 'Search...'}
+          placeholder={hero ? t('search.placeholder') : t('search.placeholderCompact')}
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           className={cn(
             'w-full text-foreground placeholder:text-muted-foreground transition-all',
-            hero && 'h-16 pl-14 pr-14 text-lg glass border-transparent rounded-xl shadow-sm',
-            !hero && 'h-9 pl-9 pr-8 text-sm bg-background border-input'
+            hero && 'h-16 ps-14 pe-14 text-lg glass border-transparent rounded-xl shadow-sm',
+            !hero && 'h-9 ps-9 pe-8 text-sm bg-background border-input'
           )}
         />
         {isLoading && (
-          <div className="absolute top-1/2 -translate-y-1/2 right-2 pointer-events-none" aria-label="Searching">
+          <div className="absolute top-1/2 -translate-y-1/2 end-2 pointer-events-none" aria-label={t('search.searching')}>
             <div className={cn('animate-spin rounded-full border-2 border-muted-foreground border-t-transparent', hero ? 'h-5 w-5' : 'h-3.5 w-3.5')} />
           </div>
         )}
@@ -115,7 +117,7 @@ export function SearchBar({ hero }: SearchBarProps) {
             onClick={handleClear}
             className={cn(
               'absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors',
-              hero ? 'right-5' : 'right-2'
+              hero ? 'end-5' : 'end-2'
             )}
           >
             {hero ? (
