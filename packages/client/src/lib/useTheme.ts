@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { applyTheme, resolveTheme, subscribeToSystemChanges } from '@/lib/theme';
+import { applyTheme, resolveTheme, subscribeToSystemChanges, SYSTEM_QUERY } from '@/lib/theme';
 
 export function useThemeEffect(): void {
   const theme = useSettingsStore((s) => s.theme);
@@ -8,7 +8,7 @@ export function useThemeEffect(): void {
 
   useEffect(() => {
     const update = () => {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const prefersDark = window.matchMedia(SYSTEM_QUERY).matches;
       const resolved = resolveTheme(theme, prefersDark);
       setResolvedTheme(resolved);
       applyTheme(resolved);

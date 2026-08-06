@@ -1,6 +1,6 @@
 export type Theme = 'system' | 'light' | 'dark';
 
-const SYSTEM_QUERY = '(prefers-color-scheme: dark)';
+export const SYSTEM_QUERY = '(prefers-color-scheme: dark)';
 
 export function resolveTheme(pref: Theme, prefersDark: boolean): 'light' | 'dark' {
   if (pref === 'system') return prefersDark ? 'dark' : 'light';

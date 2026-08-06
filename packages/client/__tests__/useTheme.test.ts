@@ -70,4 +70,13 @@ describe('useThemeEffect', () => {
     act(() => listeners.forEach((cb) => cb()));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
+
+  it('removes the matchMedia listener on unmount', () => {
+    const { listeners } = mockMatchMedia(false);
+    const { unmount } = renderHook(() => useThemeEffect());
+    expect(listeners.size).toBe(1);
+
+    unmount();
+    expect(listeners.size).toBe(0);
+  });
 });

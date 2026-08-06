@@ -1,12 +1,10 @@
 import { create } from 'zustand';
 import type { ReleaseType } from '@music-p2p/shared';
 import { SECTION_ORDER } from '@/lib/discography';
-import { resolveTheme, type Theme } from '@/lib/theme';
+import { resolveTheme, SYSTEM_QUERY, type Theme } from '@/lib/theme';
 
 const STORAGE_KEY = 'settings:discographyTypes';
 const THEME_KEY = 'settings:theme';
-
-const SYSTEM_QUERY = '(prefers-color-scheme: dark)';
 
 export function loadVisibleTypes(): ReleaseType[] {
   try {

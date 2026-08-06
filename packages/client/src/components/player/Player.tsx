@@ -58,7 +58,7 @@ export function Player() {
         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-foreground/5" />
       </div>
 
-      <div className="bg-popover/95 backdrop-blur-lg border-t border-border">
+      <div className="bg-popover backdrop-blur-lg border-t border-border">
         <div className="flex items-center gap-4 px-4 py-2.5 max-w-screen-2xl mx-auto">
           {/* Left: track info */}
           <div className="flex items-center gap-3 min-w-0 w-1/4">

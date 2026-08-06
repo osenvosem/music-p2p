@@ -82,6 +82,11 @@ describe('settingsStore theme', () => {
     vi.resetModules();
     const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
     expect(freshStore.getState().resolvedTheme).toBe('light');
+
+    localStorage.setItem(THEME_KEY, 'dark');
+    vi.resetModules();
+    const { useSettingsStore: darkStore } = await import('../src/stores/settingsStore');
+    expect(darkStore.getState().resolvedTheme).toBe('dark');
   });
 
   it('setTheme updates state and persists to localStorage', () => {
