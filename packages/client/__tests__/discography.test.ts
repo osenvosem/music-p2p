@@ -58,6 +58,14 @@ describe('buildSections', () => {
     expect(last.albums).toHaveLength(1);
   });
 
+  it('buckets albums with no type into the other section when other is enabled', () => {
+    const untagged = { ...makeAlbum('6', 'album' as ReleaseType), type: undefined };
+    const sections = buildSections([untagged], ['other']);
+    expect(sections.map((s) => s.slug)).toEqual(['other']);
+    expect(sections[0].label).toBe('Other');
+    expect(sections[0].albums).toHaveLength(1);
+  });
+
   it('returns an empty array when albums is undefined', () => {
     expect(buildSections(undefined, [])).toEqual([]);
   });

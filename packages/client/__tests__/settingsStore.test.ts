@@ -51,4 +51,9 @@ describe('loadVisibleTypes', () => {
     localStorage.setItem(KEY, JSON.stringify(['album', 'bogus', 'live', 42]));
     expect(loadVisibleTypes()).toEqual(['live']);
   });
+
+  it('returns an empty array when the stored value is a non-array', () => {
+    localStorage.setItem(KEY, JSON.stringify(42));
+    expect(loadVisibleTypes()).toEqual([]);
+  });
 });
