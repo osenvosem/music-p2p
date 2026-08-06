@@ -8,6 +8,47 @@ import { playTrack as playTrackApi, PlayError } from '@/api';
 import { usePlayerStore } from '@/stores/playerStore';
 import { showError } from '@/lib/toast';
 
+const SECTION_ORDER: Array<{ slug: string; label: string }> = [
+  { slug: 'album', label: 'Albums' },
+  { slug: 'ep', label: 'EPs' },
+  { slug: 'single', label: 'Singles' },
+  { slug: 'live', label: 'Live albums' },
+  { slug: 'compilation', label: 'Compilations' },
+  { slug: 'soundtrack', label: 'Soundtracks' },
+  { slug: 'demo', label: 'Demos' },
+  { slug: 'remix', label: 'Remixes' },
+  { slug: 'djmix', label: 'DJ mixes' },
+  { slug: 'mixtape', label: 'Mixtapes' },
+  { slug: 'spokenword', label: 'Spoken word' },
+  { slug: 'interview', label: 'Interviews' },
+  { slug: 'audiobook', label: 'Audiobooks' },
+  { slug: 'broadcast', label: 'Broadcasts' },
+  { slug: 'other', label: 'Other' },
+];
+
+function groupByType(albums: Album[] | undefined): Record<string, Album[]> {
+  const groups: Record<string, Album[]> = {};
+  for (const album of albums ?? []) {
+    const slug = album.type ?? 'other';
+    (groups[slug] ??= []).push(album);
+  }
+  return groups;
+}
+
+function buildSections(albums: Album[] | undefined): Array<{ slug: string; label: string; albums: Album[] }> {
+  const groups = groupByType(albums);
+  const known = new Set(SECTION_ORDER.map((s) => s.slug));
+  const ordered = SECTION_ORDER.map(({ slug, label }) => ({
+    slug,
+    label,
+    albums: groups[slug] ?? [],
+  }));
+  const leftover = Object.entries(groups)
+    .filter(([slug]) => !known.has(slug))
+    .map(([slug, items]) => ({ slug, label: 'Other', albums: items }));
+  return [...ordered, ...leftover].filter((s) => s.albums.length > 0);
+}
+
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
   const { artist, setArtist, setLoading, setError, isLoading } = useArtistStore();
@@ -69,23 +110,30 @@ export function ArtistPage() {
             </p>
           )}
           <p className="text-xs text-muted-foreground mt-3">
-            {artist.discography?.length ?? 0} albums
+            {artist.discography?.length ?? 0} releases
           </p>
         </div>
       </div>
 
       <h2 className="text-lg font-medium tracking-tight mb-4">Discography</h2>
-      <div className="border-t border-border">
-        {artist.discography?.map((album) => (
-          <AlbumCard
-            key={album.id}
-            album={album}
-            artistName={artist.name}
-            isExpanded={expandedAlbum === album.id}
-            onToggle={() =>
-              setExpandedAlbum(expandedAlbum === album.id ? null : album.id)
-            }
-          />
+      <div className="space-y-8">
+        {buildSections(artist.discography).map((section) => (
+          <div key={section.slug}>
+            <h3 className="text-base font-medium tracking-tight mb-3">{section.label}</h3>
+            <div className="border-t border-border">
+              {section.albums.map((album) => (
+                <AlbumCard
+                  key={album.id}
+                  album={album}
+                  artistName={artist.name}
+                  isExpanded={expandedAlbum === album.id}
+                  onToggle={() =>
+                    setExpandedAlbum(expandedAlbum === album.id ? null : album.id)
+                  }
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </div>
