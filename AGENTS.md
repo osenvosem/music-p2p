@@ -38,6 +38,8 @@ The server proxies all metadata requests to `metadata-service` (:5555) via `meta
 
 When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metadata service unavailable' }`.
 
+- Artist discography is categorized by release-group type in `packages/metadata-service/src/artist.ts` (`categorizeReleaseGroup`): secondary type wins over primary (Live > Compilation > Remix > DJ-mix > Mixtape/Street > Demo > Spokenword > Interview > Audiobook > Audio drama > Field recording); untagged/unknown → `other`. Each `Album` in a discography carries a `type` slug (`album|ep|single|live|compilation|soundtrack|demo|remix|djmix|mixtape|spokenword|interview|audiobook|broadcast|other`); `ArtistPage.tsx` groups by it into fixed-order sections (Albums → EPs → Singles → Live albums → … → Other).
+
 ## Client quirks
 
 - WebTorrent excluded from Vite optimization (`optimizeDeps.exclude`). Node polyfills needed for browser (`vite-plugin-node-polyfills`).
