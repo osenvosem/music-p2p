@@ -44,6 +44,8 @@ const discRow1973 = {
   first_release_date_month: 3,
   first_release_date_day: 1,
   has_cover: true,
+  primary_type: 'Album',
+  secondary_types: null,
 };
 
 const discRow1987 = {
@@ -56,6 +58,8 @@ const discRow1987 = {
   first_release_date_month: 9,
   first_release_date_day: 7,
   has_cover: true,
+  primary_type: 'Album',
+  secondary_types: null,
 };
 
 const discRowNoYear = {
@@ -139,6 +143,23 @@ describe('mapDiscographyRow', () => {
     expect(a.tracklist).toEqual([]);
     expect(a.source).toBe('musicbrainz');
     expect(a.imageUrl).toBe(`/cover-art/release-group/${DSOTM_GID}/250`);
+    expect(a.type).toBe('album');
+  });
+
+  it('maps a live secondary type into the live slug', () => {
+    const a = mapDiscographyRow({
+      ...discRow1973,
+      secondary_types: 'Live',
+    });
+    expect(a.type).toBe('live');
+  });
+
+  it('maps multi-secondary input via priority order', () => {
+    const a = mapDiscographyRow({
+      ...discRow1973,
+      secondary_types: 'Compilation,Live',
+    });
+    expect(a.type).toBe('live');
   });
 
   it('omits year when first_release_date_year is null', () => {
@@ -354,6 +375,7 @@ describe('artist + album routes', () => {
       expect(body.discography).toHaveLength(1);
       expect(body.discography[0].title).toBe('The Dark Side of the Moon');
       expect(body.discography[0].year).toBe('1973');
+      expect(body.discography[0].type).toBe('album');
     });
   });
 

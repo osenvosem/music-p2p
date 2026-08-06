@@ -57,6 +57,9 @@ export function mapDiscographyRow(row: any): Album {
   const imageUrl = row.has_cover
     ? `/cover-art/release-group/${row.gid}/250`
     : undefined;
+  const secondaryTypes = row.secondary_types
+    ? String(row.secondary_types).split(',').map((s: string) => s.trim())
+    : [];
   return {
     id: row.gid,
     title: displayName(row.name, row.artist_name),
@@ -67,6 +70,7 @@ export function mapDiscographyRow(row: any): Album {
     tracklist: [],
     imageUrl,
     musicbrainzId: row.gid,
+    type: categorizeReleaseGroup(row.primary_type ?? null, secondaryTypes),
   };
 }
 
@@ -100,6 +104,8 @@ export async function getArtist(gid: string): Promise<Artist | null> {
             frd.day AS first_release_date_day,
             ac.name AS artist_name,
             ar.gid AS artist_id,
+            rgpt.name AS primary_type,
+            sec.secondary_types,
             EXISTS (
               SELECT 1
                 FROM musicbrainz.release rel
@@ -113,6 +119,13 @@ export async function getArtist(gid: string): Promise<Artist | null> {
        JOIN musicbrainz.artist_credit ac ON rg.artist_credit = ac.id
        JOIN musicbrainz.artist_credit_name acn ON acn.artist_credit = ac.id AND acn.position = 0
        JOIN musicbrainz.artist ar ON ar.id = acn.artist
+       LEFT JOIN musicbrainz.release_group_primary_type rgpt ON rg.type = rgpt.id
+       LEFT JOIN LATERAL (
+         SELECT string_agg(rgst.name, ',' ORDER BY rgst.child_order) AS secondary_types
+           FROM musicbrainz.release_group_secondary_type_join rgsj
+           JOIN musicbrainz.release_group_secondary_type rgst ON rgsj.secondary_type = rgst.id
+          WHERE rgsj.release_group = rg.id
+       ) sec ON true
        LEFT JOIN LATERAL (
          SELECT rfrd.year, rfrd.month, rfrd.day
            FROM musicbrainz.release rel
