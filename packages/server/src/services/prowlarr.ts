@@ -5,6 +5,7 @@ import { getDb, schema } from '../db/index.js';
 import type { TorrentResult } from '@music-p2p/shared';
 import { WEBRTC_TRACKERS, TCP_TRACKERS } from './trackers.js';
 import { createChild } from '../logger.js';
+import { assertSafeHttpUrl } from './ssrf.js';
 
 const log = createChild('prowlarr');
 
@@ -88,6 +89,12 @@ export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<
   let seen = 0;
   try {
     while (seen++ < 5) {
+      try {
+        await assertSafeHttpUrl(current);
+      } catch (e) {
+        log.warn({ url: current, err: (e as Error).message }, 'Blocked unsafe download URL');
+        return null;
+      }
       const resp = await axios.get(current, {
         responseType: 'arraybuffer',
         timeout: 60000,

@@ -1,0 +1,44 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import dns from 'dns/promises';
+
+vi.mock('dns/promises', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('dns/promises')>();
+  const lookup = vi.fn();
+  return { ...mod, lookup, default: { ...mod, lookup } };
+});
+
+const { assertSafeHttpUrl } = await import('../src/services/ssrf.js');
+const lookup = dns.lookup as unknown as ReturnType<typeof vi.fn>;
+
+describe('assertSafeHttpUrl', () => {
+  afterEach(() => { vi.clearAllMocks(); });
+
+  it('rejects non-http schemes', async () => {
+    await expect(assertSafeHttpUrl('ftp://example.com/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('file:///etc/passwd')).rejects.toThrow();
+  });
+
+  it('rejects localhost and loopback', async () => {
+    await expect(assertSafeHttpUrl('http://localhost/foo')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://127.0.0.1/foo')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://::1/foo')).rejects.toThrow();
+  });
+
+  it('rejects private and link-local ranges', async () => {
+    await expect(assertSafeHttpUrl('http://10.0.0.1/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://172.16.0.1/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://192.168.1.1/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://169.254.169.254/x')).rejects.toThrow();
+  });
+
+  it('rejects hostnames that resolve to a private address', async () => {
+    lookup.mockResolvedValue([{ address: '10.1.2.3', family: 4 }]);
+    await expect(assertSafeHttpUrl('http://evil.example.com/x')).rejects.toThrow();
+  });
+
+  it('allows public hosts', async () => {
+    lookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }]);
+    await expect(assertSafeHttpUrl('http://public.example.com/x')).resolves.toBeUndefined();
+    await expect(assertSafeHttpUrl('http://93.184.216.34/x')).resolves.toBeUndefined();
+  });
+});
