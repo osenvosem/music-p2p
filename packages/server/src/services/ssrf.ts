@@ -1,10 +1,18 @@
 import dns from 'dns/promises';
 import net from 'net';
 
+function ipv6ToIpv4IfMapped(ip: string): string | null {
+  const m = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (!m) return null;
+  const hi = parseInt(m[1], 16);
+  const lo = parseInt(m[2], 16);
+  return `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
+}
+
 function isPrivateIp(ip: string): boolean {
-  let a = ip;
-  const v4mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (v4mapped) a = v4mapped[1];
+  let a = ip.replace(/^\[|\]$/g, '');
+  const mapped = ipv6ToIpv4IfMapped(a);
+  if (mapped) a = mapped;
 
   if (net.isIPv4(a)) {
     const p = a.split('.').map(Number);
@@ -29,7 +37,7 @@ export async function assertSafeHttpUrl(url: string): Promise<void> {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
     throw new Error('Only http(s) URLs are allowed');
   }
-  const host = u.hostname.toLowerCase();
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.localhost')) {
     throw new Error('Localhost is not allowed');
   }
@@ -41,8 +49,10 @@ export async function assertSafeHttpUrl(url: string): Promise<void> {
   let addresses;
   try {
     addresses = await dns.lookup(host, { all: true });
-  } catch {
-    return;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === 'ENOTFOUND' || code === 'ENODATA' || code === 'EAI_NONAME') return; // unresolvable — the fetch fails too, no SSRF surface
+    throw err;
   }
   for (const a of addresses) {
     if (isPrivateIp(a.address)) throw new Error('Host resolves to a private address');

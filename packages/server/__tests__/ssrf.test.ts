@@ -21,7 +21,17 @@ describe('assertSafeHttpUrl', () => {
   it('rejects localhost and loopback', async () => {
     await expect(assertSafeHttpUrl('http://localhost/foo')).rejects.toThrow();
     await expect(assertSafeHttpUrl('http://127.0.0.1/foo')).rejects.toThrow();
-    await expect(assertSafeHttpUrl('http://::1/foo')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://[::1]/foo')).rejects.toThrow();
+  });
+
+  it('rejects bracketed private IPv6 ranges', async () => {
+    await expect(assertSafeHttpUrl('http://[fd00::1]/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://[fe80::1]/x')).rejects.toThrow();
+  });
+
+  it('rejects IPv4-mapped IPv6 loopback', async () => {
+    await expect(assertSafeHttpUrl('http://[::ffff:7f00:1]/x')).rejects.toThrow();
+    await expect(assertSafeHttpUrl('http://[::ffff:10.0.0.1]/x')).rejects.toThrow();
   });
 
   it('rejects private and link-local ranges', async () => {
@@ -34,6 +44,16 @@ describe('assertSafeHttpUrl', () => {
   it('rejects hostnames that resolve to a private address', async () => {
     lookup.mockResolvedValue([{ address: '10.1.2.3', family: 4 }]);
     await expect(assertSafeHttpUrl('http://evil.example.com/x')).rejects.toThrow();
+  });
+
+  it('allows unresolvable hosts', async () => {
+    lookup.mockRejectedValue(Object.assign(new Error('not found'), { code: 'ENOTFOUND' }));
+    await expect(assertSafeHttpUrl('http://nonexistent.example.com/x')).resolves.toBeUndefined();
+  });
+
+  it('fails closed on transient DNS errors', async () => {
+    lookup.mockRejectedValue(Object.assign(new Error('timeout'), { code: 'ETIMEOUT' }));
+    await expect(assertSafeHttpUrl('http://flaky.example.com/x')).rejects.toThrow();
   });
 
   it('allows public hosts', async () => {
