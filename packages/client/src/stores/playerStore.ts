@@ -3,6 +3,7 @@ import WebTorrent from 'webtorrent';
 import type { Track } from '@music-p2p/shared';
 import { collectStats, type TorrentStats } from '@/utils/torrentStats';
 import { showError } from '@/lib/toast';
+import i18n from '@/i18n';
 
 export type RepeatMode = 'off' | 'album' | 'track';
 
@@ -128,7 +129,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       p2pFallback = null;
       currentAudio?.play()
         .then(() => set({ isPlaying: true, loading: false }))
-        .catch(() => { showError('Playback blocked by browser'); set({ loading: false }); });
+        .catch(() => { showError(i18n.t('error.playbackBlocked')); set({ loading: false }); });
     }, { once: true });
 
     currentAudio.addEventListener('timeupdate', () => {
@@ -155,7 +156,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           // the stats interval keeps reporting live swarm activity.
           fallback();
         } else {
-          showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
+          showError(i18n.t('error.noPeers'), { duration: 8000 });
           set({ loading: false });
         }
       }
@@ -279,7 +280,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
     } catch (err) {
       console.error('[player] Stream failed:', err);
-      showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
+      showError(i18n.t('error.noPeers'), { duration: 8000 });
       set({ loading: false });
     }
   };
@@ -416,7 +417,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       } else {
         audioElement?.play()
           .then(() => set({ isPlaying: true }))
-          .catch(() => showError('Playback blocked by browser'));
+          .catch(() => showError(i18n.t('error.playbackBlocked')));
       }
     },
 
@@ -568,7 +569,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         await get().playTrack(nextTrack, artistName, albumTitle, torrentData, tracklist);
       } catch (err) {
         console.error('[player] Failed to play next track:', err);
-        showError('Failed to load next track.');
+        showError(i18n.t('error.nextTrack'));
         set({ loading: false });
       }
     },
@@ -603,7 +604,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         await get().playTrack(prevTrack, artistName, albumTitle, torrentData, tracklist);
       } catch (err) {
         console.error('[player] Failed to play previous track:', err);
-        showError('Failed to load previous track.');
+        showError(i18n.t('error.prevTrack'));
         set({ loading: false });
       }
     },

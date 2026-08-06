@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '@/i18n';
 
 const API_BASE = '/api';
 
@@ -45,7 +46,7 @@ export async function playTrack(
     if (axios.isAxiosError(err) && err.response?.data?.error) {
       throw new PlayError(err.response.data.error, err.response.status);
     }
-    throw new PlayError('Failed to connect to server', 0);
+    throw new PlayError(i18n.t('error.connectServer'), 0);
   }
 }
 
