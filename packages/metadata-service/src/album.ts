@@ -19,7 +19,16 @@ export async function getAlbum(rgGid: string): Promise<Album | null> {
             frd.month AS first_release_date_month,
             frd.day AS first_release_date_day,
             ac.name AS artist_name,
-            ar.gid AS artist_id
+            ar.gid AS artist_id,
+            EXISTS (
+              SELECT 1
+                FROM musicbrainz.release rel
+                JOIN cover_art_archive.cover_art ca ON ca.release = rel.id
+                JOIN cover_art_archive.cover_art_type cat ON cat.id = ca.id
+               WHERE rel.release_group = rg.id
+                 AND cat.type_id = 1
+                 AND ca.mime_type != 'application/pdf'
+            ) AS has_cover
        FROM musicbrainz.release_group rg
        JOIN musicbrainz.artist_credit ac ON rg.artist_credit = ac.id
        JOIN musicbrainz.artist_credit_name acn ON acn.artist_credit = ac.id AND acn.position = 0
@@ -57,7 +66,9 @@ export async function getAlbum(rgGid: string): Promise<Album | null> {
   const year =
     rg.first_release_date_year != null ? String(rg.first_release_date_year) : undefined;
 
-  const imageUrl = `/cover-art/release-group/${rgGid}/250`;
+  const imageUrl = rg.has_cover
+    ? `/cover-art/release-group/${rgGid}/250`
+    : undefined;
 
   let format: string | undefined;
   let tracklist: Track[] = [];

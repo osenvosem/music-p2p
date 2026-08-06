@@ -66,8 +66,11 @@ export const albumTorrentMap = sqliteTable('album_torrent_map', {
   albumTitle: text('album_title').notNull(),
   artistName: text('artist_name').notNull(),
   trackTitle: text('track_title'),
-  albumId: text('album_id').references(() => albums.id),
-  trackId: text('track_id').references(() => tracks.id),
+  // albumId/trackId are MusicBrainz UUIDs used as lookup keys, not FKs:
+  // the server no longer caches album/track metadata locally (it proxies to
+  // metadata-service), so albums.id/tracks.id rows never exist.
+  albumId: text('album_id'),
+  trackId: text('track_id'),
   torrentHash: text('torrent_hash').notNull().references(() => torrents.hash),
   magnetUri: text('magnet_uri').notNull(),
   metadataSource: text('metadata_source').default('unknown'),
@@ -79,7 +82,7 @@ export const albumTorrentMap = sqliteTable('album_torrent_map', {
 
 export const trackTorrentMap = sqliteTable('track_torrent_map', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  trackId: text('track_id').notNull().references(() => tracks.id),
+  trackId: text('track_id').notNull(),
   torrentHash: text('torrent_hash').notNull().references(() => torrents.hash),
   fileIndex: integer('file_index').notNull(),
   magnetUri: text('magnet_uri'),

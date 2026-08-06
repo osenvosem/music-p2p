@@ -114,8 +114,8 @@ export function initDb(): void {
       album_title TEXT NOT NULL,
       artist_name TEXT NOT NULL,
       track_title TEXT,
-      album_id TEXT REFERENCES albums(id),
-      track_id TEXT REFERENCES tracks(id),
+      album_id TEXT,
+      track_id TEXT,
       torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
       magnet_uri TEXT NOT NULL,
       metadata_source TEXT DEFAULT 'unknown',
@@ -127,7 +127,7 @@ export function initDb(): void {
 
     CREATE TABLE IF NOT EXISTS track_torrent_map (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      track_id TEXT NOT NULL REFERENCES tracks(id),
+      track_id TEXT NOT NULL,
       torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
       file_index INTEGER NOT NULL,
       magnet_uri TEXT,
@@ -185,6 +185,64 @@ export function initDb(): void {
   }
   if (!atmColNames.includes('album_file_end')) {
     database.exec("ALTER TABLE album_torrent_map ADD COLUMN album_file_end INTEGER");
+  }
+
+  // album_torrent_map.album_id/track_id and track_torrent_map.track_id used to
+  // reference albums(id)/tracks(id). The server no longer caches album/track
+  // metadata locally (it proxies to metadata-service), so those FK rows never
+  // exist and every insert failed with a FK constraint error. Rebuild both
+  // tables without those FKs when they're still present.
+  const atmFks = database.prepare("PRAGMA foreign_key_list('album_torrent_map')").all() as { table: string }[];
+  if (atmFks.some((f) => f.table === 'albums' || f.table === 'tracks')) {
+    database.exec(`
+      CREATE TABLE album_torrent_map_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        album_title TEXT NOT NULL,
+        artist_name TEXT NOT NULL,
+        track_title TEXT,
+        album_id TEXT,
+        track_id TEXT,
+        torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
+        magnet_uri TEXT NOT NULL,
+        metadata_source TEXT DEFAULT 'unknown',
+        track_file_index INTEGER,
+        album_file_start INTEGER,
+        album_file_end INTEGER,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO album_torrent_map_new SELECT
+        id, album_title, artist_name, track_title, album_id, track_id,
+        torrent_hash, magnet_uri, metadata_source, track_file_index,
+        album_file_start, album_file_end, created_at
+      FROM album_torrent_map;
+      DROP TABLE album_torrent_map;
+      ALTER TABLE album_torrent_map_new RENAME TO album_torrent_map;
+    `);
+    database.exec("CREATE INDEX IF NOT EXISTS idx_album_torrent_map_lookup ON album_torrent_map(album_title, artist_name)");
+    database.exec("CREATE INDEX IF NOT EXISTS idx_album_torrent_map_album_id ON album_torrent_map(album_id)");
+    database.exec("CREATE INDEX IF NOT EXISTS idx_album_torrent_map_torrent_hash ON album_torrent_map(torrent_hash)");
+  }
+
+  const ttmFks = database.prepare("PRAGMA foreign_key_list('track_torrent_map')").all() as { table: string }[];
+  if (ttmFks.some((f) => f.table === 'tracks')) {
+    database.exec(`
+      CREATE TABLE track_torrent_map_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        track_id TEXT NOT NULL,
+        torrent_hash TEXT NOT NULL REFERENCES torrents(hash),
+        file_index INTEGER NOT NULL,
+        magnet_uri TEXT,
+        metadata_source TEXT DEFAULT 'unknown',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO track_torrent_map_new SELECT
+        id, track_id, torrent_hash, file_index, magnet_uri, metadata_source, created_at
+      FROM track_torrent_map;
+      DROP TABLE track_torrent_map;
+      ALTER TABLE track_torrent_map_new RENAME TO track_torrent_map;
+    `);
+    database.exec("CREATE INDEX IF NOT EXISTS idx_track_torrent_map_track_id ON track_torrent_map(track_id)");
+    database.exec("CREATE INDEX IF NOT EXISTS idx_track_torrent_map_torrent_hash ON track_torrent_map(torrent_hash)");
   }
 }
 

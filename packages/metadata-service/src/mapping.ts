@@ -27,6 +27,10 @@ export function mapAlbumRow(row: any): MusicResult {
   // not a padded yyyy-mm-dd slice. Omit the field when the year is NULL.
   const year =
     row.first_release_date_year != null ? String(row.first_release_date_year) : undefined;
+  const coverArt =
+    row.has_cover
+      ? `/cover-art/release-group/${row.gid}/250`
+      : undefined;
   return {
     type: 'album',
     id: row.gid,
@@ -36,17 +40,20 @@ export function mapAlbumRow(row: any): MusicResult {
     year,
     source: 'musicbrainz',
     musicbrainzId: row.gid,
-    coverArt: `/cover-art/release-group/${row.gid}/250`,
+    coverArt,
   };
 }
 
 export function mapTrackRow(row: any): TrackSearchResult {
+  const albumImageUrl = row.has_cover
+    ? `/cover-art/release-group/${row.rg_gid}/250`
+    : undefined;
   return {
     id: `${row.rg_gid}-${row.position}`,
     title: displayName(row.recording_name, ''),
     albumId: row.rg_gid,
     albumTitle: displayName(row.rg_name, row.artist_name),
-    albumImageUrl: `/cover-art/release-group/${row.rg_gid}/250`,
+    albumImageUrl,
     artistName: row.artist_name,
     artistId: row.artist_id,
     position: Number(row.position),

@@ -43,6 +43,7 @@ const discRow1973 = {
   first_release_date_year: 1973,
   first_release_date_month: 3,
   first_release_date_day: 1,
+  has_cover: true,
 };
 
 const discRow1987 = {
@@ -54,6 +55,7 @@ const discRow1987 = {
   first_release_date_year: 1987,
   first_release_date_month: 9,
   first_release_date_day: 7,
+  has_cover: true,
 };
 
 const discRowNoYear = {
@@ -177,6 +179,7 @@ describe('getAlbum (pool mocked)', () => {
     first_release_date_year: 1973,
     first_release_date_month: 3,
     first_release_date_day: 1,
+    has_cover: true,
   };
 
   it('returns album with tracks flattened and ordered by medium then track position', async () => {

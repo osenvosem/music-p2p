@@ -8,6 +8,9 @@ import type { Artist, Album } from '@music-p2p/shared';
 export function mapDiscographyRow(row: any): Album {
   const year =
     row.first_release_date_year != null ? String(row.first_release_date_year) : undefined;
+  const imageUrl = row.has_cover
+    ? `/cover-art/release-group/${row.gid}/250`
+    : undefined;
   return {
     id: row.gid,
     title: displayName(row.name, row.artist_name),
@@ -16,7 +19,7 @@ export function mapDiscographyRow(row: any): Album {
     artistId: row.artist_id,
     year,
     tracklist: [],
-    imageUrl: `/cover-art/release-group/${row.gid}/250`,
+    imageUrl,
     musicbrainzId: row.gid,
   };
 }
@@ -50,7 +53,16 @@ export async function getArtist(gid: string): Promise<Artist | null> {
             frd.month AS first_release_date_month,
             frd.day AS first_release_date_day,
             ac.name AS artist_name,
-            ar.gid AS artist_id
+            ar.gid AS artist_id,
+            EXISTS (
+              SELECT 1
+                FROM musicbrainz.release rel
+                JOIN cover_art_archive.cover_art ca ON ca.release = rel.id
+                JOIN cover_art_archive.cover_art_type cat ON cat.id = ca.id
+               WHERE rel.release_group = rg.id
+                 AND cat.type_id = 1
+                 AND ca.mime_type != 'application/pdf'
+            ) AS has_cover
        FROM musicbrainz.release_group rg
        JOIN musicbrainz.artist_credit ac ON rg.artist_credit = ac.id
        JOIN musicbrainz.artist_credit_name acn ON acn.artist_credit = ac.id AND acn.position = 0
