@@ -62,13 +62,9 @@ const REPEAT_KEY = 'player:repeat';
 // WebRTC metadata handshake over public trackers reliably lands around ~11s,
 // so a shorter timeout made P2P always lose the race to the server fallback.
 const P2P_METADATA_TIMEOUT = 20000;
-// Server-stream watchdog: fails only if NO data arrives within this window.
-// Reset on every message (binary chunk, progress, ready) so slow-but-working
-// streams are never cut off by a fixed cap.
-const STREAM_IDLE_TIMEOUT = 30000;
-// Before the first message, the server may be bootstrapping torrent metadata
-// (no peers -> it can take up to ~60s and it sends nothing). Allow that
-// window instead of killing the stream with the short idle timeout.
+// Server-stream fallback: the server may need up to ~60s to bootstrap torrent
+// metadata before any bytes flow. Fail with an error toast only after this
+// window elapses with no data delivered to the audio element.
 const STREAM_BOOTSTRAP_TIMEOUT = 90000;
 const P2P_CANPLAY_TIMEOUT = 15000;
 const STATS_INTERVAL = 1000;
@@ -92,15 +88,16 @@ function addWebRtcTrackers(torrent: any): void {
 }
 
 let audioElement: HTMLAudioElement | null = null;
-let currentBlobUrl: string | null = null;
 let statsInterval: ReturnType<typeof setInterval> | null = null;
 let p2pFallbackTimer: ReturnType<typeof setTimeout> | null = null;
-let p2pFallback: (() => Promise<void>) | null = null;
+let p2pFallback: (() => void) | null = null;
+let streamTimeout: ReturnType<typeof setTimeout> | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
   const clearStatsCollection = () => {
     if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
     if (p2pFallbackTimer) { clearTimeout(p2pFallbackTimer); p2pFallbackTimer = null; }
+    if (streamTimeout) { clearTimeout(streamTimeout); streamTimeout = null; }
   };
 
   const startStatsCollection = (torrent: any) => {
@@ -140,6 +137,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   const setupAudioEvents = (currentAudio: HTMLAudioElement) => {
     currentAudio.addEventListener('canplay', () => {
       if (p2pFallbackTimer) { clearTimeout(p2pFallbackTimer); p2pFallbackTimer = null; }
+      if (streamTimeout) { clearTimeout(streamTimeout); streamTimeout = null; }
       p2pFallback = null;
       currentAudio?.play()
         .then(() => set({ isPlaying: true, loading: false }))
@@ -177,7 +175,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }, { once: true });
   };
 
-  const startP2P = (torrent: any, fileIndex: number, fallback: () => Promise<void>) => {
+  const startP2P = (torrent: any, fileIndex: number, fallback: () => void) => {
     const files = torrent?.files;
     if (!files || files.length === 0) {
       fallback();
@@ -235,68 +233,17 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }, P2P_CANPLAY_TIMEOUT);
   };
 
-  const streamViaServer = async (torrentData: PlayTorrentData) => {
-    const currentAudio = audioElement;
-    try {
-      const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/torrent/stream?hash=${torrentData.torrentHash}&fileIndex=${torrentData.selectedFileIndex}`;
-      const ws = new WebSocket(wsUrl);
-      ws.binaryType = 'arraybuffer';
-
-      await new Promise<void>((resolve, reject) => {
-        const chunks: BlobPart[] = [];
-        let receivedFirst = false;
-        let idleTimer = setTimeout(() => reject(new Error('Stream timeout')), STREAM_BOOTSTRAP_TIMEOUT);
-        const resetIdle = () => {
-          clearTimeout(idleTimer);
-          const wait = receivedFirst ? STREAM_IDLE_TIMEOUT : STREAM_BOOTSTRAP_TIMEOUT;
-          idleTimer = setTimeout(() => reject(new Error('Stream timeout')), wait);
-        };
-
-        ws.onopen = () => console.log('[player] Stream connected');
-
-        ws.onmessage = (event) => {
-          receivedFirst = true;
-          resetIdle();
-          if (typeof event.data === 'string') {
-            const msg = JSON.parse(event.data);
-            if (msg.type === 'ready') {
-              console.log('[player] Stream ready:', msg.name, msg.size, 'bytes');
-              if (msg.progress != null) set({ buffered: msg.progress });
-            } else if (msg.type === 'progress') {
-              set({ buffered: msg.value });
-            } else if (msg.type === 'end') {
-              clearTimeout(idleTimer);
-              const blob = new Blob(chunks, { type: 'audio/mpeg' });
-              const url = URL.createObjectURL(blob);
-              currentBlobUrl = url;
-              if (currentAudio) currentAudio.src = url;
-              resolve();
-            } else if (msg.type === 'error') {
-              clearTimeout(idleTimer);
-              reject(new Error(msg.message));
-            }
-          } else {
-            chunks.push(event.data as ArrayBuffer);
-          }
-        };
-
-        ws.onerror = () => {
-          clearTimeout(idleTimer);
-          reject(new Error('Stream connection failed'));
-        };
-
-        ws.onclose = () => {
-          if (chunks.length === 0) {
-            clearTimeout(idleTimer);
-            reject(new Error('Stream closed'));
-          }
-        };
-      });
-    } catch (err) {
-      console.error('[player] Stream failed:', err);
-      showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
-      set({ loading: false });
-    }
+  const streamViaServer = (torrentData: PlayTorrentData) => {
+    if (!audioElement) return;
+    const url = `/api/torrent/stream/${torrentData.torrentHash}/${torrentData.selectedFileIndex}`;
+    audioElement.src = url;
+    if (streamTimeout) clearTimeout(streamTimeout);
+    streamTimeout = setTimeout(() => {
+      if (get().loading && !get().isPlaying) {
+        showError('Playback failed. No peers available — try again later or check network.', { duration: 8000 });
+        set({ loading: false });
+      }
+    }, STREAM_BOOTSTRAP_TIMEOUT);
   };
 
   return {
@@ -367,10 +314,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         prevAudio.src = '';
         prevAudio.load();
       }
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
-      }
 
       // Remove the previous album's torrent, but keep the same-hash torrent so
       // switching tracks within an album reuses it instead of re-adding/destroying it.
@@ -388,7 +331,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // WebRTC unavailable → go straight to the server stream fallback.
       if (typeof window !== 'undefined' && !(window.RTCPeerConnection || (window as any).mozRTCPeerConnection || (window as any).webkitRTCPeerConnection)) {
-        await streamViaServer(torrentData);
+        streamViaServer(torrentData);
         return;
       }
 
@@ -421,7 +364,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       } catch (err) {
         console.warn('[player] P2P failed, falling back to server stream:', err);
         attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
-        await streamViaServer(torrentData);
+        streamViaServer(torrentData);
       }
     },
 
@@ -445,10 +388,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         audioElement.src = '';
         audioElement.load();
         audioElement = null;
-      }
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
       }
       // Remove active torrent from client
       const state = get();
@@ -482,10 +421,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         audioElement.src = '';
         audioElement.load();
         audioElement = null;
-      }
-      if (currentBlobUrl) {
-        URL.revokeObjectURL(currentBlobUrl);
-        currentBlobUrl = null;
       }
       const { client } = get();
       if (client) {
