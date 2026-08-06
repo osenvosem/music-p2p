@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "सेटिंग्स" },
+  "search": {
+    "heroTagline": "टोरेंट नेटवर्क से संगीत खोजें और स्ट्रीम करें",
+    "placeholder": "कलाकार, एल्बम, गाने खोजें...",
+    "placeholderCompact": "खोजें...",
+    "searching": "खोज रहे हैं...",
+    "noResults": "“{{query}}” के लिए कोई परिणाम नहीं मिला। कोई दूसरा खोज शब्द आज़माएँ।",
+    "section": { "songs": "गाने", "artists": "कलाकार", "albums": "एल्बम" },
+    "result": { "artist": "कलाकार" }
+  },
+  "artist": {
+    "notFound": "कलाकार नहीं मिला",
+    "loadError": "कलाकार लोड करने में विफल",
+    "alsoKnownAs": "इन नामों से भी जाने जाते हैं: {{names}}",
+    "releases_one": "{{count}} रिलीज़",
+    "releases_other": "{{count}} रिलीज़",
+    "discography": "डिस्कोग्राफी"
+  },
+  "album": { "notFound": "एल्बम नहीं मिला", "tracklist": "ट्रैक सूची", "noTracks": "कोई ट्रैक उपलब्ध नहीं" },
+  "settings": {
+    "title": "सेटिंग्स",
+    "discography": "डिस्कोग्राफी",
+    "discographyDescription": "चुनें कि कलाकार पृष्ठों पर कौन-सी रिलीज़ श्रेणियाँ दिखाई दें। स्टूडियो एल्बम हमेशा दिखाए जाते हैं।",
+    "language": "भाषा",
+    "languageDescription": "ऐप की प्रदर्शन भाषा चुनें।"
+  },
+  "releaseType": {
+    "album": "स्टूडियो एल्बम", "ep": "ईपी", "single": "सिंगल", "live": "लाइव एल्बम",
+    "compilation": "संकलन", "soundtrack": "साउंडट्रैक", "demo": "डेमो", "remix": "रीमिक्स",
+    "djmix": "डीजे मिक्स", "mixtape": "मिक्सटेप", "spokenword": "स्पोकन वर्ड",
+    "interview": "साक्षात्कार", "audiobook": "ऑडियोबुक", "broadcast": "प्रसारण", "other": "अन्य"
+  },
+  "player": {
+    "shuffleOn": "शफ़ल चालू", "shuffleOff": "शफ़ल बंद", "previous": "पिछला",
+    "play": "चलाएँ", "pause": "रोकें", "next": "अगला", "repeatOne": "एक को दोहराएँ",
+    "repeatAlbum": "एल्बम दोहराएँ", "repeatOff": "दोहराना बंद", "torrentStats": "टोरेंट आँकड़े",
+    "seeders": "सीडर: {{count}}", "peers": "पीयर: {{count}}",
+    "download": "डाउनलोड: {{speed}}", "upload": "अपलोड: {{speed}}", "live": "लाइव"
+  },
+  "error": {
+    "connectServer": "सर्वर से कनेक्ट नहीं हो सका", "playbackBlocked": "ब्राउज़र ने प्लेबैक रोक दिया",
+    "noPeers": "प्लेबैक विफल। कोई पीयर उपलब्ध नहीं — बाद में फिर कोशिश करें या नेटवर्क जाँचें।",
+    "nextTrack": "अगला ट्रैक लोड करने में विफल।", "prevTrack": "पिछला ट्रैक लोड करने में विफल।"
+  }
+}

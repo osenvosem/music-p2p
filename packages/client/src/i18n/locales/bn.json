@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "সেটিংস" },
+  "search": {
+    "heroTagline": "টরেন্ট নেটওয়ার্ক থেকে সঙ্গীত খুঁজুন ও স্ট্রিম করুন",
+    "placeholder": "শিল্পী, অ্যালবাম, গান খুঁজুন...",
+    "placeholderCompact": "খুঁজুন...",
+    "searching": "খোঁজা হচ্ছে...",
+    "noResults": "“{{query}}” এর জন্য কোনো ফলাফল পাওয়া যায়নি। ভিন্ন শব্দ দিয়ে আবার চেষ্টা করুন।",
+    "section": { "songs": "গান", "artists": "শিল্পী", "albums": "অ্যালবাম" },
+    "result": { "artist": "শিল্পী" }
+  },
+  "artist": {
+    "notFound": "শিল্পী পাওয়া যায়নি",
+    "loadError": "শিল্পী লোড করতে ব্যর্থ",
+    "alsoKnownAs": "অন্য নামেও পরিচিত: {{names}}",
+    "releases_one": "{{count}}টি রিলিজ",
+    "releases_other": "{{count}}টি রিলিজ",
+    "discography": "ডিস্কোগ্রাফি"
+  },
+  "album": { "notFound": "অ্যালবাম পাওয়া যায়নি", "tracklist": "ট্র্যাকের তালিকা", "noTracks": "কোনো ট্র্যাক নেই" },
+  "settings": {
+    "title": "সেটিংস",
+    "discography": "ডিস্কোগ্রাফি",
+    "discographyDescription": "শিল্পী পৃষ্ঠায় কোন ধরনের রিলিজ দেখানো হবে তা বেছে নিন। স্টুডিও অ্যালবাম সবসময় দেখানো হয়।",
+    "language": "ভাষা",
+    "languageDescription": "অ্যাপের প্রদর্শন ভাষা বেছে নিন।"
+  },
+  "releaseType": {
+    "album": "স্টুডিও অ্যালবাম", "ep": "ইপি", "single": "সিঙ্গেল", "live": "লাইভ অ্যালবাম",
+    "compilation": "সংকলন", "soundtrack": "সাউন্ডট্র্যাক", "demo": "ডেমো", "remix": "রিমিক্স",
+    "djmix": "ডিজে মিক্স", "mixtape": "মিক্সটেপ", "spokenword": "স্পোকেন ওয়ার্ড",
+    "interview": "সাক্ষাৎকার", "audiobook": "অডিওবুক", "broadcast": "সম্প্রচার", "other": "অন্যান্য"
+  },
+  "player": {
+    "shuffleOn": "শাফল চালু", "shuffleOff": "শাফল বন্ধ", "previous": "আগেরটি",
+    "play": "চালান", "pause": "বিরতি", "next": "পরেরটি", "repeatOne": "একটি বারবার চালান",
+    "repeatAlbum": "অ্যালবাম বারবার চালান", "repeatOff": "বারবার চালানো বন্ধ", "torrentStats": "টরেন্ট পরিসংখ্যান",
+    "seeders": "সিডার: {{count}}", "peers": "পিয়ার: {{count}}",
+    "download": "ডাউনলোড: {{speed}}", "upload": "আপলোড: {{speed}}", "live": "লাইভ"
+  },
+  "error": {
+    "connectServer": "সার্ভারের সাথে সংযোগ করা যায়নি", "playbackBlocked": "ব্রাউজার প্লেব্যাক ব্লক করেছে",
+    "noPeers": "প্লেব্যাক ব্যর্থ। কোনো পিয়ার নেই — পরে আবার চেষ্টা করুন বা নেটওয়ার্ক পরীক্ষা করুন।",
+    "nextTrack": "পরবর্তী ট্র্যাক লোড করতে ব্যর্থ।", "prevTrack": "পূর্ববর্তী ট্র্যাক লোড করতে ব্যর্থ।"
+  }
+}

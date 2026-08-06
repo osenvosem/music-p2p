@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "الإعدادات" },
+  "search": {
+    "heroTagline": "ابحث عن الموسيقى وشغّلها من شبكة التورنت",
+    "placeholder": "ابحث عن فنانين وألبومات وأغانٍ...",
+    "placeholderCompact": "بحث...",
+    "searching": "جارٍ البحث...",
+    "noResults": "لا توجد نتائج لـ “{{query}}”. جرّب كلمة بحث مختلفة.",
+    "section": { "songs": "الأغاني", "artists": "الفنانين", "albums": "الألبومات" },
+    "result": { "artist": "فنان" }
+  },
+  "artist": {
+    "notFound": "لم يتم العثور على الفنان",
+    "loadError": "فشل تحميل الفنان",
+    "alsoKnownAs": "يُعرف أيضًا باسم: {{names}}",
+    "releases_one": "إصدار واحد",
+    "releases_other": "{{count}} إصدارات",
+    "discography": "الأعمال الفنية"
+  },
+  "album": { "notFound": "لم يتم العثور على الألبوم", "tracklist": "قائمة الأغاني", "noTracks": "لا توجد أغانٍ متاحة" },
+  "settings": {
+    "title": "الإعدادات",
+    "discography": "الأعمال الفنية",
+    "discographyDescription": "اختر أنواع الإصدارات التي تظهر في صفحات الفنانين. تظهر دائمًا ألبومات الاستوديو.",
+    "language": "اللغة",
+    "languageDescription": "اختر لغة عرض التطبيق."
+  },
+  "releaseType": {
+    "album": "ألبومات الاستوديو", "ep": "أسطوانات EP", "single": "الأغاني المنفردة", "live": "الألبومات الحية",
+    "compilation": "المجموعات", "soundtrack": "الموسيقى التصويرية", "demo": "الأعمال التجريبية", "remix": "الريمكسات",
+    "djmix": "مكسات الدي جي", "mixtape": "الميكستاب", "spokenword": "الكلام المنطوق",
+    "interview": "المقابلات", "audiobook": "الكتب الصوتية", "broadcast": "البث", "other": "أخرى"
+  },
+  "player": {
+    "shuffleOn": "تشغيل عشوائي مفعّل", "shuffleOff": "تشغيل عشوائي معطّل", "previous": "السابق",
+    "play": "تشغيل", "pause": "إيقاف مؤقت", "next": "التالي", "repeatOne": "تكرار الأغنية",
+    "repeatAlbum": "تكرار الألبوم", "repeatOff": "إيقاف التكرار", "torrentStats": "إحصائيات التورنت",
+    "seeders": "الباذرون: {{count}}", "peers": "الأقران: {{count}}",
+    "download": "التنزيل: {{speed}}", "upload": "الرفع: {{speed}}", "live": "مباشر"
+  },
+  "error": {
+    "connectServer": "فشل الاتصال بالخادم", "playbackBlocked": "حظر المتصفح التشغيل",
+    "noPeers": "فشل التشغيل. لا يتوفر أقران — حاول مرة أخرى لاحقًا أو تحقق من الشبكة.",
+    "nextTrack": "فشل تحميل الأغنية التالية.", "prevTrack": "فشل تحميل الأغنية السابقة."
+  }
+}

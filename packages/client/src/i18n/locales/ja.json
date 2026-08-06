@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "設定" },
+  "search": {
+    "heroTagline": "トレントネットワークから音楽を検索・ストリーミング",
+    "placeholder": "アーティスト、アルバム、曲を検索...",
+    "placeholderCompact": "検索...",
+    "searching": "検索中...",
+    "noResults": "「{{query}}」に一致する結果は見つかりませんでした。別の検索語をお試しください。",
+    "section": { "songs": "曲", "artists": "アーティスト", "albums": "アルバム" },
+    "result": { "artist": "アーティスト" }
+  },
+  "artist": {
+    "notFound": "アーティストが見つかりません",
+    "loadError": "アーティストの読み込みに失敗しました",
+    "alsoKnownAs": "別名：{{names}}",
+    "releases_one": "{{count}} 作品",
+    "releases_other": "{{count}} 作品",
+    "discography": "ディスコグラフィー"
+  },
+  "album": { "notFound": "アルバムが見つかりません", "tracklist": "トラックリスト", "noTracks": "トラックがありません" },
+  "settings": {
+    "title": "設定",
+    "discography": "ディスコグラフィー",
+    "discographyDescription": "アーティストページに表示するリリースタイプを選択します。スタジオアルバムは常に表示されます。",
+    "language": "言語",
+    "languageDescription": "アプリの表示言語を選択します。"
+  },
+  "releaseType": {
+    "album": "スタジオアルバム", "ep": "EP", "single": "シングル", "live": "ライブアルバム",
+    "compilation": "コンピレーション", "soundtrack": "サウンドトラック", "demo": "デモ", "remix": "リミックス",
+    "djmix": "DJミックス", "mixtape": "ミックステープ", "spokenword": "スポークンワード",
+    "interview": "インタビュー", "audiobook": "オーディオブック", "broadcast": "放送", "other": "その他"
+  },
+  "player": {
+    "shuffleOn": "シャッフルオン", "shuffleOff": "シャッフルオフ", "previous": "前へ",
+    "play": "再生", "pause": "一時停止", "next": "次へ", "repeatOne": "曲をリピート",
+    "repeatAlbum": "アルバムをリピート", "repeatOff": "リピートオフ", "torrentStats": "トレント統計",
+    "seeders": "シーダー：{{count}}", "peers": "ピア：{{count}}",
+    "download": "ダウンロード：{{speed}}", "upload": "アップロード：{{speed}}", "live": "ライブ"
+  },
+  "error": {
+    "connectServer": "サーバーに接続できませんでした", "playbackBlocked": "ブラウザが再生をブロックしました",
+    "noPeers": "再生に失敗しました。利用可能なピアがありません — 後でもう一度お試しいただくか、ネットワークをご確認ください。",
+    "nextTrack": "次の曲を読み込めませんでした。", "prevTrack": "前の曲を読み込めませんでした。"
+  }
+}

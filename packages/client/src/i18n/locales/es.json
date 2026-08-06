@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "Ajustes" },
+  "search": {
+    "heroTagline": "Busca y reproduce música de la red de torrents",
+    "placeholder": "Buscar artistas, álbumes, canciones...",
+    "placeholderCompact": "Buscar...",
+    "searching": "Buscando...",
+    "noResults": "No se encontraron resultados para “{{query}}”. Prueba con otro término de búsqueda.",
+    "section": { "songs": "Canciones", "artists": "Artistas", "albums": "Álbumes" },
+    "result": { "artist": "Artista" }
+  },
+  "artist": {
+    "notFound": "Artista no encontrado",
+    "loadError": "No se pudo cargar el artista",
+    "alsoKnownAs": "También conocido como: {{names}}",
+    "releases_one": "{{count}} lanzamiento",
+    "releases_other": "{{count}} lanzamientos",
+    "discography": "Discografía"
+  },
+  "album": { "notFound": "Álbum no encontrado", "tracklist": "Lista de canciones", "noTracks": "No hay canciones disponibles" },
+  "settings": {
+    "title": "Ajustes",
+    "discography": "Discografía",
+    "discographyDescription": "Elige qué tipos de lanzamiento aparecen en las páginas de artista. Los álbumes de estudio siempre se muestran.",
+    "language": "Idioma",
+    "languageDescription": "Elige el idioma de la aplicación."
+  },
+  "releaseType": {
+    "album": "Álbumes de estudio", "ep": "EP", "single": "Sencillos", "live": "Álbumes en vivo",
+    "compilation": "Recopilatorios", "soundtrack": "Bandas sonoras", "demo": "Maquetas", "remix": "Remixes",
+    "djmix": "Mezclas de DJ", "mixtape": "Mixtapes", "spokenword": "Palabra hablada",
+    "interview": "Entrevistas", "audiobook": "Audiolibros", "broadcast": "Emisiones", "other": "Otros"
+  },
+  "player": {
+    "shuffleOn": "Reproducción aleatoria activada", "shuffleOff": "Reproducción aleatoria desactivada",
+    "previous": "Anterior", "play": "Reproducir", "pause": "Pausar", "next": "Siguiente",
+    "repeatOne": "Repetir una", "repeatAlbum": "Repetir álbum", "repeatOff": "Repetir desactivado",
+    "torrentStats": "Estadísticas del torrent", "seeders": "Seeders: {{count}}", "peers": "Peers: {{count}}",
+    "download": "Descarga: {{speed}}", "upload": "Subida: {{speed}}", "live": "En vivo"
+  },
+  "error": {
+    "connectServer": "No se pudo conectar con el servidor", "playbackBlocked": "El navegador bloqueó la reproducción",
+    "noPeers": "Reproducción fallida. No hay peers disponibles; inténtalo más tarde o revisa la red.",
+    "nextTrack": "No se pudo cargar la siguiente canción.", "prevTrack": "No se pudo cargar la canción anterior."
+  }
+}

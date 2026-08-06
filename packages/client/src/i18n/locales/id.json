@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "Pengaturan" },
+  "search": {
+    "heroTagline": "Cari dan streaming musik dari jaringan torrent",
+    "placeholder": "Cari artis, album, lagu...",
+    "placeholderCompact": "Cari...",
+    "searching": "Mencari...",
+    "noResults": "Tidak ada hasil untuk “{{query}}”. Coba kata kunci lain.",
+    "section": { "songs": "Lagu", "artists": "Artis", "albums": "Album" },
+    "result": { "artist": "Artis" }
+  },
+  "artist": {
+    "notFound": "Artis tidak ditemukan",
+    "loadError": "Gagal memuat artis",
+    "alsoKnownAs": "Juga dikenal sebagai: {{names}}",
+    "releases_one": "{{count}} rilis",
+    "releases_other": "{{count}} rilis",
+    "discography": "Diskografi"
+  },
+  "album": { "notFound": "Album tidak ditemukan", "tracklist": "Daftar lagu", "noTracks": "Tidak ada lagu tersedia" },
+  "settings": {
+    "title": "Pengaturan",
+    "discography": "Diskografi",
+    "discographyDescription": "Pilih jenis rilis yang muncul di halaman artis. Album studio selalu ditampilkan.",
+    "language": "Bahasa",
+    "languageDescription": "Pilih bahasa tampilan aplikasi."
+  },
+  "releaseType": {
+    "album": "Album studio", "ep": "EP", "single": "Singel", "live": "Album live",
+    "compilation": "Kompilasi", "soundtrack": "Soundtrack", "demo": "Demo", "remix": "Remix",
+    "djmix": "Campuran DJ", "mixtape": "Mixtape", "spokenword": "Spoken word",
+    "interview": "Wawancara", "audiobook": "Buku audio", "broadcast": "Siaran", "other": "Lainnya"
+  },
+  "player": {
+    "shuffleOn": "Acak aktif", "shuffleOff": "Acak nonaktif", "previous": "Sebelumnya",
+    "play": "Putar", "pause": "Jeda", "next": "Berikutnya", "repeatOne": "Ulangi satu",
+    "repeatAlbum": "Ulangi album", "repeatOff": "Ulangi nonaktif", "torrentStats": "Statistik torrent",
+    "seeders": "Seeder: {{count}}", "peers": "Peer: {{count}}",
+    "download": "Unduhan: {{speed}}", "upload": "Unggahan: {{speed}}", "live": "Langsung"
+  },
+  "error": {
+    "connectServer": "Gagal terhubung ke server", "playbackBlocked": "Pemutaran diblokir oleh browser",
+    "noPeers": "Pemutaran gagal. Tidak ada peer tersedia — coba lagi nanti atau periksa jaringan.",
+    "nextTrack": "Gagal memuat lagu berikutnya.", "prevTrack": "Gagal memuat lagu sebelumnya."
+  }
+}

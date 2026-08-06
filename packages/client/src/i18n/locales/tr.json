@@ -1,1 +1,46 @@
-{}
+{
+  "nav": { "settings": "Ayarlar" },
+  "search": {
+    "heroTagline": "Torrent ağından müzik ara ve dinle",
+    "placeholder": "Sanatçı, albüm, şarkı ara...",
+    "placeholderCompact": "Ara...",
+    "searching": "Aranıyor...",
+    "noResults": "“{{query}}” için sonuç bulunamadı. Farklı bir arama terimi deneyin.",
+    "section": { "songs": "Şarkılar", "artists": "Sanatçılar", "albums": "Albümler" },
+    "result": { "artist": "Sanatçı" }
+  },
+  "artist": {
+    "notFound": "Sanatçı bulunamadı",
+    "loadError": "Sanatçı yüklenemedi",
+    "alsoKnownAs": "Şu adlarıyla da bilinir: {{names}}",
+    "releases_one": "{{count}} sürüm",
+    "releases_other": "{{count}} sürüm",
+    "discography": "Diskografi"
+  },
+  "album": { "notFound": "Albüm bulunamadı", "tracklist": "Parça listesi", "noTracks": "Kullanılabilir parça yok" },
+  "settings": {
+    "title": "Ayarlar",
+    "discography": "Diskografi",
+    "discographyDescription": "Sanatçı sayfalarında hangi sürüm türlerinin görüneceğini seçin. Stüdyo albümleri her zaman gösterilir.",
+    "language": "Dil",
+    "languageDescription": "Uygulamanın görüntüleme dilini seçin."
+  },
+  "releaseType": {
+    "album": "Stüdyo albümleri", "ep": "EP'ler", "single": "Single'lar", "live": "Canlı albümler",
+    "compilation": "Derlemeler", "soundtrack": "Film müzikleri", "demo": "Demolar", "remix": "Remiksler",
+    "djmix": "DJ mixleri", "mixtape": "Mixtape'ler", "spokenword": "Spoken word",
+    "interview": "Röportajlar", "audiobook": "Sesli kitaplar", "broadcast": "Yayınlar", "other": "Diğer"
+  },
+  "player": {
+    "shuffleOn": "Karışık açık", "shuffleOff": "Karışık kapalı", "previous": "Önceki",
+    "play": "Çal", "pause": "Duraklat", "next": "Sonraki", "repeatOne": "Birini tekrarla",
+    "repeatAlbum": "Albümü tekrarla", "repeatOff": "Tekrarlama kapalı", "torrentStats": "Torrent istatistikleri",
+    "seeders": "Seeders: {{count}}", "peers": "Peers: {{count}}",
+    "download": "İndirme: {{speed}}", "upload": "Yükleme: {{speed}}", "live": "Canlı"
+  },
+  "error": {
+    "connectServer": "Sunucuya bağlanılamadı", "playbackBlocked": "Tarayıcı oynatmayı engelledi",
+    "noPeers": "Oynatma başarısız. Kullanılabilir peer yok — daha sonra tekrar deneyin veya ağı kontrol edin.",
+    "nextTrack": "Sonraki parça yüklenemedi.", "prevTrack": "Önceki parça yüklenemedi."
+  }
+}
