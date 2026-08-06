@@ -201,6 +201,44 @@ SQL
   done
   unset PGOPTIONS
 
+  # The vendored caa/ only ships CreateTables.sql (no PKs/indexes), and the
+  # fullexport's cover-art-archive dump is loaded via \copy which doesn't fire
+  # triggers or create constraints. Without these the cover_art / cover_art_type
+  # joins in has_cover (and resolveReleaseGroupCover) seq-scan millions of rows,
+  # making search take ~10s. Mirror MB's caa CreatePrimaryKeys.sql + CreateIndexes.sql.
+  echo "[entrypoint] creating cover_art_archive primary keys and indexes..."
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'art_type_pkey') THEN
+    ALTER TABLE cover_art_archive.art_type ADD CONSTRAINT art_type_pkey PRIMARY KEY (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cover_art_pkey') THEN
+    ALTER TABLE cover_art_archive.cover_art ADD CONSTRAINT cover_art_pkey PRIMARY KEY (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'cover_art_type_pkey') THEN
+    ALTER TABLE cover_art_archive.cover_art_type ADD CONSTRAINT cover_art_type_pkey PRIMARY KEY (id, type_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'image_type_pkey') THEN
+    ALTER TABLE cover_art_archive.image_type ADD CONSTRAINT image_type_pkey PRIMARY KEY (mime_type);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'release_group_cover_art_pkey') THEN
+    ALTER TABLE cover_art_archive.release_group_cover_art ADD CONSTRAINT release_group_cover_art_pkey PRIMARY KEY (release_group);
+  END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS art_type_idx_gid ON cover_art_archive.art_type (gid);
+CREATE INDEX IF NOT EXISTS cover_art_idx_release ON cover_art_archive.cover_art (release);
+CREATE INDEX IF NOT EXISTS cover_art_type_idx_type ON cover_art_archive.cover_art_type (type_id);
+SQL
+
+  # Drop the B-tree name index on release_group: our searches are ILIKE '%...%'
+  # (trgm), and this B-tree lets the planner choose a full index scan + nested
+  # loop over the trgm bitmap scan once JOINs are present, making album search
+  # take ~5-16s for non-matching queries. Exact-name lookups are not used.
+  echo "[entrypoint] dropping release_group B-tree name index (trgm covers ILIKE)"
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c \
+    "DROP INDEX IF EXISTS musicbrainz.release_group_idx_name"
+
   echo "[entrypoint] building search indexes (pg_trgm GIN)..."
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 CREATE INDEX IF NOT EXISTS artist_name_trgm ON musicbrainz.artist USING gin (name gin_trgm_ops);
