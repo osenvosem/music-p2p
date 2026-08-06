@@ -282,7 +282,7 @@ import { SECTION_ORDER } from '@/lib/discography';
 
 const STORAGE_KEY = 'settings:discographyTypes';
 
-function loadVisibleTypes(): ReleaseType[] {
+export function loadVisibleTypes(): ReleaseType[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -296,9 +296,6 @@ function loadVisibleTypes(): ReleaseType[] {
     return [];
   }
 }
-```
-
-(make sure `loadVisibleTypes` is exported: `export function loadVisibleTypes(): ReleaseType[] {`)
 
 function saveVisibleTypes(types: ReleaseType[]): void {
   try {
