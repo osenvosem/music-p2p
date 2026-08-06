@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
@@ -9,6 +10,7 @@ import type { Album } from '@music-p2p/shared';
 
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
+  const { t } = useTranslation();
   const { artist, setArtist, setLoading, setError, isLoading } = useArtistStore();
   const visibleReleaseTypes = useSettingsStore((s) => s.visibleReleaseTypes);
 
@@ -77,7 +79,7 @@ export function ArtistPage() {
       <div className="space-y-8">
         {buildSections(artist.discography, visibleReleaseTypes).map((section) => (
           <div key={section.slug}>
-            <h3 className="text-base font-medium tracking-tight mb-3">{section.label}</h3>
+            <h3 className="text-base font-medium tracking-tight mb-3">{t(section.label)}</h3>
             <div className="border-t border-border">
               {section.albums.map((album) => (
                 <AlbumCard key={album.id} album={album} />

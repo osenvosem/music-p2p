@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { TOGGLEABLE_SECTIONS } from '@/lib/discography';
 import { Checkbox } from '@/components/ui/checkbox';
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const visibleReleaseTypes = useSettingsStore((s) => s.visibleReleaseTypes);
   const toggleReleaseType = useSettingsStore((s) => s.toggleReleaseType);
 
@@ -23,7 +25,7 @@ export function SettingsPage() {
                 checked={visibleReleaseTypes.includes(slug)}
                 onCheckedChange={() => toggleReleaseType(slug)}
               />
-              <span className="text-sm">{label}</span>
+              <span className="text-sm">{t(label)}</span>
             </label>
           ))}
         </div>
