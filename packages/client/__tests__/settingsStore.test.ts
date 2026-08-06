@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useSettingsStore, loadVisibleTypes, loadTheme } from '../src/stores/settingsStore';
 import type { ReleaseType } from '@music-p2p/shared';
 
@@ -65,8 +65,23 @@ describe('settingsStore theme', () => {
     useSettingsStore.setState({ theme: 'system', resolvedTheme: 'light' });
   });
 
-  it('defaults theme to system when storage is absent', () => {
-    expect(useSettingsStore.getState().theme).toBe('system');
+  it('defaults theme to system when storage is absent', async () => {
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().theme).toBe('system');
+  });
+
+  it('initializes theme from a stored value on module load', async () => {
+    localStorage.setItem(THEME_KEY, 'dark');
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().theme).toBe('dark');
+  });
+
+  it('initializes resolvedTheme from the system query on module load', async () => {
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().resolvedTheme).toBe('light');
   });
 
   it('setTheme updates state and persists to localStorage', () => {
