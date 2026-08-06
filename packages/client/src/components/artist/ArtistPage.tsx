@@ -3,12 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
 import { useArtistStore } from '@/stores/artistStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { buildSections } from '@/lib/discography';
 import type { Album } from '@music-p2p/shared';
 
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
   const { artist, setArtist, setLoading, setError, isLoading } = useArtistStore();
+  const visibleReleaseTypes = useSettingsStore((s) => s.visibleReleaseTypes);
 
   useEffect(() => {
     if (!id) return;
@@ -73,7 +75,7 @@ export function ArtistPage() {
 
       <h2 className="text-lg font-medium tracking-tight mb-4">Discography</h2>
       <div className="space-y-8">
-        {buildSections(artist.discography, []).map((section) => (
+        {buildSections(artist.discography, visibleReleaseTypes).map((section) => (
           <div key={section.slug}>
             <h3 className="text-base font-medium tracking-tight mb-3">{section.label}</h3>
             <div className="border-t border-border">
