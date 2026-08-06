@@ -24,7 +24,7 @@ export function SettingsPage() {
         <select
           aria-label={t('settings.language')}
           value={currentLanguage()}
-          onChange={(e) => i18n.changeLanguage(e.target.value)}
+          onChange={(e) => i18n.changeLanguage(e.target.value).catch(() => {})}
           className="h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground"
         >
           {LANGUAGES.map(({ code, label }) => (

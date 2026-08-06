@@ -39,7 +39,7 @@
     "download": "다운로드: {{speed}}", "upload": "업로드: {{speed}}", "live": "라이브"
   },
   "error": {
-    "connectServer": "서버에 연결하지 못했습니다", "playbackBlocked": "브라우저가 재생을 차단했습니다",
+    "connectServer": "서버에 연결하지 못했습니다", "playbackBlocked": "브라우저가 재생을 차단했습니다", "searchFailed": "검색에 실패했습니다. 다시 시도해 주세요.",
     "noPeers": "재생에 실패했습니다. 사용 가능한 피어가 없습니다 — 나중에 다시 시도하거나 네트워크를 확인하세요.",
     "nextTrack": "다음 트랙을 불러오지 못했습니다.", "prevTrack": "이전 트랙을 불러오지 못했습니다."
   }

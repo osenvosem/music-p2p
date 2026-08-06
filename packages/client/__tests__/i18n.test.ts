@@ -55,6 +55,13 @@ function flattenKeys(obj: TranslationTree, prefix = ''): string[] {
   });
 }
 
+function getValueAt(obj: TranslationTree, key: string): unknown {
+  return key.split('.').reduce<unknown>((acc, k) => {
+    if (acc && typeof acc === 'object') return (acc as TranslationTree)[k];
+    return undefined;
+  }, obj);
+}
+
 const resources: Record<string, TranslationTree> = {
   en, zh, hi, es, fr, ar, bn, ru, pt, ur, id, de, ja, sw, mr, te, tr, ta, vi, ko,
 };
@@ -72,6 +79,9 @@ describe('locale parity', () => {
       const keys = new Set(flattenKeys(resources[code]));
       for (const key of enKeys) {
         expect(keys, `locale ${code} missing key "${key}"`).toContain(key);
+        const v = getValueAt(resources[code], key);
+        expect(typeof v).toBe('string');
+        expect((v as string).length).toBeGreaterThan(0);
       }
     }
   });

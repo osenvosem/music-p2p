@@ -8,6 +8,8 @@ import { LiveBadge } from '@/components/ui/LiveBadge';
 import { showError } from '@/lib/toast';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
 
+const ALBUM_NOT_FOUND = 'album.notFound';
+
 export function AlbumPage() {
   const { id } = albumRoute.useParams();
   const { t } = useTranslation();
@@ -23,7 +25,7 @@ export function AlbumPage() {
 
     fetch(`/api/artists/${id}/albums/${id}`, { signal: controller.signal })
       .then((res) => {
-        if (!res.ok) throw new Error(t('album.notFound'));
+        if (!res.ok) throw new Error(ALBUM_NOT_FOUND);
         return res.json();
       })
       .then((data) => {
@@ -36,7 +38,7 @@ export function AlbumPage() {
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : 'Album not found');
+        setError(err instanceof Error ? err.message : ALBUM_NOT_FOUND);
         setLoading(false);
       });
 
@@ -54,7 +56,7 @@ export function AlbumPage() {
   if (error || !album) {
     return (
       <div className="container mx-auto px-4 py-16 text-center text-muted-foreground">
-        {error || t('album.notFound')}
+        {error && error !== ALBUM_NOT_FOUND ? error : t('album.notFound')}
       </div>
     );
   }

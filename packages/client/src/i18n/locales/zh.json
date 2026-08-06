@@ -39,7 +39,7 @@
     "download": "下载：{{speed}}", "upload": "上传：{{speed}}", "live": "现场"
   },
   "error": {
-    "connectServer": "无法连接到服务器", "playbackBlocked": "浏览器阻止了播放",
+    "connectServer": "无法连接到服务器", "playbackBlocked": "浏览器阻止了播放", "searchFailed": "搜索失败，请重试。",
     "noPeers": "播放失败。没有可用节点，请稍后重试或检查网络。",
     "nextTrack": "加载下一首失败。", "prevTrack": "加载上一首失败。"
   }

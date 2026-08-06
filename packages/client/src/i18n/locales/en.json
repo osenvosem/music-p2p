@@ -74,6 +74,7 @@
   "error": {
     "connectServer": "Failed to connect to server",
     "playbackBlocked": "Playback blocked by browser",
+    "searchFailed": "Search failed. Please try again.",
     "noPeers": "Playback failed. No peers available — try again later or check network.",
     "nextTrack": "Failed to load next track.",
     "prevTrack": "Failed to load previous track."

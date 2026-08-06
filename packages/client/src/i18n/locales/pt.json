@@ -39,7 +39,7 @@
     "download": "Download: {{speed}}", "upload": "Upload: {{speed}}", "live": "Ao vivo"
   },
   "error": {
-    "connectServer": "Falha ao conectar ao servidor", "playbackBlocked": "Reprodução bloqueada pelo navegador",
+    "connectServer": "Falha ao conectar ao servidor", "playbackBlocked": "Reprodução bloqueada pelo navegador", "searchFailed": "Falha na pesquisa. Tente novamente.",
     "noPeers": "Falha na reprodução. Nenhum peer disponível — tente novamente mais tarde ou verifique a rede.",
     "nextTrack": "Falha ao carregar a próxima faixa.", "prevTrack": "Falha ao carregar a faixa anterior."
   }

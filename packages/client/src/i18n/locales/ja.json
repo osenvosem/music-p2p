@@ -39,7 +39,7 @@
     "download": "ダウンロード：{{speed}}", "upload": "アップロード：{{speed}}", "live": "ライブ"
   },
   "error": {
-    "connectServer": "サーバーに接続できませんでした", "playbackBlocked": "ブラウザが再生をブロックしました",
+    "connectServer": "サーバーに接続できませんでした", "playbackBlocked": "ブラウザが再生をブロックしました", "searchFailed": "検索に失敗しました。もう一度お試しください。",
     "noPeers": "再生に失敗しました。利用可能なピアがありません — 後でもう一度お試しいただくか、ネットワークをご確認ください。",
     "nextTrack": "次の曲を読み込めませんでした。", "prevTrack": "前の曲を読み込めませんでした。"
   }

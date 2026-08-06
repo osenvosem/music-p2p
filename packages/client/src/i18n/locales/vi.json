@@ -39,7 +39,7 @@
     "download": "Tải xuống: {{speed}}", "upload": "Tải lên: {{speed}}", "live": "Trực tiếp"
   },
   "error": {
-    "connectServer": "Không kết nối được máy chủ", "playbackBlocked": "Trình duyệt đã chặn phát nhạc",
+    "connectServer": "Không kết nối được máy chủ", "playbackBlocked": "Trình duyệt đã chặn phát nhạc", "searchFailed": "Tìm kiếm thất bại. Vui lòng thử lại.",
     "noPeers": "Phát nhạc thất bại. Không có peer nào — hãy thử lại sau hoặc kiểm tra mạng.",
     "nextTrack": "Không tải được bài hát tiếp theo.", "prevTrack": "Không tải được bài hát trước đó."
   }

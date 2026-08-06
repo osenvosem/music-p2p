@@ -39,7 +39,7 @@
     "download": "Téléchargement : {{speed}}", "upload": "Envoi : {{speed}}", "live": "En direct"
   },
   "error": {
-    "connectServer": "Impossible de se connecter au serveur", "playbackBlocked": "Lecture bloquée par le navigateur",
+    "connectServer": "Impossible de se connecter au serveur", "playbackBlocked": "Lecture bloquée par le navigateur", "searchFailed": "Échec de la recherche. Veuillez réessayer.",
     "noPeers": "Échec de la lecture. Aucun peer disponible — réessayez plus tard ou vérifiez le réseau.",
     "nextTrack": "Impossible de charger la piste suivante.", "prevTrack": "Impossible de charger la piste précédente."
   }

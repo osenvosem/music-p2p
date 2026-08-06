@@ -51,7 +51,7 @@ describe('searchStore', () => {
   it('sets an error when the request fails', async () => {
     searchMock.mockRejectedValue(new Error('boom'));
     await useSearchStore.getState().search('pink floyd');
-    expect(useSearchStore.getState().error).toContain('Search failed');
+    expect(useSearchStore.getState().error).toBe('error.searchFailed');
     expect(useSearchStore.getState().isLoading).toBe(false);
   });
 

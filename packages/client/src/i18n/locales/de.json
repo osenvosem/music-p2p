@@ -39,7 +39,7 @@
     "download": "Download: {{speed}}", "upload": "Upload: {{speed}}", "live": "Live"
   },
   "error": {
-    "connectServer": "Verbindung zum Server fehlgeschlagen", "playbackBlocked": "Wiedergabe vom Browser blockiert",
+    "connectServer": "Verbindung zum Server fehlgeschlagen", "playbackBlocked": "Wiedergabe vom Browser blockiert", "searchFailed": "Suche fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "noPeers": "Wiedergabe fehlgeschlagen. Keine Peers verfügbar — versuchen Sie es später erneut oder prüfen Sie das Netzwerk.",
     "nextTrack": "Nächster Titel konnte nicht geladen werden.", "prevTrack": "Vorheriger Titel konnte nicht geladen werden."
   }

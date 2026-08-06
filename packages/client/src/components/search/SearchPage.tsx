@@ -10,7 +10,7 @@ export function SearchPage() {
   const { query, tracks, artists, albums, isLoading, error } = useSearchStore();
 
   useEffect(() => {
-    if (error) showError(error);
+    if (error) showError(t('error.searchFailed'));
   }, [error]);
 
   const showHero = !query && !isLoading && !error;

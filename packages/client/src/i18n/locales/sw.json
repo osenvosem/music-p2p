@@ -39,7 +39,7 @@
     "download": "Pakua: {{speed}}", "upload": "Pakia: {{speed}}", "live": "Moja kwa moja"
   },
   "error": {
-    "connectServer": "Imeshindwa kuunganisha na seva", "playbackBlocked": "Kicheza kimezuiwa na kivinjari",
+    "connectServer": "Imeshindwa kuunganisha na seva", "playbackBlocked": "Kicheza kimezuiwa na kivinjari", "searchFailed": "Utafutaji umeshindwa. Jaribu tena.",
     "noPeers": "Uchezaji umeshindwa. Hakuna wapeers wanaopatikana — jaribu tena baadaye au angalia mtandao.",
     "nextTrack": "Imeshindwa kupakia wimbo unaofuata.", "prevTrack": "Imeshindwa kupakia wimbo uliopita."
   }

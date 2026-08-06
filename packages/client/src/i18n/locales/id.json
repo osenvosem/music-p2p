@@ -39,7 +39,7 @@
     "download": "Unduhan: {{speed}}", "upload": "Unggahan: {{speed}}", "live": "Langsung"
   },
   "error": {
-    "connectServer": "Gagal terhubung ke server", "playbackBlocked": "Pemutaran diblokir oleh browser",
+    "connectServer": "Gagal terhubung ke server", "playbackBlocked": "Pemutaran diblokir oleh browser", "searchFailed": "Pencarian gagal. Coba lagi.",
     "noPeers": "Pemutaran gagal. Tidak ada peer tersedia — coba lagi nanti atau periksa jaringan.",
     "nextTrack": "Gagal memuat lagu berikutnya.", "prevTrack": "Gagal memuat lagu sebelumnya."
   }

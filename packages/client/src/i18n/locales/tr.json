@@ -39,7 +39,7 @@
     "download": "İndirme: {{speed}}", "upload": "Yükleme: {{speed}}", "live": "Canlı"
   },
   "error": {
-    "connectServer": "Sunucuya bağlanılamadı", "playbackBlocked": "Tarayıcı oynatmayı engelledi",
+    "connectServer": "Sunucuya bağlanılamadı", "playbackBlocked": "Tarayıcı oynatmayı engelledi", "searchFailed": "Arama başarısız. Tekrar deneyin.",
     "noPeers": "Oynatma başarısız. Kullanılabilir peer yok — daha sonra tekrar deneyin veya ağı kontrol edin.",
     "nextTrack": "Sonraki parça yüklenemedi.", "prevTrack": "Önceki parça yüklenemedi."
   }
