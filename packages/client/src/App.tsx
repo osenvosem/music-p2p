@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { RouterProvider } from '@tanstack/react-router';
 import { router } from './router';
 import { usePlayerStore } from './stores/playerStore';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 function App() {
   const { destroy, initClient } = usePlayerStore();
@@ -13,7 +14,11 @@ function App() {
     };
   }, [initClient, destroy]);
 
-  return <RouterProvider router={router} />;
+  return (
+    <TooltipProvider>
+      <RouterProvider router={router} />
+    </TooltipProvider>
+  );
 }
 
 export default App;
