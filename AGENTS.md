@@ -65,6 +65,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - `METADATA_SERVICE_URL` defaults to `http://localhost:5555`. Start with `docker compose up --build metadata` after `pnpm build`. Volume at `~/Documents/app-data/MusicBrainz_volume`. Replication is hourly with `MB_REPLICATION_TOKEN`. A schema-sequence bump requires a full re-import. Root `pnpm dev` does NOT start metadata-service (it runs in docker).
 - Torrents whose swarms are unreachable (all UDP trackers timeout, DHT "No nodes to query") never resolve metadata and playback fails with "No peers available" — a network condition, not a code bug. Torrents with a cached `.torrent` file (`torrent_file` column) start instantly.
 - `packages/client/public/sw.min.js` is a copy of webtorrent 3.0.21's `dist/sw.min.js` (do NOT import the 2.5.1 CDN stub — version must match the client's webtorrent dep).
+- i18n: client uses i18next + react-i18next + i18next-browser-languagedetector. 20 locales in `src/i18n/locales/*.json` (en is the source of truth; a parity test in `__tests__/i18n.test.ts` keeps keys in sync). `App.tsx` sets `dir`/`lang` on <html>; `ar` and `ur` are RTL (minimal support via Tailwind logical utilities start-/end-/ms-/ps-/pe-/text-start).
 
 ## AGENTS.md notes
 
