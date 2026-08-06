@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useSearchStore } from '@/stores/searchStore';
-import { Music } from 'lucide-react';
+import { Music, Settings } from 'lucide-react';
 
 export function Header() {
   const { clearSearch } = useSearchStore();
@@ -16,6 +16,15 @@ export function Header() {
           <Music className="h-5 w-5" strokeWidth={1.5} />
           <span className="text-sm font-semibold tracking-tight">Music P2P</span>
         </Link>
+        <div className="ml-auto flex items-center">
+          <Link
+            to="/settings"
+            className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Settings"
+          >
+            <Settings className="h-5 w-5" strokeWidth={1.5} />
+          </Link>
+        </div>
       </div>
     </header>
   );

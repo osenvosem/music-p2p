@@ -3,6 +3,7 @@ import { Route as rootRoute } from './__root';
 import { SearchPage } from './components/search/SearchPage';
 import { ArtistPage } from './components/artist/ArtistPage';
 import { AlbumPage } from './components/album/AlbumPage';
+import { SettingsPage } from './components/settings/SettingsPage';
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -22,7 +23,13 @@ const albumRoute = createRoute({
   component: AlbumPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, artistRoute, albumRoute]);
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'settings',
+  component: SettingsPage,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, artistRoute, albumRoute, settingsRoute]);
 
 const router = createRouter({
   routeTree,
@@ -34,4 +41,4 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export { router, artistRoute, albumRoute };
+export { router, artistRoute, albumRoute, settingsRoute };
