@@ -72,6 +72,7 @@ export interface Album {
   barcode?: string;
   musicbrainzId?: string;
   discogsId?: string;
+  type?: string;
 }
 
 export interface Track {
