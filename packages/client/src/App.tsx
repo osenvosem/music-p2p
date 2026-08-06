@@ -15,7 +15,7 @@ function App() {
   }, [initClient, destroy]);
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={0}>
       <RouterProvider router={router} />
     </TooltipProvider>
   );
