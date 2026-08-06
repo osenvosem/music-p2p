@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isMp3320 } from '../src/services/prowlarr.js';
+import { scoreTorrentForAlbum } from '../src/services/torrent.js';
 
 describe('Track matching', () => {
   function normalizeTrackTitle(title: string): string {
@@ -56,6 +57,30 @@ describe('Track matching', () => {
   it('should return 0 for no match', () => {
     const score = calculateMatchScore('hello', 'goodbye');
     expect(score).toBe(0);
+  });
+});
+
+describe('Album torrent selection (typographic quotes)', () => {
+  it('matches Kill ’Em All (fancy apostrophe) against Kill \'Em All torrents', () => {
+    // Metadata returns the album title with a typographic apostrophe (U+2019);
+    // torrent names use a straight quote. Before the fix, normalization only
+    // stripped straight quotes, so "Kill ’Em All" kept the fancy quote and the
+    // real Kill 'Em All torrents scored ~53 while an unrelated S&M concert
+    // torrent scored 90 and won.
+    const fancy = 'Kill \u2019Em All';
+    const killEmAll = 'Metallica - 1983 - Kill \'Em All [mp3, CBR, 320kbps]';
+    const sm = 'Metallica & San Francisco Symphony Orchestra .mp3@320Kbps -';
+
+    expect(scoreTorrentForAlbum(killEmAll, 'Metallica', fancy)).toBeGreaterThan(
+      scoreTorrentForAlbum(sm, 'Metallica', fancy)
+    );
+    expect(scoreTorrentForAlbum(killEmAll, 'Metallica', fancy)).toBe(100);
+  });
+
+  it('matches straight-quote album titles too', () => {
+    const straight = "Kill 'Em All";
+    const killEmAll = 'Metallica - 1983 - Kill \'Em All [mp3, CBR, 320kbps]';
+    expect(scoreTorrentForAlbum(killEmAll, 'Metallica', straight)).toBe(100);
   });
 });
 

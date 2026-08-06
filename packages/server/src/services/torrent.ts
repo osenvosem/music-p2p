@@ -251,17 +251,25 @@ function findMatchingFileIndex(
 ): number {
   const normalized = normalizeTrackTitle(trackTitle);
 
+  // Strip the album/artist prefix common to all files so a track title only
+  // matches its own file (otherwise "Ride the Lightning" matches every file
+  // that begins "Metallica Ride the Lightning 0X ..." and the first wins).
+  const mp3Files = files.filter((f) => f.path.toLowerCase().endsWith('.mp3'));
+  if (mp3Files.length === 0) return -1;
+  const commonPrefix = commonPrefixOf(mp3Files.map((f) => f.path));
+  const stripped = mp3Files.map((f) => ({
+    file: f,
+    name: normalizeTrackTitle(f.path.slice(commonPrefix.length)),
+  }));
+
   let bestIndex = -1;
   let bestScore = 0;
 
-  for (const file of files) {
-    if (!file.path.toLowerCase().endsWith('.mp3')) continue;
-
-    const fileName = normalizeTrackTitle(file.path.replace(/\.[^.]+$/, ''));
-    const score = calculateMatchScore(normalized, fileName);
+  for (const s of stripped) {
+    const score = calculateMatchScore(normalized, s.name);
     if (score > bestScore) {
       bestScore = score;
-      bestIndex = file.index;
+      bestIndex = s.file.index;
     }
   }
 
@@ -277,10 +285,25 @@ function findMatchingFileIndex(
   return bestIndex;
 }
 
+function commonPrefixOf(strs: string[]): string {
+  if (strs.length === 0) return '';
+  let prefix = strs[0];
+  for (const s of strs) {
+    let i = 0;
+    while (i < prefix.length && i < s.length && prefix[i] === s[i]) i++;
+    prefix = prefix.slice(0, i);
+  }
+  return prefix;
+}
+
 function normalizeTrackTitle(title: string): string {
   return title
     .toLowerCase()
-    .replace(/['"]/g, '')
+    // Strip all quote-like characters — straight (' "), typographic
+    // (‘ ’ “ ” ‚ ‛ ‟ ` ´ ˊ ˮ ʹ ʺ), and HTML entities (&rsquo; &lsquo; &quot; &apos; &ldquo; &rdquo;)
+    // that MusicBrainz/metadata returns but torrent file names use as plain quotes.
+    .replace(/'|"|[\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2032\u2033\u00B4\u0060\u2035\u2036\u02B9\u02BA\u02BC\u02C8\u02DD]/g, '')
+    .replace(/&(rsquo|lsquo|ldquo|rdquo|quot|apos|#39|#8217|#8216);/g, '')
     .replace(/\([^)]*\)/g, '')
     .replace(/\b\d+\s*[\.\-]\s*/g, '')
     .replace(/[\-_]/g, ' ')
