@@ -1,9 +1,9 @@
 import { getPool } from './db.js';
 import { resolveReleaseGroupCover } from './coverArt.js';
 import { displayName } from './mapping.js';
-import type { Artist, Album } from '@music-p2p/shared';
+import type { Artist, Album, ReleaseType } from '@music-p2p/shared';
 
-const SECONDARY_PRIORITY: Array<[string, string]> = [
+const SECONDARY_PRIORITY: Array<[string, ReleaseType]> = [
   ['Live', 'live'],
   ['Compilation', 'compilation'],
   ['Remix', 'remix'],
@@ -17,7 +17,7 @@ const SECONDARY_PRIORITY: Array<[string, string]> = [
   ['Field recording', 'other'],
 ];
 
-const PRIMARY_SLUGS: Record<string, string> = {
+const PRIMARY_SLUGS: Record<string, ReleaseType> = {
   Album: 'album',
   EP: 'ep',
   Single: 'single',
@@ -38,7 +38,7 @@ const PRIMARY_SLUGS: Record<string, string> = {
 export function categorizeReleaseGroup(
   primaryType: string | null,
   secondaryTypes: string[]
-): string {
+): ReleaseType {
   for (const [name, slug] of SECONDARY_PRIORITY) {
     if (secondaryTypes.includes(name)) return slug;
   }

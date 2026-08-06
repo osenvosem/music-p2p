@@ -3,12 +3,12 @@ import { Link } from '@tanstack/react-router';
 import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
 import { useArtistStore } from '@/stores/artistStore';
-import type { Album, Track } from '@music-p2p/shared';
+import type { Album, Track, ReleaseType } from '@music-p2p/shared';
 import { playTrack as playTrackApi, PlayError } from '@/api';
 import { usePlayerStore } from '@/stores/playerStore';
 import { showError } from '@/lib/toast';
 
-const SECTION_ORDER: Array<{ slug: string; label: string }> = [
+const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
   { slug: 'album', label: 'Albums' },
   { slug: 'ep', label: 'EPs' },
   { slug: 'single', label: 'Singles' },
@@ -26,8 +26,8 @@ const SECTION_ORDER: Array<{ slug: string; label: string }> = [
   { slug: 'other', label: 'Other' },
 ];
 
-function groupByType(albums: Album[] | undefined): Record<string, Album[]> {
-  const groups: Record<string, Album[]> = {};
+function groupByType(albums: Album[] | undefined): Record<ReleaseType, Album[]> {
+  const groups = {} as Record<ReleaseType, Album[]>;
   for (const album of albums ?? []) {
     const slug = album.type ?? 'other';
     (groups[slug] ??= []).push(album);
@@ -35,7 +35,7 @@ function groupByType(albums: Album[] | undefined): Record<string, Album[]> {
   return groups;
 }
 
-function buildSections(albums: Album[] | undefined): Array<{ slug: string; label: string; albums: Album[] }> {
+function buildSections(albums: Album[] | undefined): Array<{ slug: ReleaseType; label: string; albums: Album[] }> {
   const groups = groupByType(albums);
   const known = new Set(SECTION_ORDER.map((s) => s.slug));
   const ordered = SECTION_ORDER.map(({ slug, label }) => ({
@@ -44,8 +44,8 @@ function buildSections(albums: Album[] | undefined): Array<{ slug: string; label
     albums: groups[slug] ?? [],
   }));
   const leftover = Object.entries(groups)
-    .filter(([slug]) => !known.has(slug))
-    .map(([slug, items]) => ({ slug, label: 'Other', albums: items }));
+    .filter(([slug]) => !known.has(slug as ReleaseType))
+    .map(([slug, items]) => ({ slug: slug as ReleaseType, label: 'Other', albums: items }));
   return [...ordered, ...leftover].filter((s) => s.albums.length > 0);
 }
 

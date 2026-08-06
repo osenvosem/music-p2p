@@ -58,6 +58,23 @@ export interface ArtistMember {
   id: string;
 }
 
+export type ReleaseType =
+  | 'album'
+  | 'ep'
+  | 'single'
+  | 'live'
+  | 'compilation'
+  | 'soundtrack'
+  | 'demo'
+  | 'remix'
+  | 'djmix'
+  | 'mixtape'
+  | 'spokenword'
+  | 'interview'
+  | 'audiobook'
+  | 'broadcast'
+  | 'other';
+
 export interface Album {
   id: string;
   title: string;
@@ -72,7 +89,7 @@ export interface Album {
   barcode?: string;
   musicbrainzId?: string;
   discogsId?: string;
-  type?: string;
+  type?: ReleaseType;
 }
 
 export interface Track {
