@@ -5,6 +5,7 @@ dist/
 coverage/
 .DS_Store
 .opencode/
+.worktrees/
 packages/data/images/
 packages/server/tmp-mb-*.mjs
 packages/server/logs/
