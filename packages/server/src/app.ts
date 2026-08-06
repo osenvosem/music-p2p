@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type Express } from 'express';
 import http from 'http';
 import cors from 'cors';
+import { getCorsOrigins } from './config.js';
 import { searchRouter } from './routes/search.js';
 import { torrentRouter } from './routes/torrent.js';
 import { streamRouter } from './routes/stream.js';
@@ -24,7 +25,7 @@ const app: Express = express();
 const server = http.createServer(app);
 const PORT = parseInt(process.env.PORT || '3001', 10);
 
-app.use(cors());
+app.use(cors({ origin: getCorsOrigins() }));
 app.use(express.json());
 app.disable('etag');
 
