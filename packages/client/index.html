@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Music P2P</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23030303'><path d='M3 14.3V7.7C3 5.2 5 3 7.7 3h8.6C19 3 21 5.2 21 7.7v6.5c0 2.6-2 4.8-4.7 4.8H7.7C5 19 3 16.8 3 14.3Z'/><circle cx='12' cy='12' r='3'/></svg>">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('settings:theme');
+          var dark =
+            t === 'dark'
+              ? true
+              : t === 'light'
+                ? false
+                : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {
+          /* storage unavailable — default to light, React corrects after mount */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
