@@ -65,6 +65,11 @@ function fileInfo(mimeType: string, size: string): { fileName: string; contentTy
 
 export async function resolveReleaseGroupCover(gid: string): Promise<CoverIndex | null> {
   const pool = getPool();
+  // Prefer an explicitly curated cover (release_group_cover_art), falling back
+  // to any front cover (type_id=1) on one of the release group's releases —
+  // matching MB's load_has_cover_art. The curated table is sparse (only set
+  // when a user picks a featured cover), so relying on it alone leaves most
+  // release groups without artwork.
   const { rows } = await pool.query(
     `SELECT rel.gid AS release_gid
        FROM cover_art_archive.release_group_cover_art rgca
@@ -73,8 +78,26 @@ export async function resolveReleaseGroupCover(gid: string): Promise<CoverIndex 
       LIMIT 1`,
     [gid]
   );
-  if (rows.length === 0) return null;
-  const releaseGid = rows[0].release_gid;
+  if (rows.length > 0) {
+    const releaseGid = rows[0].release_gid;
+    const cover = await resolveReleaseCover(releaseGid);
+    return cover ? { releaseGid, coverId: cover.coverId, mimeType: cover.mimeType } : null;
+  }
+
+  const { rows: fallback } = await pool.query(
+    `SELECT rel.gid AS release_gid
+       FROM cover_art_archive.cover_art ca
+       JOIN cover_art_archive.cover_art_type cat ON cat.id = ca.id
+       JOIN musicbrainz.release rel ON rel.id = ca.release
+      WHERE rel.release_group = (SELECT id FROM musicbrainz.release_group WHERE gid = $1)
+        AND cat.type_id = 1
+        AND ca.mime_type != 'application/pdf'
+      ORDER BY rel.id ASC
+      LIMIT 1`,
+    [gid]
+  );
+  if (fallback.length === 0) return null;
+  const releaseGid = fallback[0].release_gid;
   const cover = await resolveReleaseCover(releaseGid);
   return cover ? { releaseGid, coverId: cover.coverId, mimeType: cover.mimeType } : null;
 }
