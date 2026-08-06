@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import { artistRoute } from '@/router';
 import { getArtist } from '@/api';
 import { useArtistStore } from '@/stores/artistStore';
-import type { Album, Track, ReleaseType } from '@music-p2p/shared';
-import { playTrack as playTrackApi, PlayError } from '@/api';
-import { usePlayerStore } from '@/stores/playerStore';
-import { showError } from '@/lib/toast';
+import type { Album, ReleaseType } from '@music-p2p/shared';
 
 const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
   { slug: 'album', label: 'Albums' },
@@ -52,7 +49,6 @@ function buildSections(albums: Album[] | undefined): Array<{ slug: ReleaseType; 
 export function ArtistPage() {
   const { id } = artistRoute.useParams();
   const { artist, setArtist, setLoading, setError, isLoading } = useArtistStore();
-  const [expandedAlbum, setExpandedAlbum] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -122,15 +118,7 @@ export function ArtistPage() {
             <h3 className="text-base font-medium tracking-tight mb-3">{section.label}</h3>
             <div className="border-t border-border">
               {section.albums.map((album) => (
-                <AlbumCard
-                  key={album.id}
-                  album={album}
-                  artistName={artist.name}
-                  isExpanded={expandedAlbum === album.id}
-                  onToggle={() =>
-                    setExpandedAlbum(expandedAlbum === album.id ? null : album.id)
-                  }
-                />
+                <AlbumCard key={album.id} album={album} />
               ))}
             </div>
           </div>
@@ -140,25 +128,15 @@ export function ArtistPage() {
   );
 }
 
-function AlbumCard({
-  album,
-  artistName,
-  isExpanded,
-  onToggle,
-}: {
-  album: Album;
-  artistName: string;
-  isExpanded: boolean;
-  onToggle: () => void;
-}) {
+function AlbumCard({ album }: { album: Album }) {
   return (
     <div className="border-b border-border">
       <Link
         to="/album/$id"
         params={{ id: album.id }}
-        className="flex items-center gap-4 py-4 hover:bg-secondary transition-colors"
+        className="flex items-center gap-4 py-4 px-2 hover:bg-secondary transition-colors"
       >
-        <div className="w-12 h-12 shrink-0 overflow-hidden bg-muted rounded">
+        <div className="size-12 shrink-0 overflow-hidden bg-muted rounded-sm">
           {album.imageUrl ? (
             <img
               src={album.imageUrl}
@@ -178,143 +156,7 @@ function AlbumCard({
             {album.format && ` \u00B7 ${album.format}`}
           </p>
         </div>
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onToggle();
-          }}
-          className="p-1 shrink-0"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={`text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
       </Link>
-
-      {isExpanded && (
-        <div className="border-t border-border">
-          {album.tracklist.map((track) => (
-            <TrackRow
-              key={track.id}
-              track={track}
-              album={album}
-              artistName={artistName}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TrackRow({
-  track,
-  album,
-  artistName,
-}: {
-  track: Track;
-  album: Album;
-  artistName: string;
-}) {
-  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
-
-  const isActive = currentTrack?.id === track.id;
-  const isTrackLoading = loading && isActive;
-
-  const handlePlay = async () => {
-    if (isActive) {
-      togglePause();
-      return;
-    }
-
-    try {
-      const torrentData = await playTrackApi(
-        track.id,
-        album.id,
-        track.title,
-        artistName,
-        album.title
-      );
-      await playTrackAction(track, artistName, album.title, torrentData, album.tracklist, album.imageUrl || undefined);
-    } catch (err) {
-      if (err instanceof PlayError) {
-        showError(err.message);
-      }
-    }
-  };
-
-  return (
-    <div
-      className={`flex items-center gap-3 px-4 py-2.5 hover:opacity-70 transition-opacity ${isActive ? 'bg-muted' : ''}`}
-    >
-      <span className="w-6 text-center text-xs text-muted-foreground">
-        {track.position}
-      </span>
-      <button
-        onClick={handlePlay}
-        disabled={isTrackLoading}
-        className="flex-1 flex items-center gap-2 text-left min-w-0"
-      >
-        {isTrackLoading ? (
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-accent-green border-t-transparent shrink-0" />
-        ) : isActive && isPlaying ? (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="text-accent-green shrink-0"
-          >
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        ) : isActive && !isPlaying ? (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            className="text-accent-green shrink-0"
-          >
-            <polygon points="6 3 20 12 6 21 6 3" />
-          </svg>
-        ) : (
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-muted-foreground shrink-0"
-          >
-            <polygon points="6 3 20 12 6 21 6 3" />
-          </svg>
-        )}
-        <span className={`text-sm truncate ${isActive ? 'text-accent-green' : ''}`}>
-          {track.title}
-        </span>
-      </button>
-      {track.duration && (
-        <span className="text-xs text-muted-foreground">{track.duration}</span>
-      )}
     </div>
   );
 }
