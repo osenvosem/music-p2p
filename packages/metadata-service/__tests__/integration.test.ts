@@ -25,10 +25,12 @@ describeOrSkip('integration (Postgres)', () => {
     await pool.query('CREATE SCHEMA IF NOT EXISTS cover_art_archive');
     await pool.query('CREATE EXTENSION IF NOT EXISTS pg_trgm');
 
-    await pool.query('DROP TABLE IF EXISTS musicbrainz.release_group_cover_art');
+    await pool.query('DROP TABLE IF EXISTS cover_art_archive.release_group_cover_art');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.artist_alias');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.track');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.medium');
+    await pool.query('DROP TABLE IF EXISTS musicbrainz.release_first_release_date');
+    await pool.query('DROP TABLE IF EXISTS musicbrainz.recording_first_release_date');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.release');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.recording');
     await pool.query('DROP TABLE IF EXISTS musicbrainz.release_group');
@@ -45,24 +47,26 @@ describeOrSkip('integration (Postgres)', () => {
     await pool.query('CREATE TABLE musicbrainz.artist (id integer PRIMARY KEY, gid uuid UNIQUE, name text, sort_name text, begin_date_year smallint, comment text)');
     await pool.query('CREATE TABLE musicbrainz.artist_credit (id integer PRIMARY KEY, name text)');
     await pool.query('CREATE TABLE musicbrainz.artist_credit_name (id integer PRIMARY KEY, artist_credit integer REFERENCES musicbrainz.artist_credit(id), position smallint, artist integer REFERENCES musicbrainz.artist(id))');
-    await pool.query('CREATE TABLE musicbrainz.release_group (id integer PRIMARY KEY, gid uuid UNIQUE, name text, artist_credit integer REFERENCES musicbrainz.artist_credit(id), first_release_date_year smallint, first_release_date_month smallint, first_release_date_day smallint)');
-    await pool.query('CREATE TABLE musicbrainz.release (id integer PRIMARY KEY, gid uuid UNIQUE, name text, release_group integer REFERENCES musicbrainz.release_group(id), artist_credit integer REFERENCES musicbrainz.artist_credit(id), status smallint, date_released_year smallint, date_released_month smallint, date_released_day smallint)');
+    await pool.query('CREATE TABLE musicbrainz.release_group (id integer PRIMARY KEY, gid uuid UNIQUE, name text, artist_credit integer REFERENCES musicbrainz.artist_credit(id))');
+    await pool.query('CREATE TABLE musicbrainz.release (id integer PRIMARY KEY, gid uuid UNIQUE, name text, release_group integer REFERENCES musicbrainz.release_group(id), artist_credit integer REFERENCES musicbrainz.artist_credit(id), status smallint)');
+    await pool.query('CREATE TABLE musicbrainz.release_first_release_date (release integer PRIMARY KEY REFERENCES musicbrainz.release(id), year smallint, month smallint, day smallint)');
     await pool.query('CREATE TABLE musicbrainz.release_status (id smallint PRIMARY KEY, name text)');
     await pool.query('CREATE TABLE musicbrainz.medium (id integer PRIMARY KEY, release integer REFERENCES musicbrainz.release(id), format smallint, position smallint)');
     await pool.query('CREATE TABLE musicbrainz.medium_format (id smallint PRIMARY KEY, name text)');
     await pool.query('CREATE TABLE musicbrainz.track (id integer PRIMARY KEY, recording integer, medium integer REFERENCES musicbrainz.medium(id), position smallint, length integer)');
     await pool.query('CREATE TABLE musicbrainz.recording (id integer PRIMARY KEY, gid uuid UNIQUE, name text)');
     await pool.query('CREATE TABLE musicbrainz.artist_alias (id integer PRIMARY KEY, artist integer, name text, sort_name text)');
-    await pool.query('CREATE TABLE musicbrainz.release_group_cover_art (id integer PRIMARY KEY, release_group integer, release integer)');
+    await pool.query('CREATE TABLE cover_art_archive.release_group_cover_art (id integer PRIMARY KEY, release_group integer, release integer)');
     await pool.query('CREATE TABLE cover_art_archive.cover_art (id integer PRIMARY KEY, release integer, mime_type text, ordering integer)');
     await pool.query('CREATE TABLE cover_art_archive.cover_art_type (id integer PRIMARY KEY, type_id integer)');
 
     await pool.query("INSERT INTO musicbrainz.artist (id, gid, name, sort_name, begin_date_year) VALUES (1, '83d91898-7763-47d7-b03b-b92132375c47', 'Pink Floyd', 'Pink Floyd', 1965)");
     await pool.query("INSERT INTO musicbrainz.artist_credit (id, name) VALUES (1, 'Pink Floyd')");
     await pool.query("INSERT INTO musicbrainz.artist_credit_name (id, artist_credit, position, artist) VALUES (1, 1, 0, 1)");
-    await pool.query("INSERT INTO musicbrainz.release_group (id, gid, name, artist_credit, first_release_date_year, first_release_date_month, first_release_date_day) VALUES (1, 'b26e2d4b-6c0c-3a20-9a4f-1f1b2e5f5f5f', 'The Dark Side of the Moon', 1, 1973, 3, 1)");
+    await pool.query("INSERT INTO musicbrainz.release_group (id, gid, name, artist_credit) VALUES (1, 'b26e2d4b-6c0c-3a20-9a4f-1f1b2e5f5f5f', 'The Dark Side of the Moon', 1)");
     await pool.query("INSERT INTO musicbrainz.release_status (id, name) VALUES (1, 'Official')");
-    await pool.query("INSERT INTO musicbrainz.release (id, gid, name, release_group, artist_credit, status, date_released_year) VALUES (1, 'f27ec8db-af05-4f36-916e-3d57f91ecf5e', 'The Dark Side of the Moon', 1, 1, 1, 1973)");
+    await pool.query("INSERT INTO musicbrainz.release (id, gid, name, release_group, artist_credit, status) VALUES (1, 'f27ec8db-af05-4f36-916e-3d57f91ecf5e', 'The Dark Side of the Moon', 1, 1, 1)");
+    await pool.query("INSERT INTO musicbrainz.release_first_release_date (release, year, month, day) VALUES (1, 1973, 3, 1)");
     await pool.query("INSERT INTO musicbrainz.medium_format (id, name) VALUES (1, 'CD')");
     await pool.query("INSERT INTO musicbrainz.medium (id, release, format, position) VALUES (1, 1, 1, 1)");
     await pool.query("INSERT INTO musicbrainz.recording (id, gid, name) VALUES (1, '11111111-2222-3333-4444-555555555555', 'Money')");
@@ -70,7 +74,7 @@ describeOrSkip('integration (Postgres)', () => {
     await pool.query("INSERT INTO musicbrainz.artist_alias (id, artist, name, sort_name) VALUES (1, 1, 'The Floyd', 'Floyd')");
     await pool.query("INSERT INTO cover_art_archive.cover_art (id, release, mime_type, ordering) VALUES (1, 1, 'image/jpeg', 0)");
     await pool.query("INSERT INTO cover_art_archive.cover_art_type (id, type_id) VALUES (1, 1)");
-    await pool.query("INSERT INTO musicbrainz.release_group_cover_art (id, release_group, release) VALUES (1, 1, 1)");
+    await pool.query("INSERT INTO cover_art_archive.release_group_cover_art (id, release_group, release) VALUES (1, 1, 1)");
     await pool.query("INSERT INTO musicbrainz.replication_control (id, current_schema_sequence, current_replication_sequence) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING");
   });
 

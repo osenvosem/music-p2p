@@ -67,7 +67,7 @@ export async function resolveReleaseGroupCover(gid: string): Promise<CoverIndex 
   const pool = getPool();
   const { rows } = await pool.query(
     `SELECT rel.gid AS release_gid
-       FROM musicbrainz.release_group_cover_art rgca
+       FROM cover_art_archive.release_group_cover_art rgca
        JOIN musicbrainz.release rel ON rel.id = rgca.release
       WHERE rgca.release_group = (SELECT id FROM musicbrainz.release_group WHERE gid = $1)
       LIMIT 1`,

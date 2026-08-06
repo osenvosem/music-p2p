@@ -6,7 +6,7 @@ COPY packages/shared ./packages/shared
 COPY packages/metadata-service ./packages/metadata-service
 RUN pnpm install --frozen-lockfile --filter @music-p2p/metadata-service --filter @music-p2p/shared
 RUN pnpm --filter @music-p2p/shared build && pnpm --filter @music-p2p/metadata-service build
-RUN pnpm --filter @music-p2p/metadata-service deploy --prod /out
+RUN pnpm --filter @music-p2p/metadata-service deploy --legacy --prod /out
 
 FROM node:22-alpine
 RUN apk add --no-cache postgresql-client bzip2 tar curl

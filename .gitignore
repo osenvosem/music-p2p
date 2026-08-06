@@ -4,3 +4,6 @@ dist/
 *.tsbuildinfo
 coverage/
 .DS_Store
+.opencode/
+packages/data/images/
+packages/server/tmp-mb-*.mjs

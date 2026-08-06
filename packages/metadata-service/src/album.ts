@@ -15,13 +15,23 @@ export async function getAlbum(rgGid: string): Promise<Album | null> {
 
   const rgRes = await pool.query(
     `SELECT rg.id, rg.gid, rg.name,
-            rg.first_release_date_year, rg.first_release_date_month, rg.first_release_date_day,
+            frd.year AS first_release_date_year,
+            frd.month AS first_release_date_month,
+            frd.day AS first_release_date_day,
             ac.name AS artist_name,
             ar.gid AS artist_id
        FROM musicbrainz.release_group rg
        JOIN musicbrainz.artist_credit ac ON rg.artist_credit = ac.id
        JOIN musicbrainz.artist_credit_name acn ON acn.artist_credit = ac.id AND acn.position = 0
        JOIN musicbrainz.artist ar ON ar.id = acn.artist
+       LEFT JOIN LATERAL (
+         SELECT rfrd.year, rfrd.month, rfrd.day
+           FROM musicbrainz.release rel
+           JOIN musicbrainz.release_first_release_date rfrd ON rfrd.release = rel.id
+          WHERE rel.release_group = rg.id
+          ORDER BY rfrd.year NULLS LAST, rfrd.month NULLS LAST, rfrd.day NULLS LAST
+          LIMIT 1
+       ) frd ON true
       WHERE rg.gid = $1`,
     [rgGid]
   );
@@ -33,10 +43,11 @@ export async function getAlbum(rgGid: string): Promise<Album | null> {
     `SELECT rel.id AS release_id
        FROM musicbrainz.release rel
        JOIN musicbrainz.release_status rs ON rel.status = rs.id
+       LEFT JOIN musicbrainz.release_first_release_date rfrd ON rfrd.release = rel.id
       WHERE rel.release_group = $1 AND rs.name = 'Official'
-      ORDER BY rel.date_released_year NULLS LAST,
-               rel.date_released_month NULLS LAST,
-               rel.date_released_day NULLS LAST
+      ORDER BY rfrd.year NULLS LAST,
+               rfrd.month NULLS LAST,
+               rfrd.day NULLS LAST
       LIMIT 1`,
     [rg.id]
   );

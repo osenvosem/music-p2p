@@ -103,7 +103,10 @@ async function tryWithBackoff(fn: () => Promise<boolean>): Promise<boolean> {
 
 export async function runUpdater(opts: { intervalMs?: number; token?: string; onProgress?: () => void } = {}): Promise<void> {
   const token = opts.token || process.env.MB_REPLICATION_TOKEN;
-  if (!token) haltReplication('MB_REPLICATION_TOKEN is not set');
+  if (!token) {
+    console.warn('[replication] MB_REPLICATION_TOKEN not set — replication disabled. Service will serve cached data only.');
+    return;
+  }
   const intervalMs = opts.intervalMs || REPLICATION_INTERVAL_MS;
 
   const client = await getPool().connect();
