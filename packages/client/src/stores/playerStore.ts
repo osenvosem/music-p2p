@@ -191,7 +191,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           set({ loading: false });
         }
       }
-    }, { once: true });
+    });
   };
 
   const startP2P = (torrent: any, fileIndex: number, fallback: () => void) => {

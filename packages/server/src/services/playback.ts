@@ -52,10 +52,8 @@ async function buildResponse(
           .where(eq(schema.torrents.hash, torrent.hash)).run();
       }
     } else if (torrent.realFileList) {
-      const cachedFiles: PlayResponse['files'] = JSON.parse(torrent.realFileList);
-      files = cachedFiles;
       if (knownFileIndex === undefined) {
-        selectedFileIndex = findFileIndex(cachedFiles, trackTitle, trackPosition);
+        selectedFileIndex = findFileIndex(files, trackTitle, trackPosition);
       }
     } else if (knownFileIndex === undefined) {
       // No cached file list and the torrent isn't active: bounded wait to learn
