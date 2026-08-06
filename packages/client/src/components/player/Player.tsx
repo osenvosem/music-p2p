@@ -1,4 +1,5 @@
-import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp } from 'lucide-react';
+import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp, Network } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatTime } from '@/utils/formatTime';
 import { formatSpeed } from '@/utils/torrentStats';
@@ -104,25 +105,24 @@ export function Player() {
 
           {/* Right: torrent swarm stats */}
           <div className="w-1/4 flex justify-end min-w-0">
-            <div className={`flex items-center gap-3 text-xs tabular-nums ${torrentStats ? 'text-muted-foreground' : 'text-muted-foreground/40'}`}>
-              <span className="flex items-center gap-1" title="Seeders">
-                <Sprout size={14} className="shrink-0" />
-                <span>{torrentStats?.numSeeders ?? '–'}</span>
-              </span>
-              <span className="flex items-center gap-1" title="Peers">
-                <Users size={14} className="shrink-0" />
-                <span>{torrentStats?.numPeers ?? '–'}</span>
-              </span>
-              <span className="hidden md:block w-px h-4 bg-white/10" />
-              <span className="hidden md:flex items-center gap-1" title="Download speed">
-                <ArrowDown size={14} className="shrink-0" />
-                <span>{torrentStats ? formatSpeed(torrentStats.downloadSpeed) : '–'}</span>
-              </span>
-              <span className="hidden md:flex items-center gap-1" title="Upload speed">
-                <ArrowUp size={14} className="shrink-0" />
-                <span>{torrentStats ? formatSpeed(torrentStats.uploadSpeed) : '–'}</span>
-              </span>
-            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  className={`flex items-center gap-1 text-xs tabular-nums ${torrentStats ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground/40'} transition-colors`}
+                  aria-label="Torrent stats"
+                >
+                  <Network size={14} className="shrink-0" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" align="end" className="text-xs tabular-nums">
+                <div className="flex flex-col gap-1">
+                  <span className="flex items-center gap-1.5"><Sprout size={13} className="shrink-0" /> Seeders: {torrentStats?.numSeeders ?? '–'}</span>
+                  <span className="flex items-center gap-1.5"><Users size={13} className="shrink-0" /> Peers: {torrentStats?.numPeers ?? '–'}</span>
+                  <span className="flex items-center gap-1.5"><ArrowDown size={13} className="shrink-0" /> Download: {torrentStats ? formatSpeed(torrentStats.downloadSpeed) : '–'}</span>
+                  <span className="flex items-center gap-1.5"><ArrowUp size={13} className="shrink-0" /> Upload: {torrentStats ? formatSpeed(torrentStats.uploadSpeed) : '–'}</span>
+                </div>
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </div>
