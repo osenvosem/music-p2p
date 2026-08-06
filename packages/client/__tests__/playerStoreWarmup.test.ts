@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { Track } from '@music-p2p/shared';
 
-const { add, FakeWebTorrent } = vi.hoisted(() => {
+const { add, remove, FakeWebTorrent } = vi.hoisted(() => {
   const add = vi.fn();
+  const remove = vi.fn();
   class FakeWebTorrent {
     destroyed = false;
     torrents: any[] = [];
@@ -9,13 +11,38 @@ const { add, FakeWebTorrent } = vi.hoisted(() => {
     constructor() { FakeWebTorrent.lastInstance = this; }
     destroy() { this.destroyed = true; }
     createServer() { return {}; }
-    remove = vi.fn();
+    remove = remove;
     add = add;
   }
-  return { add, FakeWebTorrent };
+  return { add, remove, FakeWebTorrent };
 });
 
 vi.mock('webtorrent', () => ({ default: FakeWebTorrent }));
+
+class FakeAudio {
+  static lastInstance: FakeAudio | null = null;
+  play = vi.fn(() => Promise.resolve());
+  pause = vi.fn();
+  load = vi.fn();
+  listeners = new Map<string, () => void>();
+  addEventListener = vi.fn((event: string, cb: () => void) => this.listeners.set(event, cb));
+  removeEventListener = vi.fn();
+  currentTime = 0;
+  duration = 0;
+  volume = 1;
+  src = '';
+  buffered = { length: 0, end: () => 0 };
+
+  constructor() {
+    FakeAudio.lastInstance = this;
+  }
+
+  trigger(event: string) {
+    this.listeners.get(event)?.();
+  }
+}
+
+Object.defineProperty(window, 'Audio', { value: FakeAudio, configurable: true });
 
 import { usePlayerStore } from '../src/stores/playerStore';
 
@@ -23,6 +50,7 @@ describe('warmupTorrent', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    (window as any).RTCPeerConnection = class RTCPeerConnection {};
     usePlayerStore.getState().destroy();
     await usePlayerStore.getState().initClient();
   });
@@ -62,5 +90,49 @@ describe('warmupTorrent', () => {
     usePlayerStore.getState().warmupTorrent({ torrentHash: 'abc', magnetUri: 'magnet:?xt=urn:btih:abc', torrentFile: null });
     await vi.advanceTimersByTimeAsync(0);
     expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the previously warmed torrent when warming a different album', async () => {
+    const mk = (hash: string) => ({
+      infoHash: hash, pieceLength: 256, pieces: Array(6), files: [],
+      select: vi.fn(), deselect: vi.fn(), addTracker: vi.fn(),
+    });
+    const tA = mk('aaa');
+    const tB = mk('bbb');
+    let count = 0;
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      const t = count++ === 0 ? tA : tB;
+      FakeWebTorrent.lastInstance?.torrents.push(t);
+      cb(t);
+      return t;
+    });
+
+    usePlayerStore.getState().warmupTorrent({ torrentHash: 'aaa', magnetUri: 'magnet:?xt=urn:btih:aaa', torrentFile: null });
+    usePlayerStore.getState().warmupTorrent({ torrentHash: 'bbb', magnetUri: 'magnet:?xt=urn:btih:bbb', torrentFile: null });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(remove).toHaveBeenCalledWith(tA, { destroy: true });
+  });
+
+  it('keeps the playing torrent when warming a different album', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const tA = { infoHash: 'aaa', files: [file], numPeers: 0, downloadSpeed: 0, uploadSpeed: 0, pieces: Array(4), bitfield: { buffer: { length: 1 } }, wires: [] };
+    const tB = { infoHash: 'bbb', pieceLength: 256, pieces: Array(6), files: [], select: vi.fn(), deselect: vi.fn(), addTracker: vi.fn() };
+    let count = 0;
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      const t = count++ === 0 ? tA : tB;
+      FakeWebTorrent.lastInstance?.torrents.push(t);
+      cb(t);
+      return t;
+    });
+
+    const track: Track = { id: 't1', title: 'Song', albumId: 'a1', albumTitle: 'Album', artistName: 'Artist', position: 1 };
+    await usePlayerStore.getState().playTrack(track, 'Artist', 'Album', { torrentHash: 'aaa', files: [{ path: 'track.mp3', size: 1000, index: 0 }], selectedFileIndex: 0, magnetUri: 'magnet:?xt=urn:btih:aaa' }, [track]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    usePlayerStore.getState().warmupTorrent({ torrentHash: 'bbb', magnetUri: 'magnet:?xt=urn:btih:bbb', torrentFile: null });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(remove).not.toHaveBeenCalledWith(tA, { destroy: true });
   });
 });

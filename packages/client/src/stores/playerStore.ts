@@ -93,12 +93,30 @@ let statsInterval: ReturnType<typeof setInterval> | null = null;
 let p2pFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let p2pFallback: (() => void) | null = null;
 let streamTimeout: ReturnType<typeof setTimeout> | null = null;
+let warmHash: string | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
   const clearStatsCollection = () => {
     if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
     if (p2pFallbackTimer) { clearTimeout(p2pFallbackTimer); p2pFallbackTimer = null; }
     if (streamTimeout) { clearTimeout(streamTimeout); streamTimeout = null; }
+  };
+
+  // Drop the previously warmed-but-never-played torrent so browsing N albums
+  // doesn't leave N warm torrents downloading in the client. Never drop a
+  // torrent that is currently playing.
+  const dropWarmTorrent = () => {
+    if (!warmHash) return;
+    const client = get().client;
+    const current = get().torrentHash?.toLowerCase();
+    if (current === warmHash) return; // it's playing — keep it
+    if (client) {
+      const t = client.torrents?.find((x: any) => x.infoHash?.toLowerCase() === warmHash);
+      if (t) {
+        try { client.remove(t, { destroy: true }); } catch { /* ignore */ }
+      }
+    }
+    warmHash = null;
   };
 
   const startStatsCollection = (torrent: any) => {
@@ -374,6 +392,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (!client) return;
       const hash = data.torrentHash.toLowerCase();
       if (client.torrents?.some((t: any) => t.infoHash?.toLowerCase() === hash)) return;
+      dropWarmTorrent();
       const source = data.torrentFile
         ? base64ToBytes(data.torrentFile)
         : data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
@@ -394,6 +413,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
             }
           } catch { /* ignore */ }
         });
+        warmHash = hash;
       } catch { /* ignore */ }
     },
 
@@ -410,6 +430,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     stop: () => {
+      dropWarmTorrent();
       clearStatsCollection();
       p2pFallback = null;
       if (audioElement) {
@@ -443,6 +464,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
 
     destroy: () => {
+      warmHash = null;
       clearStatsCollection();
       p2pFallback = null;
       if (audioElement) {
