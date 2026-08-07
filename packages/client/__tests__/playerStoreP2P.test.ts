@@ -268,4 +268,57 @@ describe('P2P playback + torrent stats', () => {
     await playPromise;
     expect(usePlayerStore.getState().loading).toBe(false);
   });
+
+  it('waits for metadata on a warmed magnet torrent instead of instantly falling back', async () => {
+    const file = { name: '01 Song.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const readyCallbacks: (() => void)[] = [];
+    const torrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [] as any[],
+      numPeers: 0,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+      once: vi.fn((event: string, cb: () => void) => { if (event === 'ready' || event === 'metadata') readyCallbacks.push(cb); }),
+    };
+    FakeWebTorrent.lastInstance?.torrents.push(torrent); // warmed, no metadata yet
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(1000);
+    // Not fallen back yet (no server stream src), and no re-add happened.
+    expect(FakeAudio.lastInstance?.src).toBe('');
+    expect(add).not.toHaveBeenCalled();
+
+    torrent.files = [file];
+    readyCallbacks.forEach((cb) => cb());
+    await playPromise;
+
+    expect(file.streamTo).toHaveBeenCalled();
+    expect(FakeAudio.lastInstance?.src).not.toContain('/api/torrent/stream');
+  });
+
+  it('selects the file by track title/position against real torrent files', async () => {
+    const file1 = { name: 'Artist - Album - 01 Song One.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const file2 = { name: 'Artist - Album - 02 Song Two.mp3', length: 1000, index: 1, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc', ready: true, name: 'Album', files: [file1, file2],
+      numPeers: 0, downloadSpeed: 0, uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}], bitfield: { buffer: { length: 1 } }, wires: [],
+    };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      cb(torrent);
+      return torrent;
+    });
+
+    const track2: Track = { ...track, id: 't2', title: 'Song Two', position: 2 };
+    await usePlayerStore.getState().playTrack(track2, 'Artist', 'Album', torrentData, [track, track2]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(file2.streamTo).toHaveBeenCalled();  // title/position beats selectedFileIndex 0
+    expect(file1.streamTo).not.toHaveBeenCalled();
+  });
 });

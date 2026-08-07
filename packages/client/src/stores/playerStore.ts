@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import WebTorrent from 'webtorrent';
+import { findFileIndex } from '@music-p2p/shared';
 import type { Track } from '@music-p2p/shared';
 import { collectStats, type TorrentStats } from '@/utils/torrentStats';
 import { base64ToBytes } from '@/utils/base64';
@@ -87,6 +88,20 @@ function addWebRtcTrackers(torrent: any): void {
   for (const url of WEBRTC_TRACKER_URLS) {
     try { torrent.addTracker(url); } catch { /* ignore */ }
   }
+}
+
+function waitForTorrentMetadata(torrent: any): Promise<void> {
+  if (torrent.files && torrent.files.length > 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
+    const settle = (fn: () => void) => () => { clearTimeout(timeout); fn(); };
+    const onReady = settle(resolve);
+    const onError = settle(() => reject(new Error('P2P metadata error')));
+    if (torrent.ready) { clearTimeout(timeout); resolve(); return; }
+    torrent.once?.('ready', onReady);
+    torrent.once?.('metadata', onReady);
+    torrent.once?.('error', onError);
+  });
 }
 
 let audioElement: HTMLAudioElement | null = null;
@@ -195,14 +210,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     });
   };
 
-  const startP2P = (torrent: any, fileIndex: number, fallback: () => void) => {
+  const startP2P = (torrent: any, _fileIndex: number, track: Track, fallback: () => void) => {
     const files = torrent?.files;
     if (!files || files.length === 0) {
       fallback();
       return;
     }
 
-    let file = files[fileIndex];
+    // Resolve the correct file by title/position against the real torrent files
+    // (the server's selectedFileIndex can be a guess from a synthetic list).
+    const realFiles = files.map((f: any, i: number) => ({ path: f.name || '', size: f.length || 0, index: i }));
+    const resolvedIndex = findFileIndex(realFiles, track.title, track.position);
+    let file = files[resolvedIndex];
     if (!file) {
       file = files.find((f: any) => /\.(mp3|flac)$/i.test(f.name || '')) || files[0];
     }
@@ -253,9 +272,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }, P2P_CANPLAY_TIMEOUT);
   };
 
-  const streamViaServer = (torrentData: PlayTorrentData) => {
+  const streamViaServer = (torrentData: PlayTorrentData, track?: Track) => {
     if (!audioElement) return;
-    const url = `/api/torrent/stream/${torrentData.torrentHash}/${torrentData.selectedFileIndex}`;
+    const params = new URLSearchParams();
+    if (track) {
+      params.set('trackTitle', track.title);
+      if (track.position) params.set('position', String(track.position));
+    }
+    const qs = params.toString();
+    const url = `/api/torrent/stream/${torrentData.torrentHash}/${torrentData.selectedFileIndex}${qs ? `?${qs}` : ''}`;
     audioElement.src = url;
     if (streamTimeout) clearTimeout(streamTimeout);
     streamTimeout = setTimeout(() => {
@@ -351,7 +376,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       // WebRTC unavailable → go straight to the server stream fallback.
       if (typeof window !== 'undefined' && !(window.RTCPeerConnection || (window as any).mozRTCPeerConnection || (window as any).webkitRTCPeerConnection)) {
-        streamViaServer(torrentData);
+        streamViaServer(torrentData, track);
         return;
       }
 
@@ -363,28 +388,44 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           (t: any) => t.infoHash?.toLowerCase() === torrentData.torrentHash.toLowerCase()
         );
 
-        const torrent = existing ?? await new Promise<any>((resolve, reject) => {
-          const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
-          try {
-            const source = torrentData.torrentFile
-              ? base64ToBytes(torrentData.torrentFile)
-              : torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
-            currentClient.add(source, { strategy: 'sequential' }, (t: any) => {
-              clearTimeout(timeout);
-              if (torrentData.torrentFile) addWebRtcTrackers(t);
-              resolve(t);
-            });
-          } catch (err) {
-            clearTimeout(timeout);
-            reject(err);
+        let torrent: any;
+        if (existing) {
+          // Warmed magnet torrent may still be fetching metadata: give P2P its
+          // full window instead of instantly falling back to the server stream.
+          if (!(existing.files && existing.files.length > 0)) {
+            try {
+              await waitForTorrentMetadata(existing);
+            } catch (err) {
+              console.warn('[player] Warmed torrent metadata timeout, falling back:', err);
+              streamViaServer(torrentData, track);
+              return;
+            }
           }
-        });
+          torrent = existing;
+        } else {
+          torrent = await new Promise<any>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
+            try {
+              const source = torrentData.torrentFile
+                ? base64ToBytes(torrentData.torrentFile)
+                : torrentData.magnetUri || `magnet:?xt=urn:btih:${torrentData.torrentHash}`;
+              currentClient.add(source, { strategy: 'sequential' }, (t: any) => {
+                clearTimeout(timeout);
+                if (torrentData.torrentFile) addWebRtcTrackers(t);
+                resolve(t);
+              });
+            } catch (err) {
+              clearTimeout(timeout);
+              reject(err);
+            }
+          });
+        }
 
-        startP2P(torrent, torrentData.selectedFileIndex, () => streamViaServer(torrentData));
+        startP2P(torrent, torrentData.selectedFileIndex, track, () => streamViaServer(torrentData, track));
       } catch (err) {
         console.warn('[player] P2P failed, falling back to server stream:', err);
         attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
-        streamViaServer(torrentData);
+        streamViaServer(torrentData, track);
       }
     },
 
