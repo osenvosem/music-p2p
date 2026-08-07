@@ -41,6 +41,8 @@ The server proxies all metadata requests to `metadata-service` (:5555) via `meta
 When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metadata service unavailable' }`.
 
 - Artist discography is categorized by release-group type in `packages/metadata-service/src/artist.ts` (`categorizeReleaseGroup`): secondary type wins over primary (Live > Compilation > Remix > DJ-mix > Mixtape/Street > Demo > Spokenword > Interview > Audiobook > Audio drama > Field recording); untagged/unknown → `other`. Each `Album` in a discography carries a `type` slug (`album|ep|single|live|compilation|soundtrack|demo|remix|djmix|mixtape|spokenword|interview|audiobook|broadcast|other`); `ArtistPage.tsx` groups by it into fixed-order sections (Albums → EPs → Singles → Live albums → … → Other).
+- Search ranks results by relevance, not alphabetically: primary queries order by exact match → prefix → `pg_trgm word_similarity(query, name)` → name; the multi-term fallback (e.g. "battery metallica") scores each term against the title AND the artist name plus an exact-title bonus, so the real "Battery"/Metallica surfaces above covers/mashups.
+- The artist header image is the cover of the first **studio** album (by year) that has art (`getArtist` in `packages/metadata-service/src/artist.ts`), falling back to any covered album — the earlier behavior (earliest album, often a demo/bootleg) left most band headers empty.
 
 ## Client quirks
 
@@ -65,6 +67,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - Express ETag disabled (`app.disable('etag')`). Search responses set `Cache-Control: no-cache`.
 - `.env` loaded via `dotenv/config` at import time (no manual `dotenv.config()` call).
 - Cached torrent selection (`scoreTorrentForAlbum` in `src/services/torrent.ts`) scores torrent names by album-title match, not just keyword presence + seeders — this fixes self-titled albums (e.g. Metallica's "Metallica") picking the wrong higher-seeded album. Fallback test seeds torrents directly into the temp-dir test DB.
+- `doSearch` persists each release's non-magnet `downloadUrl` into `torrents.download_url`, and `cacheTorrentFileForHash` (`src/services/prowlarr.ts`) backfills the base64 `torrent_file` from it (fire-and-forget from `/play`'s `buildResponse` and all three `/preload` paths) — so a second play of an album gets instant P2P metadata instead of a swarm round-trip.
 - `track_torrent_map` lookups must use `getTrackTorrentLink()` from `src/services/metadata.ts` — raw `sqlite.prepare` rows return snake_case columns (`torrent_hash`, `file_index`), so casting to camelCase silently fails.
 - Server DB tests run against a temp dir via `packages/server/vitest.setup.ts` (`MUSIC_P2P_DATA_DIR` pointed at `os.tmpdir()`), so they never touch the real DB. Vitest runs test files serially (`fileParallelism: false`) because those tests share that one temp SQLite file (via `dbPathReset()`).
 - `dbPathReset()` unlinks the DB file while a running dev server holds it open — the server keeps writing to the orphaned inode, so `sqlite3` CLI reads show stale/empty data. After running the server test suite, touch `packages/server/src/app.ts` to force a tsx watch restart and re-sync the DB handle.
