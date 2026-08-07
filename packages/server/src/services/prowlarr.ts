@@ -176,7 +176,7 @@ export async function cacheTorrentFileForHash(hash: string): Promise<void> {
   if (row.torrentFile) return;
   if (!row.downloadUrl) return;
   const data = await downloadAndCacheTorrentFile(row.downloadUrl);
-  if (data?.buffer) {
+  if (data?.buffer && data.hash === hash.toLowerCase()) {
     db.update(schema.torrents).set({ torrentFile: data.buffer.toString('base64') })
       .where(eq(schema.torrents.hash, hash.toLowerCase())).run();
     log.info({ hash, bytes: data.buffer.length }, 'Backfilled cached .torrent file');
@@ -238,7 +238,7 @@ async function doSearch(
               seeders: release.seeders ?? 0,
               leechers: release.leechers ?? 0,
               torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : existing.torrentFile,
-              downloadUrl,
+              downloadUrl: downloadUrl ?? existing.downloadUrl,
             }).where(eq(schema.torrents.hash, hash)).run();
           } else {
             // Cache .torrent file in DB for instant seeding
@@ -286,7 +286,7 @@ async function doSearch(
           size: release.size,
           seeders: release.seeders ?? 0,
           leechers: release.leechers ?? 0,
-          downloadUrl,
+          downloadUrl: downloadUrl ?? existing.downloadUrl,
         }).where(eq(schema.torrents.hash, hash)).run();
       } else {
         db.insert(schema.torrents).values({

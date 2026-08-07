@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import axios from 'axios';
+import parseTorrent from 'parse-torrent';
 import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 
@@ -25,7 +26,8 @@ describe('cacheTorrentFileForHash', () => {
   afterEach(() => { closeDb(); });
 
   it('downloads and caches a .torrent file when a downloadUrl exists', async () => {
-    const hash = 'c'.repeat(40);
+    const parsed = await parseTorrent(torrentBuffer());
+    const hash = typeof parsed.infoHash === 'string' ? parsed.infoHash.toLowerCase() : '';
     getDb().insert(schema.torrents).values({
       hash, name: 'Artist - Album [MP3 320]', size: 10, seeders: 1, leechers: 0,
       magnetUri: `magnet:?xt=urn:btih:${hash}`,
@@ -40,6 +42,24 @@ describe('cacheTorrentFileForHash', () => {
 
     const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
     expect(row!.torrentFile).not.toBeNull();
+  });
+
+  it('does not cache a .torrent file whose extracted hash mismatches the row hash', async () => {
+    const hash = 'e'.repeat(40);
+    getDb().insert(schema.torrents).values({
+      hash, name: 'Artist - Album [MP3 320]', size: 10, seeders: 1, leechers: 0,
+      magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      downloadUrl: 'http://prowlarr:9696/3/download?link=x',
+      metadataSource: 'prowlarr',
+    }).run();
+
+    (axios.get as any).mockResolvedValue({ status: 200, headers: {}, data: torrentBuffer() });
+
+    const { cacheTorrentFileForHash } = await import('../src/services/prowlarr.js');
+    await cacheTorrentFileForHash(hash);
+
+    const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
+    expect(row!.torrentFile).toBeNull();
   });
 
   it('does nothing when no downloadUrl is stored', async () => {

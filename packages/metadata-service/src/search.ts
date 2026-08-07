@@ -158,7 +158,7 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
     if (terms.length >= 2) {
       try {
         const patterns = terms.map((t) => `%${t}%`);
-        const [first, ...rest] = patterns;
+        const [, ...rest] = patterns;
         const n = terms.length;
         const scoreExpr = (col: string) =>
           `(${terms.map((_, i) => `word_similarity($${n + i + 1}, ${col})`).join(' + ')}) + (lower(${col}) = lower($${n + 1}))::int * 2`;

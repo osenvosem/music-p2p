@@ -221,7 +221,7 @@ describe('getArtist (pool mocked)', () => {
       'FROM musicbrainz.artist ': [artistRow],
       'FROM musicbrainz.artist_alias': [],
       'FROM musicbrainz.release_group': [
-        { ...discRow1973, gid: MLOR_GID, name: 'A Momentary Lapse of Reason', first_release_date_year: 1987, primary_type: 'Live' }, // has_cover but not studio
+        { ...discRow1973, gid: MLOR_GID, name: 'A Momentary Lapse of Reason', first_release_date_year: 1970, primary_type: 'Live' }, // has_cover but not studio
         discRow1973, // studio, 1973
       ],
     });
