@@ -454,6 +454,11 @@ it('migrates a legacy packages/data DB to the resolved data dir on first open', 
     for (const [src, bak] of backups) {
       fs.copyFileSync(bak, src);
     }
+    // Remove the seeded main DB when no real DB pre-existed it (nothing to
+    // restore) so a fresh clone doesn't keep a fake legacy DB behind.
+    if (!backups.has(legacyPath) && fs.existsSync(legacyPath)) {
+      fs.rmSync(legacyPath, { force: true });
+    }
     // Remove any -wal/-shm residue the seed created (it wasn't backed up).
     for (const suffix of ['-wal', '-shm']) {
       const leftover = legacyPath + suffix;
