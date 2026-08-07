@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import { normalizeTrackTitle as sharedNormalize } from '@music-p2p/shared';
 import { normalizeTrackTitle } from '../src/services/matching.js';
 import { scoreTorrentForAlbum, findMatchingFileIndex } from '../src/services/torrent.js';
+
+describe('matching exported from @music-p2p/shared', () => {
+  it('exposes normalizeTrackTitle', () => {
+    expect(sharedNormalize('01 - Hello World.mp3')).toBe('hello world');
+  });
+});
 
 describe('normalizeTrackTitle (consolidated)', () => {
   it('strips audio extensions', () => {
