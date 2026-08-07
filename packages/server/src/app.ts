@@ -10,7 +10,6 @@ import { artistRouter } from './routes/artist.js';
 import { coverArtRouter } from './routes/coverArt.js';
 import { initDb } from './db/index.js';
 import { getActiveHashes, getTorrentStatus } from './services/webtorrent-server.js';
-import { createSignalingServer } from './services/signaling.js';
 import { logger } from './logger.js';
 
 // Prevent server crashes from unhandled stream errors
@@ -46,9 +45,6 @@ app.get('/api/torrent/status', (_req, res) => {
   const hashes = getActiveHashes();
   res.json(hashes.map((h) => getTorrentStatus(h)).filter(Boolean));
 });
-
-// WebSocket signaling for P2P peer discovery
-createSignalingServer(server);
 
 server.listen(PORT, () => {
   logger.info({ port: PORT }, 'Server running');
