@@ -149,6 +149,7 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_album_torrent_map_lookup ON album_torrent_map(album_title, artist_name);
     CREATE INDEX IF NOT EXISTS idx_torrents_artist_id ON torrents(artist_id);
     CREATE INDEX IF NOT EXISTS idx_torrents_scope ON torrents(scope);
+    CREATE INDEX IF NOT EXISTS idx_torrents_seeders ON torrents(seeders);
     CREATE INDEX IF NOT EXISTS idx_album_torrent_map_album_id ON album_torrent_map(album_id);
     CREATE INDEX IF NOT EXISTS idx_album_torrent_map_torrent_hash ON album_torrent_map(torrent_hash);
     CREATE INDEX IF NOT EXISTS idx_track_torrent_map_track_id ON track_torrent_map(track_id);

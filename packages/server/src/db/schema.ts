@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
 
 export const artists = sqliteTable('artists', {
   id: text('id').primaryKey(),
@@ -10,7 +11,11 @@ export const artists = sqliteTable('artists', {
   musicbrainzId: text('musicbrainz_id'),
   discogsId: text('discogs_id'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_artists_name').on(t.name),
+  index('idx_artists_musicbrainz').on(t.musicbrainzId),
+  index('idx_artists_discogs').on(t.discogsId),
+]);
 
 export const albums = sqliteTable('albums', {
   id: text('id').primaryKey(),
@@ -26,7 +31,13 @@ export const albums = sqliteTable('albums', {
   musicbrainzId: text('musicbrainz_id'),
   discogsId: text('discogs_id'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_albums_artist_id').on(t.artistId),
+  index('idx_albums_title').on(t.title),
+  index('idx_albums_artist_name').on(t.artistName),
+  index('idx_albums_musicbrainz').on(t.musicbrainzId),
+  index('idx_albums_discogs').on(t.discogsId),
+]);
 
 export const tracks = sqliteTable('tracks', {
   id: text('id').primaryKey(),
@@ -40,7 +51,10 @@ export const tracks = sqliteTable('tracks', {
   magnetUri: text('magnet_uri'),
   torrentHash: text('torrent_hash'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_tracks_album_id').on(t.albumId),
+  index('idx_tracks_title').on(t.title),
+]);
 
 export const torrents = sqliteTable('torrents', {
   hash: text('hash').primaryKey(),
@@ -59,7 +73,13 @@ export const torrents = sqliteTable('torrents', {
   artistName: text('artist_name'),
   artistId: text('artist_id').references(() => artists.id),
   cachedAt: text('cached_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_torrents_artist').on(t.artistName),
+  index('idx_torrents_album').on(t.albumTitle),
+  index('idx_torrents_artist_id').on(t.artistId),
+  index('idx_torrents_scope').on(t.scope),
+  index('idx_torrents_seeders').on(t.seeders),
+]);
 
 export const albumTorrentMap = sqliteTable('album_torrent_map', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -78,7 +98,13 @@ export const albumTorrentMap = sqliteTable('album_torrent_map', {
   albumFileStart: integer('album_file_start'),
   albumFileEnd: integer('album_file_end'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_album_torrent_map_lookup').on(t.albumTitle, t.artistName),
+  index('idx_album_torrent_map_album_id').on(t.albumId),
+  index('idx_album_torrent_map_torrent_hash').on(t.torrentHash),
+  uniqueIndex('uq_album_torrent_map_lookup').on(t.albumTitle, t.artistName, t.trackTitle),
+  uniqueIndex('uq_album_torrent_map_lookup_null').on(t.albumTitle, t.artistName).where(sql`track_title IS NULL`),
+]);
 
 export const trackTorrentMap = sqliteTable('track_torrent_map', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -88,4 +114,8 @@ export const trackTorrentMap = sqliteTable('track_torrent_map', {
   magnetUri: text('magnet_uri'),
   metadataSource: text('metadata_source').default('unknown'),
   createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
-});
+}, (t) => [
+  index('idx_track_torrent_map_track_id').on(t.trackId),
+  index('idx_track_torrent_map_torrent_hash').on(t.torrentHash),
+  uniqueIndex('uq_track_torrent_map_track_id').on(t.trackId),
+]);
