@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 import { resolvePlayResponse } from '../src/services/playback.js';
 
@@ -108,7 +109,7 @@ describe('resolvePlayResponse', () => {
     expect(addTorrent).toHaveBeenCalled();      // fire-and-forget seeding still kicked off
   });
 
-  it('awaits a bounded seed only when no file list is cached', async () => {
+  it('uses live files when the torrent is already active', async () => {
     const hash = 'c'.repeat(40);
     insertTorrent(hash, { albumTitle: 'Album', artistName: 'Artist' });
     getDb().insert(schema.albumTorrentMap).values({
@@ -146,6 +147,53 @@ describe('resolvePlayResponse', () => {
 
     expect(res).not.toBeNull();
     expect(res!.selectedFileIndex).toBe(1);
+  });
+
+  it('returns immediately with the cached file list when seeding is still in progress', async () => {
+    const hash = 'e'.repeat(40);
+    insertTorrent(hash, { albumTitle: 'Album', artistName: 'Artist' });
+    getDb().insert(schema.albumTorrentMap).values({
+      albumTitle: 'Album', artistName: 'Artist', trackTitle: 'Track One',
+      torrentHash: hash, magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      metadataSource: 'cache',
+    }).run();
+    getActiveTorrentFiles.mockReturnValue(null);        // not active
+    addTorrent.mockReturnValue(new Promise(() => {}));  // never resolves
+
+    const res = await resolvePlayResponse({
+      trackId: 't3', albumId: 'a1', trackTitle: 'Track One', artist: 'Artist', albumTitle: 'Album', trackPosition: 1,
+    });
+
+    expect(res).not.toBeNull();
+    expect(res!.selectedFileIndex).toBe(0); // synthetic filesList index
+    expect(addTorrent).toHaveBeenCalled();  // fire-and-forget seeding still kicked off
+  });
+
+  it('persists the real file list once background seeding completes', async () => {
+    const hash = 'f'.repeat(40);
+    insertTorrent(hash, { albumTitle: 'Album', artistName: 'Artist' });
+    getDb().insert(schema.albumTorrentMap).values({
+      albumTitle: 'Album', artistName: 'Artist', trackTitle: 'Track One',
+      torrentHash: hash, magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      metadataSource: 'cache',
+    }).run();
+    getActiveTorrentFiles.mockReturnValueOnce(null).mockReturnValueOnce([
+      { path: 'Artist - Album - 01 Track One.mp3', size: 100000, index: 0 },
+      { path: 'Artist - Album - 02 Track Two.mp3', size: 100000, index: 1 },
+    ]);
+    addTorrent.mockResolvedValue(undefined);
+
+    const res = await resolvePlayResponse({
+      trackId: 't3', albumId: 'a1', trackTitle: 'Track One', artist: 'Artist', albumTitle: 'Album', trackPosition: 1,
+    });
+
+    await new Promise((r) => setImmediate(r)); // flush the async cache-back
+    const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
+    expect(res).not.toBeNull();
+    expect(row!.realFileList).toBe(JSON.stringify([
+      { path: 'Artist - Album - 01 Track One.mp3', size: 100000, index: 0 },
+      { path: 'Artist - Album - 02 Track Two.mp3', size: 100000, index: 1 },
+    ]));
   });
 
   it('returns null when no torrent can be resolved', async () => {

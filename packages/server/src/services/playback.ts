@@ -10,7 +10,6 @@ import type { PlayRequest, PlayResponse } from '@music-p2p/shared';
 import { createChild } from '../logger.js';
 
 const log = createChild('playback');
-const SEED_BOUND_MS = 30000;
 
 interface TorrentRow {
   hash: string;
@@ -45,33 +44,28 @@ async function buildResponse(
     const live = getActiveTorrentFiles(torrent.hash);
     if (live && live.length > 0) {
       files = live;
-      selectedFileIndex = findFileIndex(live, trackTitle, trackPosition);
+      selectedFileIndex = knownFileIndex ?? findFileIndex(live, trackTitle, trackPosition);
       setFilePriority(torrent.hash, selectedFileIndex);
       if (!torrent.realFileList) {
         getDb().update(schema.torrents).set({ realFileList: JSON.stringify(live) })
           .where(eq(schema.torrents.hash, torrent.hash)).run();
       }
-    } else if (torrent.realFileList) {
+    } else {
       if (knownFileIndex === undefined) {
         selectedFileIndex = findFileIndex(files, trackTitle, trackPosition);
       }
-    } else if (knownFileIndex === undefined) {
-      // No cached file list and the torrent isn't active: bounded wait to learn
-      // the real files so the client gets a correct track index.
-      try {
-        await Promise.race([
-          seedPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('seed timeout')), SEED_BOUND_MS)),
-        ]);
+      // Answer immediately with the best-known list; the client resolves the
+      // real index from its own torrent files. Cache realFileList once the
+      // background seed learns the real files so future requests are warm.
+      seedPromise.then(() => {
         const learned = getActiveTorrentFiles(torrent.hash);
-        if (learned && learned.length > 0) {
-          files = learned;
-          selectedFileIndex = findFileIndex(learned, trackTitle, trackPosition);
-          setFilePriority(torrent.hash, selectedFileIndex);
-          getDb().update(schema.torrents).set({ realFileList: JSON.stringify(learned) })
-            .where(eq(schema.torrents.hash, torrent.hash)).run();
+        if (learned && learned.length > 0 && !getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, torrent.hash)).get()?.realFileList) {
+          try {
+            getDb().update(schema.torrents).set({ realFileList: JSON.stringify(learned) })
+              .where(eq(schema.torrents.hash, torrent.hash)).run();
+          } catch { /* ignore */ }
         }
-      } catch { /* seeding continues in background via seedPromise */ }
+      });
     }
   }
 
