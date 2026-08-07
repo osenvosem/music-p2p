@@ -194,6 +194,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     }, { once: false });
 
     currentAudio.addEventListener('error', () => {
+      if (streamTimeout) { clearTimeout(streamTimeout); streamTimeout = null; }
       if (audioElement === currentAudio && get().loading && !get().isPlaying) {
         if (p2pFallback) {
           console.warn('[player] P2P stream error, falling back to server stream');
@@ -263,10 +264,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         p2pFallback = null;
         clearStatsCollection();
         set({ torrentStats: null });
-        try {
-          const currentClient = get().client;
-          if (currentClient && torrent.infoHash) currentClient.remove(torrent, { destroy: true });
-        } catch { /* ignore */ }
+        // Keep the (still-fetching) torrent alive so stats keep reporting and
+        // a later resolve is reusable — don't destroy it.
+        attachStatsWhenReady(torrent.infoHash, resolvedIndex);
         fallback();
       }
     }, P2P_CANPLAY_TIMEOUT);

@@ -321,4 +321,33 @@ describe('P2P playback + torrent stats', () => {
     expect(file2.streamTo).toHaveBeenCalled();  // title/position beats selectedFileIndex 0
     expect(file1.streamTo).not.toHaveBeenCalled();
   });
+
+  it('keeps the torrent alive and shows swarm stats when P2P stalls past the canplay timeout', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const torrent = {
+      infoHash: 'abc', ready: true, name: 'Album', files: [file],
+      numPeers: 1, downloadSpeed: 1024, uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}], bitfield: { buffer: { length: 1 } }, wires: [seederWire()],
+    };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      cb(torrent);
+      return torrent;
+    });
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(file.streamTo).toHaveBeenCalled();
+
+    // canplay never fires -> P2P_CANPLAY_TIMEOUT (15s)
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(FakeAudio.lastInstance?.src).toContain('/api/torrent/stream/abc/0');
+    expect(FakeWebTorrent.lastInstance?.torrents).toContain(torrent); // not removed
+    expect(remove).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().torrentStats).toEqual({ numPeers: 1, numSeeders: 1, downloadSpeed: 1024, uploadSpeed: 0 });
+
+    FakeAudio.lastInstance?.trigger('canplay');
+    await playPromise;
+    expect(usePlayerStore.getState().loading).toBe(false);
+  });
 });
