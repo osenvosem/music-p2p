@@ -12,6 +12,8 @@ export function normalizeTrackTitle(title: string): string {
     .toLowerCase()
     .replace(/'|"|[\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u201F\u2032\u2033\u00B4\u0060\u2035\u2036\u02B9\u02BA\u02BC\u02C8\u02DD]/g, '')
     .replace(/&(rsquo|lsquo|ldquo|rdquo|quot|apos|#39|#8217|#8216);/g, '')
+    .replace(/\u2026/g, '...')
+    .replace(/\.{2,}/g, ' ')
     .replace(/\([^)]*\)/g, '')
     .replace(/\b\d+\s*[\.\-]\s*/g, '')
     .replace(/[\-_]/g, ' ')
@@ -134,17 +136,36 @@ export function findFileIndex(
   const stripped = mp3Files.map((f) => ({
     file: f,
     name: normalizeTrackTitle(f.path.slice(commonPrefix.length)),
+    // Leading track number from the raw basename, e.g. "01 Song.mp3" -> "1".
+    number: (() => {
+      const base = f.path.slice(commonPrefix.length).replace(/\.(mp3|flac|m4a|aac|ogg|wav|ape|opus)$/i, '');
+      const m = base.match(/^\s*(\d{1,3})\s*[\.\-_)]\s*/);
+      return m ? m[1].replace(/^0+/, '') : null;
+    })(),
   }));
 
   if (trackPosition && trackPosition > 0) {
     const wanted = String(trackPosition);
-    const byNum = stripped.find((s) => s.name.startsWith(wanted + ' ') || s.name.startsWith(wanted + '.') || s.name.startsWith(wanted + '-') || s.name.startsWith(wanted + '_'));
-    if (byNum) return byNum.file.index;
-  }
+    const normalized = normalizeTrackTitle(trackTitle);
 
-  const normalized = normalizeTrackTitle(trackTitle);
-  const byTitle = stripped.find((s) => s.name.includes(normalized) || normalized.includes(s.name));
-  if (byTitle) return byTitle.file.index;
+    // Best match: both the leading track number AND the title agree. This
+    // disambiguates multi-disc sets where the same track number repeats on
+    // every disc (e.g. "CD1/02 Song" vs "CD2/02 Other Song").
+    const byNumAndTitle = stripped.find(
+      (s) => s.number === wanted && (s.name.includes(normalized) || normalized.includes(s.name))
+    );
+    if (byNumAndTitle) return byNumAndTitle.file.index;
+
+    const byNum = stripped.find((s) => s.number === wanted);
+    if (byNum) return byNum.file.index;
+
+    const byTitle = stripped.find((s) => s.name.includes(normalized) || normalized.includes(s.name));
+    if (byTitle) return byTitle.file.index;
+  } else {
+    const normalized = normalizeTrackTitle(trackTitle);
+    const byTitle = stripped.find((s) => s.name.includes(normalized) || normalized.includes(s.name));
+    if (byTitle) return byTitle.file.index;
+  }
 
   if (trackPosition && trackPosition > 0) {
     const posIndex = Math.min(trackPosition - 1, mp3Files.length - 1);

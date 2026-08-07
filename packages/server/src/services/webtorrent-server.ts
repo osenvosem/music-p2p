@@ -181,6 +181,49 @@ export function decodeCachedTorrentFile(value: string | null | undefined): Buffe
   }
 }
 
+// Dead WebRTC trackers stripped from torrent announce lists before the cached
+// .torrent file is handed to the client, so the browser doesn't try to connect
+// to them (spamming console errors on every torrent). tracker.btorrent.xyz is
+// down (Cloudflare 525/301) and was removed from the tracker list; cached
+// .torrent files baked before that removal still carry it in announce-list.
+const DEAD_WEBRTC_TRACKERS = new Set(['wss://tracker.btorrent.xyz']);
+
+function isDeadTracker(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  return DEAD_WEBRTC_TRACKERS.has(url.replace(/\/+$/, '').toLowerCase());
+}
+
+// Returns a base64 .torrent file with dead trackers filtered out of the
+// announce/announce-list. Falls back to the original value when parsing or
+// re-encoding fails, so a sanitization hiccup never breaks playback.
+export async function sanitizeTorrentFile(value: string | null | undefined): Promise<string | null> {
+  const buf = decodeCachedTorrentFile(value);
+  if (!buf) return value ?? null;
+  try {
+    const mod = (await import('parse-torrent')) as unknown as {
+      default: unknown;
+      toTorrentFile: (t: unknown) => Uint8Array;
+    };
+    // parse-torrent ships CJS; interop differs between the Node runtime (named
+    // export + default) and bundlers (top-level named export). Accept both.
+    const parseTorrent = (mod as unknown as { default: (t: unknown) => { announce?: string[] } }).default;
+    const encode = mod.toTorrentFile || (parseTorrent as unknown as { toTorrentFile?: (t: unknown) => Uint8Array }).toTorrentFile;
+    if (typeof parseTorrent !== 'function' || typeof encode !== 'function') return value ?? null;
+
+    const parsed = await parseTorrent(buf);
+    if (!parsed || !Array.isArray(parsed.announce)) return value ?? null;
+    const filtered = parsed.announce.filter((u) => !isDeadTracker(u));
+    if (filtered.length === parsed.announce.length) return value ?? null; // nothing to strip
+    const reencoded = encode({
+      ...parsed,
+      announce: filtered,
+    });
+    return Buffer.from(reencoded).toString('base64');
+  } catch {
+    return value ?? null;
+  }
+}
+
 function getActiveHashes(): string[] {
   return [...activeTorrents.keys()];
 }

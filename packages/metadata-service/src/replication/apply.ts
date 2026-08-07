@@ -52,17 +52,27 @@ export async function applyPacket(
           log.warn({ table: row.table }, 'skipping unknown table');
           continue;
         }
-        const pks = keys.get(`${row.xid}|${row.table}`) || [];
+        const pks = keys.get(table) || keys.get(row.table) || [];
         const [schema, tableName] = table.split('.');
         const quotedTable = `${ident(schema)}.${ident(tableName)}`;
 
+        log.debug({ xid: row.xid, table: row.table, op: row.op }, 'applying row');
         if (row.op === 'i') {
           const data = pick(row.newData, allowed);
           const cols = Object.keys(data);
           if (cols.length === 0) continue;
           const values = cols.map((c) => data[c]);
+          // MusicBrainz mirrors deliberately do NOT have the deferrable unique
+          // constraints (medium_uniq, release_label_uniq,
+          // track_uniq_medium_position) — MB's InitDb.pl skips
+          // CreateConstraints.sql for RT_MIRROR and uses non-unique mirror
+          // indexes instead. Boundary packets (right after a fulldump) can
+          // legitimately re-insert or re-point rows that already exist, so
+          // bare ON CONFLICT DO NOTHING matches upstream ProcessReplicationChanges
+          // --ignore-conflicts: it swallows conflicts on any unique index
+          // (PK, gid, url, etc.) instead of failing the packet.
           await client.query(
-            `INSERT INTO ${quotedTable} (${cols.map(ident).join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')})`,
+            `INSERT INTO ${quotedTable} (${cols.map(ident).join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) ON CONFLICT DO NOTHING`,
             values
           );
         } else if (row.op === 'u') {

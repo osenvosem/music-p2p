@@ -55,9 +55,10 @@ interface PlayTorrentData {
   torrentFile?: string | null;
 }
 
+// btorrent.xyz is dead (Cloudflare 525/301) — removed to stop console error
+// spam on every torrent. openwebtorrent + webtorrent.dev remain healthy.
 const WEBRTC_TRACKER_URLS = [
   'wss://tracker.openwebtorrent.com',
-  'wss://tracker.btorrent.xyz',
   'wss://tracker.webtorrent.dev',
 ];
 
@@ -393,19 +394,49 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
         let torrent: any;
         if (existing) {
-          // Warmed magnet torrent may still be fetching metadata: give P2P its
-          // full window instead of instantly falling back to the server stream.
-          if (!(existing.files && existing.files.length > 0)) {
+          // The warmed torrent may be magnet-only (preload answers before the
+          // server caches the .torrent file) and still fetching metadata. When
+          // the play response carries a cached .torrent file, prefer it: drop
+          // the warm magnet and seed the file for instant metadata. WebTorrent
+          // would otherwise dedup by infoHash and keep the metadata-less magnet.
+          if (torrentData.torrentFile) {
+            const cachedTorrentFile = torrentData.torrentFile;
             try {
-              await waitForTorrentMetadata(existing);
+              currentClient.remove(existing, { destroy: true });
+            } catch { /* ignore */ }
+            try {
+              torrent = await new Promise<any>((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);
+                try {
+                  currentClient.add(base64ToBytes(cachedTorrentFile), { strategy: 'sequential' }, (t: any) => {
+                    clearTimeout(timeout);
+                    addWebRtcTrackers(t);
+                    resolve(t);
+                  });
+                } catch (err) {
+                  clearTimeout(timeout);
+                  reject(err);
+                }
+              });
             } catch (err) {
-              console.warn('[player] Warmed torrent metadata timeout, falling back:', err);
-              attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
-              streamViaServer(torrentData, track);
-              return;
+              console.warn('[player] Cached torrent file failed, waiting on warm torrent:', err);
             }
           }
-          torrent = existing;
+          if (!torrent) {
+            torrent = existing;
+            // Warmed magnet torrent may still be fetching metadata: give P2P its
+            // full window instead of instantly falling back to the server stream.
+            if (!(existing.files && existing.files.length > 0)) {
+              try {
+                await waitForTorrentMetadata(existing);
+              } catch (err) {
+                console.warn('[player] Warmed torrent metadata timeout, falling back:', err);
+                attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
+                streamViaServer(torrentData, track);
+                return;
+              }
+            }
+          }
         } else {
           torrent = await new Promise<any>((resolve, reject) => {
             const timeout = setTimeout(() => reject(new Error('P2P metadata timeout')), P2P_METADATA_TIMEOUT);

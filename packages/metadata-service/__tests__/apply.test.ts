@@ -18,17 +18,18 @@ const columns = new Map<string, Set<string>>([
   ['musicbrainz.artist', new Set(['id', 'gid', 'name', 'sort_name', 'edits_pending'])],
   ['musicbrainz.release', new Set(['id', 'name', 'date_released_year'])],
   ['musicbrainz.track', new Set(['id', 'position', 'length', 'recording'])],
+  ['musicbrainz.release_group_tag', new Set(['release_group', 'tag', 'count', 'last_updated'])],
 ]);
 
 describe('applyPacket', () => {
   it('inserts, updates, and deletes in per-xid transactions', async () => {
     const client = makeClient();
     const rows = parsePendingData([
-      `1\t1\tartist\ti\t\\N\t{"id":5,"gid":"g5","name":"Test Band","sort_name":"Test Band","edits_pending":0}`,
-      `2\t2\trelease\tu\t{"id":7,"name":"Old"}\t{"id":7,"name":"New","date_released_year":2020}`,
-      `2\t3\ttrack\td\t{"id":9}\t\\N`,
+      `1\tartist\ti\t1\t\\N\t{"id":5,"gid":"g5","name":"Test Band","sort_name":"Test Band","edits_pending":0}`,
+      `2\trelease\tu\t1\t{"id":7,"name":"Old"}\t{"id":7,"name":"New","date_released_year":2020}`,
+      `3\ttrack\td\t2\t{"id":9}\t\\N`,
     ].join('\n'));
-    const keys = parsePendingKeys('1\tartist\t["id"]\n2\trelease\t["id"]\n2\ttrack\t["id"]\n');
+    const keys = parsePendingKeys('artist\t{id}\nrelease\t{id}\ntrack\t{id}\n');
     await applyPacket(client as any, rows, keys, columns);
 
     const sqls = client.calls.map((c) => c.sql);
@@ -42,10 +43,10 @@ describe('applyPacket', () => {
   it('skips tables not present in the mirror and strips unknown columns', async () => {
     const client = makeClient();
     const rows = parsePendingData([
-      `1\t1\teditor\ti\t\\N\t{"id":1,"name":"x"}`,
-      `1\t2\tartist\ti\t\\N\t{"id":6,"gid":"g6","name":"Band","sort_name":"Band","edits_pending":0,"not_a_column":"boom"}`,
+      `1\teditor\ti\t1\t\\N\t{"id":1,"name":"x"}`,
+      `2\tartist\ti\t1\t\\N\t{"id":6,"gid":"g6","name":"Band","sort_name":"Band","edits_pending":0,"not_a_column":"boom"}`,
     ].join('\n'));
-    const keys = parsePendingKeys('1\teditor\t["id"]\n1\tartist\t["id"]\n');
+    const keys = parsePendingKeys('editor\t{id}\nartist\t{id}\n');
     await applyPacket(client as any, rows, keys, columns);
 
     const sqls = client.calls.map((c) => c.sql);
@@ -55,13 +56,29 @@ describe('applyPacket', () => {
     expect(insert).not.toContain('not_a_column');
   });
 
+  it('inserts are idempotent — bare ON CONFLICT DO NOTHING (mirrors have no deferrable unique constraints)', async () => {
+    const client = makeClient();
+    const rows = parsePendingData([
+      `1\trelease_group_tag\ti\t1\t\\N\t{"release_group":3752,"tag":1148,"count":1}`,
+    ].join('\n'));
+    const keys = parsePendingKeys('release_group_tag\t{release_group,tag}\n');
+    await applyPacket(client as any, rows, keys, columns);
+
+    const insert = client.calls.find((c) => c.sql.includes('INSERT INTO "musicbrainz"."release_group_tag"'));
+    expect(insert).toBeTruthy();
+    // MB mirrors skip CreateConstraints.sql (no deferrable unique constraints),
+    // so bare ON CONFLICT DO NOTHING works everywhere — matching upstream
+    // ProcessReplicationChanges --ignore-conflicts.
+    expect(insert!.sql).toContain('ON CONFLICT DO NOTHING');
+  });
+
   it('uses parameterized queries — malicious values are bound params, not SQL text', async () => {
     const client = makeClient();
     const maliciousValue = "'; DROP TABLE artist;--";
     const rows = parsePendingData([
-      `1\t1\trelease\tu\t{"id":1}\t{"id":1,"name":"${maliciousValue}"}`,
+      `1\trelease\tu\t1\t{"id":1}\t{"id":1,"name":"${maliciousValue}"}`,
     ].join('\n'));
-    const keys = parsePendingKeys('1\trelease\t["id"]\n');
+    const keys = parsePendingKeys('release\t{id}\n');
     await applyPacket(client as any, rows, keys, columns);
 
     const call = client.calls.find((c) => c.sql.includes('UPDATE'));
@@ -79,9 +96,9 @@ describe('applyPacket', () => {
   it('wraps all DML in SET CONSTRAINTS DEFERRED/IMMEDIATE', async () => {
     const client = makeClient();
     const rows = parsePendingData([
-      `1\t1\tartist\ti\t\\N\t{"id":1}`,
+      `1\tartist\ti\t1\t\\N\t{"id":1}`,
     ].join('\n'));
-    const keys = parsePendingKeys('1\tartist\t["id"]\n');
+    const keys = parsePendingKeys('artist\t{id}\n');
     await applyPacket(client as any, rows, keys, columns);
 
     const sqls = client.calls.map((c) => c.sql);
@@ -101,9 +118,9 @@ describe('applyPacket', () => {
     };
 
     const rows = parsePendingData([
-      `1\t1\tartist\ti\t\\N\t{"id":1}`,
+      `1\tartist\ti\t1\t\\N\t{"id":1}`,
     ].join('\n'));
-    const keys = parsePendingKeys('1\tartist\t["id"]\n');
+    const keys = parsePendingKeys('artist\t{id}\n');
 
     await expect(applyPacket(client as any, rows, keys, columns)).rejects.toThrow('constraint violation');
 

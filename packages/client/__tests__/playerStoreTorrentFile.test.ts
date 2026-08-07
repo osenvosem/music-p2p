@@ -74,7 +74,6 @@ describe('playTrack with a cached .torrent file', () => {
     expect(Buffer.from(source as ArrayBuffer).length).toBeGreaterThan(0);
     expect(file.streamTo).toHaveBeenCalled();
     expect(addTracker).toHaveBeenCalledWith('wss://tracker.openwebtorrent.com');
-    expect(addTracker).toHaveBeenCalledWith('wss://tracker.btorrent.xyz');
     expect(addTracker).toHaveBeenCalledWith('wss://tracker.webtorrent.dev');
   });
 

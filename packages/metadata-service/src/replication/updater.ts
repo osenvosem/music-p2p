@@ -20,14 +20,20 @@ export interface PacketFiles {
   keys: Map<string, string[]>;
 }
 
+function packetDir(dir: string): string {
+  // MusicBrainz packages pending_* files under mbdump/ in replication tarballs.
+  return fs.existsSync(path.join(dir, 'mbdump')) ? path.join(dir, 'mbdump') : dir;
+}
+
 export function readPacketFiles(dir: string): PacketFiles {
+  const base = packetDir(dir);
   const readInt = (name: string) => Number(fs.readFileSync(path.join(dir, name), 'utf8').trim());
   return {
     schemaSequence: readInt('SCHEMA_SEQUENCE'),
     replicationSequence: readInt('REPLICATION_SEQUENCE'),
     timestamp: fs.readFileSync(path.join(dir, 'TIMESTAMP'), 'utf8').trim(),
-    rows: parsePendingData(fs.readFileSync(path.join(dir, 'pending_data'), 'utf8')),
-    keys: parsePendingKeys(fs.readFileSync(path.join(dir, 'pending_keys'), 'utf8')),
+    rows: parsePendingData(fs.readFileSync(path.join(base, 'pending_data'), 'utf8')),
+    keys: parsePendingKeys(fs.readFileSync(path.join(base, 'pending_keys'), 'utf8')),
   };
 }
 

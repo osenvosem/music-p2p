@@ -7,15 +7,15 @@ import { getSavedTorrentLink } from '../services/metadata.js';
 import { resolvePlayResponse } from '../services/playback.js';
 import { raceWithTimeout } from '../utils/raceWithTimeout.js';
 import { getDb, schema } from '../db/index.js';
-import { addTorrent, isAvailable, getActiveTorrentFiles, getActiveHashes, addWebRTCTrackers, setFilePriority, preloadFiles } from '../services/webtorrent-server.js';
+import { addTorrent, isAvailable, getActiveTorrentFiles, getActiveHashes, addWebRTCTrackers, setFilePriority, preloadFiles, sanitizeTorrentFile } from '../services/webtorrent-server.js';
 import type { PlayRequest } from '@music-p2p/shared';
 import { createChild } from '../logger.js';
 
 const log = createChild('torrent');
 
-function preloadRow(hash: string): { magnetUri: string | null; torrentFile: string | null } {
+async function preloadRow(hash: string): Promise<{ magnetUri: string | null; torrentFile: string | null }> {
   const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
-  return { magnetUri: row?.magnetUri ?? null, torrentFile: row?.torrentFile ?? null };
+  return { magnetUri: row?.magnetUri ?? null, torrentFile: await sanitizeTorrentFile(row?.torrentFile) };
 }
 
 const router: RouterType = Router();
@@ -51,12 +51,12 @@ router.post('/preload', async (req: Request, res: Response) => {
     if (cachedTorrent) {
       const hash = cachedTorrent.torrentHash.toLowerCase();
       if (getActiveHashes().includes(hash)) {
-        return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash, ...preloadRow(cachedTorrent.torrentHash) });
+        return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash, ...(await preloadRow(cachedTorrent.torrentHash)) });
       }
       // Cached link exists but the torrent isn't active: seed it in the
       // background and answer without re-searching Prowlarr (the search that
       // cached this link already persisted the torrent row).
-      const pre = preloadRow(hash);
+      const pre = await preloadRow(hash);
       if (pre.magnetUri) {
         if (await isAvailable()) {
           addTorrent(addWebRTCTrackers(pre.magnetUri)).catch(() => {});
@@ -99,14 +99,14 @@ router.post('/preload', async (req: Request, res: Response) => {
           }
         }
         preloadFiles(hash, priorityFileIndex);
-        res.json({ status: 'preload-started', torrentHash: hash, ...preloadRow(hash) });
+        res.json({ status: 'preload-started', torrentHash: hash, ...(await preloadRow(hash)) });
       } catch (e) {
         log.warn({ hash, err: (e as Error).message }, 'Preload timed out, continuing in background');
         setFilePriority(hash, 0);
-        res.json({ status: 'preload-background', torrentHash: hash, ...preloadRow(hash) });
+        res.json({ status: 'preload-background', torrentHash: hash, ...(await preloadRow(hash)) });
       }
     } else {
-      res.json({ status: 'no-client', torrentHash: hash, ...preloadRow(hash) });
+      res.json({ status: 'no-client', torrentHash: hash, ...(await preloadRow(hash)) });
     }
   } catch (error) {
     log.error({ err: (error as Error).message }, '/preload error');

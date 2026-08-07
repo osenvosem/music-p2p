@@ -1,9 +1,9 @@
 // WebRTC (wss://) trackers for browser-to-browser and server-to-browser P2P.
-// All three are the "multiple open webtorrent trackers" recommended on
-// https://openwebtorrent.com/ (openwebtorrent + βTorrent + webtorrent.dev).
+// tracker.btorrent.xyz is NOT included: it is dead (Cloudflare 525 / 301,
+// never completes the WebSocket upgrade) and spams console errors on every
+// torrent. openwebtorrent + webtorrent.dev are the remaining healthy ones.
 export const WEBRTC_TRACKERS = [
   'wss%3A%2F%2Ftracker.openwebtorrent.com',
-  'wss%3A%2F%2Ftracker.btorrent.xyz',
   'wss%3A%2F%2Ftracker.webtorrent.dev',
 ];
 

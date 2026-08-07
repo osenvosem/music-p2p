@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { prepareTorrent } from './torrent.js';
 import { searchTorrents, isLive } from './prowlarr.js';
 import { saveTorrentLink, getTrackTorrentLink, getSavedTorrentLink } from './metadata.js';
-import { addTorrent, isAvailable, getActiveTorrentFiles, setFilePriority } from './webtorrent-server.js';
+import { addTorrent, isAvailable, getActiveTorrentFiles, setFilePriority, sanitizeTorrentFile } from './webtorrent-server.js';
 import { addWebRTCTrackers } from './trackers.js';
 import { findFileIndex } from './matching.js';
 import { getDb, schema } from '../db/index.js';
@@ -75,7 +75,7 @@ async function buildResponse(
     files,
     selectedFileIndex,
     magnetUri: addWebRTCTrackers(magnetUri),
-    torrentFile: torrent.torrentFile ?? null,
+    torrentFile: await sanitizeTorrentFile(torrent.torrentFile),
     scope: (torrent.scope as PlayResponse['scope']) ?? 'album',
     isLive: isLive(torrent.name),
   };

@@ -114,6 +114,33 @@ describe('searchMusic (pool mocked)', () => {
     const result = await searchMusic('dark side');
     expect(result.albums[0].year).toBeUndefined();
   });
+
+  it('uses a tokenized AND fallback when the primary search returns nothing', async () => {
+    // Primary path returns no rows for every type; the fallback must be triggered.
+    let fallbackRan = false;
+    const pool = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes('ac.name ILIKE')) {
+          fallbackRan = true;
+          return { rows: [albumRow] };
+        }
+        if (sql.includes('FROM musicbrainz.artist')) return { rows: [] };
+        if (sql.includes('FROM musicbrainz.release_group')) return { rows: [] };
+        if (sql.includes('FROM musicbrainz.recording')) return { rows: [] };
+        return { rows: [] };
+      }),
+    };
+    mockPool(pool);
+
+    const result = await searchMusic('pink dark side of the moon');
+    expect(fallbackRan).toBe(true);
+    expect(result.albums).toHaveLength(1);
+    expect(result.albums[0].name).toBe('The Dark Side of the Moon');
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('ac.name ILIKE'),
+      expect.arrayContaining(['%pink%'])
+    );
+  });
 });
 
 describe('search router', () => {

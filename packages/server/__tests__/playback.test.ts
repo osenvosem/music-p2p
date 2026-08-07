@@ -11,12 +11,16 @@ const { isAvailable, addTorrent, getActiveTorrentFiles, setFilePriority, searchT
   searchTorrents: vi.fn(),
 }));
 
-vi.mock('../src/services/webtorrent-server.js', () => ({
-  isAvailable: () => isAvailable(),
-  addTorrent: (m: string) => addTorrent(m),
-  getActiveTorrentFiles: (h: string) => getActiveTorrentFiles(h),
-  setFilePriority: (h: string, i: number) => setFilePriority(h, i),
-}));
+vi.mock('../src/services/webtorrent-server.js', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../src/services/webtorrent-server.js')>();
+  return {
+    ...mod,
+    isAvailable: () => isAvailable(),
+    addTorrent: (m: string) => addTorrent(m),
+    getActiveTorrentFiles: (h: string) => getActiveTorrentFiles(h),
+    setFilePriority: (h: string, i: number) => setFilePriority(h, i),
+  };
+});
 
 vi.mock('../src/services/prowlarr.js', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../src/services/prowlarr.js')>();

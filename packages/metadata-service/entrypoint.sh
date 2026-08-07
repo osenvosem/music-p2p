@@ -46,6 +46,13 @@ SQL
   # dump load so that COPY is not slowed by per-row index maintenance and
   # FK validation (the track table alone is ~54M rows).
   #
+  # MusicBrainz mirrors do NOT run CreateConstraints.sql (MB's InitDb.pl skips
+  # it for RT_MIRROR) — mirrors keep only non-unique indexes, because boundary
+  # replication packets (right after a fulldump) legitimately re-point rows to
+  # positions already occupied, which the deferrable unique constraints
+  # (medium_uniq, track_uniq_medium_position, release_label_uniq) would reject.
+  # CreateMirrorIndexes.sql provides the non-unique equivalents.
+  #
   # CreateSearchIndexes.sql is intentionally omitted. It builds FTS
   # (to_tsvector) indexes via musicbrainz.mb_simple_tsvector(), whose
   # musicbrainz.mb_simple TEXT SEARCH CONFIGURATION is created only by
@@ -195,7 +202,7 @@ SQL
 
   echo "[entrypoint] creating primary keys, constraints, and indexes..."
   export PGOPTIONS='-c search_path=musicbrainz,public'
-  for f in CreatePrimaryKeys.sql CreateConstraints.sql CreateIndexes.sql; do
+  for f in CreatePrimaryKeys.sql CreateIndexes.sql CreateMirrorIndexes.sql; do
     echo "[entrypoint] running $f"
     psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$DB_SQL_DIR/$f"
   done

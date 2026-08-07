@@ -9,10 +9,13 @@ describe('tracker lists', () => {
     expect(all).not.toContain('demonii');
   });
 
-  it('always includes the open webtorrent trackers from openwebtorrent.com', () => {
-    for (const tracker of ['tracker.openwebtorrent.com', 'tracker.btorrent.xyz', 'tracker.webtorrent.dev']) {
+  it('includes the healthy open webtorrent trackers (btorrent.xyz removed: dead)', () => {
+    for (const tracker of ['tracker.openwebtorrent.com', 'tracker.webtorrent.dev']) {
       expect(WEBRTC_TRACKERS.some((t) => t.includes(tracker))).toBe(true);
     }
+    // btorrent.xyz is dead (Cloudflare 525/301) and was removed to stop
+    // console error spam.
+    expect(WEBRTC_TRACKERS.some((t) => t.includes('btorrent.xyz'))).toBe(false);
   });
 
   it('includes working TCP/UDP trackers', () => {

@@ -300,6 +300,52 @@ describe('P2P playback + torrent stats', () => {
     expect(FakeAudio.lastInstance?.src).not.toContain('/api/torrent/stream');
   });
 
+  it('prefers the cached .torrent file over a metadata-less warmed magnet (drops the magnet, seeds the file)', async () => {
+    const file = { name: '01 Song.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const warmTorrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [] as any[],
+      numPeers: 0,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+      once: vi.fn(),
+    };
+    FakeWebTorrent.lastInstance?.torrents.push(warmTorrent); // warmed magnet, metadata pending
+
+    const fileTorrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [file],
+      numPeers: 2,
+      downloadSpeed: 2048,
+      uploadSpeed: 1024,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [seederWire()],
+    };
+    add.mockImplementation((_src: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      cb(fileTorrent);
+      return fileTorrent;
+    });
+
+    const playPromise = usePlayerStore.getState().playTrack(
+      track, 'Artist', 'Album',
+      { ...torrentData, torrentFile: 'ZDg6YW5ub3VuY2UzMjp3c3M6Ly90cmFja2VyLm9wZW53ZWJ0b3JyZW50LmNvbQ==' },
+      [track]
+    );
+    await playPromise;
+
+    // The metadata-less warm magnet must be dropped, and the .torrent file seeded.
+    expect(remove).toHaveBeenCalledWith(warmTorrent, { destroy: true });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(file.streamTo).toHaveBeenCalled();
+    expect(FakeAudio.lastInstance?.src).not.toContain('/api/torrent/stream');
+  });
+
   it('bails out of a stale warmed-torrent continuation when a newer playTrack takes over', async () => {
     const staleFile = { name: '01 Stale Song.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
     const readyCallbacks: (() => void)[] = [];
