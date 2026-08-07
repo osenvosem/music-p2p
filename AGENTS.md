@@ -57,7 +57,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 
 ## Server quirks
 
-- Prowlarr URL from `PROWLARR_API_URL` and API key from `PROWLARR_API_KEY` env var.
+- Prowlarr URL read via `getProwlarrUrl()` (`PROWLARR_URL || PROWLARR_API_URL`); `.env.example` documents `PROWLARR_URL`. API key from `PROWLARR_API_KEY`.
 - Torrent search filters: MP3 320/V0/V2 only, category 3000-4000, min 1 seeder.
 - `better-sqlite3` allowed to build native code; all other native modules blocked in `pnpm-workspace.yaml`.
 - Express ETag disabled (`app.disable('etag')`). Search responses set `Cache-Control: no-cache`.
@@ -79,6 +79,13 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - webtorrent 3's `torrent.torrentFile` is a `Uint8Array`, so `.toString('base64')` silently returns comma-joined byte output (`Uint8Array.toString` ignores the encoding arg). Always wrap it: `Buffer.from(torrentFile).toString('base64')` (`webtorrent-server.ts`). Reads go through `decodeCachedTorrentFile`, which rejects non-bencode base64 so seeding falls back to magnet; the client's `warmupTorrent` likewise falls back to the magnet URI when a cached `torrent_file` fails to decode.
 - `packages/client/public/sw.min.js` is a copy of webtorrent 3.0.21's `dist/sw.min.js` (do NOT import the 2.5.1 CDN stub — version must match the client's webtorrent dep).
 - i18n: client uses i18next + react-i18next + i18next-browser-languagedetector. 20 locales in `src/i18n/locales/*.json` (en is the source of truth; a parity test in `__tests__/i18n.test.ts` keeps keys in sync). `App.tsx` sets `dir`/`lang` on <html>; `ar` and `ur` are RTL (minimal support via Tailwind logical utilities start-/end-/ms-/ps-/pe-/text-start).
+- WS signaling server removed (dead code; unauthenticated seeding/DoS surface); `ws` dependency dropped.
+- Server hardening: `helmet` (`crossOriginResourcePolicy: 'cross-origin'`, CSP off), `express-rate-limit` (global 300/15min on `/api`+`/cover-art`, 30/15min on `/torrent/play`+`/preload`, `validate.xForwardedForHeader: false`).
+- `uncaughtException` logs then exits (`src/app.ts`).
+- `pruneTorrents` runs on boot, TTL from `TORRENT_CACHE_TTL_DAYS` (default 30); only unreferenced stale torrents are removed.
+- `album_torrent_map` NULL-`track_title` rows deduped by partial unique index `uq_album_torrent_map_lookup_null`; discography-shortcut inserts upsert.
+- `idx_torrents_seeders`; Drizzle `schema.ts` mirrors the raw-SQL indexes.
+- `raceWithTimeout` util used by the stream seed race (losing timer cleared).
 
 ## AGENTS.md notes
 
