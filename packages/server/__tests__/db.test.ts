@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { eq } from 'drizzle-orm';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import Database from 'better-sqlite3';
+import { getDataDir, getDbPath } from '../src/paths.js';
 import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, pruneTorrents, schema } from '../src/db';
 
 describe('Database', () => {
@@ -397,4 +402,37 @@ describe('Database', () => {
     expect(db.select().from(schema.torrents).where(eq(schema.torrents.hash, oldRef)).get()).toBeDefined();
     expect(db.select().from(schema.torrents).where(eq(schema.torrents.hash, fresh)).get()).toBeDefined();
   });
+});
+
+it('migrates a legacy packages/data DB to the resolved data dir on first open', () => {
+  closeDb();
+  dbPathReset();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbp-migrate-'));
+  const legacyDir = path.join(process.cwd(), 'packages', 'data');
+  const legacyPath = path.join(legacyDir, 'music-p2p.db');
+  // Reset any leftovers from a previous run so the seed starts fresh.
+  fs.rmSync(legacyDir, { recursive: true, force: true });
+  fs.mkdirSync(legacyDir, { recursive: true });
+  // Seed a real legacy DB at the old location.
+  const legacy = new Database(legacyPath);
+  legacy.prepare('CREATE TABLE IF NOT EXISTS legacy (id INTEGER PRIMARY KEY)').run();
+  legacy.prepare('INSERT INTO legacy (id) VALUES (1)').run();
+  legacy.close();
+
+  // Point the resolver at a fresh temp root; the legacy file must be copied in.
+  process.env.MUSIC_P2P_DATA_DIR = tmp;
+  const migrated = getDbPath();
+  expect(fs.existsSync(migrated)).toBe(false);
+
+  getDb();
+  closeDb();
+
+  expect(fs.existsSync(migrated)).toBe(true);
+  const check = new Database(migrated);
+  const row = check.prepare('SELECT id FROM legacy').get() as { id: number } | undefined;
+  check.close();
+  expect(row?.id).toBe(1);
+  delete process.env.MUSIC_P2P_DATA_DIR;
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(legacyDir, { recursive: true, force: true });
 });

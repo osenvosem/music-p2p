@@ -1,19 +1,40 @@
 import Database from 'better-sqlite3';
 import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import fs from 'fs';
 import * as schema from './schema.js';
+import { getDbPath } from '../paths.js';
+import { createChild } from '../logger.js';
 
 export { schema };
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const log = createChild('db');
 
-export const DB_PATH = path.join(__dirname, '../../../data/music-p2p.db');
+export const DB_PATH = getDbPath();
 
 let client: Database.Database;
 let db: BetterSQLite3Database<typeof schema>;
+let migrationDone = false;
+
+// One-time migration: copy a legacy repo-local DB (packages/data/music-p2p.db)
+// to the resolved app-data path so existing users don't lose their cache.
+function migrateLegacyDb(target: string): void {
+  if (migrationDone) return;
+  migrationDone = true;
+  if (fs.existsSync(target)) return;
+  const legacy = path.join(process.cwd(), 'packages', 'data', 'music-p2p.db');
+  if (!fs.existsSync(legacy)) return;
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    for (const suffix of ['', '-wal', '-shm']) {
+      const src = legacy + suffix;
+      if (fs.existsSync(src)) fs.copyFileSync(src, target + suffix);
+    }
+    log.info({ from: legacy, to: target }, 'Migrated legacy music-p2p.db');
+  } catch (e) {
+    log.warn({ err: (e as Error).message }, 'Legacy DB migration failed; starting fresh');
+  }
+}
 
 export function dbPathReset(): void {
   if (fs.existsSync(DB_PATH)) {
@@ -27,11 +48,13 @@ export function dbPathReset(): void {
 
 export function getDb(): BetterSQLite3Database<typeof schema> {
   if (!db) {
-    const dbDir = path.dirname(DB_PATH);
+    const dbPath = getDbPath();
+    migrateLegacyDb(dbPath);
+    const dbDir = path.dirname(dbPath);
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    client = new Database(DB_PATH);
+    client = new Database(dbPath);
     client.pragma('journal_mode = WAL');
     client.pragma('foreign_keys = ON');
     db = drizzle({ client, schema });
@@ -292,5 +315,6 @@ export function closeDb(): void {
     client.close();
     client = undefined as unknown as Database.Database;
     db = undefined as unknown as BetterSQLite3Database<typeof schema>;
+    migrationDone = false;
   }
 }
