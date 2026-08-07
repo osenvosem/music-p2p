@@ -180,11 +180,6 @@ describe('getArtist (pool mocked)', () => {
       'FROM musicbrainz.release_group': [discRow1987, discRow1973],
     });
     mockPool(pool);
-    vi.mocked(resolveReleaseGroupCover).mockResolvedValue({
-      releaseGid: 'rel-1',
-      coverId: 5,
-      mimeType: 'image/jpeg',
-    });
 
     const artist = await getArtist(ARTIST_GID);
 
@@ -197,9 +192,8 @@ describe('getArtist (pool mocked)', () => {
     expect(artist!.discography!.map((a) => a.year)).toEqual(['1973', '1987']);
     expect(artist!.discography![0].title).toBe('The Dark Side of the Moon');
 
-    // artist image = cover of the earliest album, via resolveReleaseGroupCover
-    expect(resolveReleaseGroupCover).toHaveBeenCalledWith(DSOTM_GID);
-    expect(artist!.imageUrl).toBe('/cover-art/release/rel-1/250');
+    // artist image = cover of the first covered studio album in the discography
+    expect(artist!.imageUrl).toBe(`/cover-art/release-group/${DSOTM_GID}/250`);
 
     // parameterized: the gid is bound as a param, never spliced into SQL
     const allCalls = pool.query.mock.calls;
@@ -210,16 +204,41 @@ describe('getArtist (pool mocked)', () => {
     expect(allCalls.map(([, params]) => params).flat()).toContain(ARTIST_GID);
   });
 
-  it('leaves imageUrl undefined when the earliest album has no cover', async () => {
+  it('uses the first studio album cover as the artist image', async () => {
+    const pool = fakePool({
+      'FROM musicbrainz.artist ': [artistRow],
+      'FROM musicbrainz.artist_alias': [],
+      'FROM musicbrainz.release_group': [discRow1973], // has_cover: true, type album
+    });
+    mockPool(pool);
+
+    const artist = await getArtist(ARTIST_GID);
+    expect(artist!.imageUrl).toBe(`/cover-art/release-group/${DSOTM_GID}/250`);
+  });
+
+  it('prefers a studio album over an earlier non-studio album with a cover', async () => {
+    const pool = fakePool({
+      'FROM musicbrainz.artist ': [artistRow],
+      'FROM musicbrainz.artist_alias': [],
+      'FROM musicbrainz.release_group': [
+        { ...discRow1973, gid: MLOR_GID, name: 'A Momentary Lapse of Reason', first_release_date_year: 1987, primary_type: 'Live' }, // has_cover but not studio
+        discRow1973, // studio, 1973
+      ],
+    });
+    mockPool(pool);
+
+    const artist = await getArtist(ARTIST_GID);
+    expect(artist!.imageUrl).toBe(`/cover-art/release-group/${DSOTM_GID}/250`);
+  });
+
+  it('leaves imageUrl undefined when no discography album has a cover', async () => {
     mockPool(
       fakePool({
         'FROM musicbrainz.artist ': [artistRow],
         'FROM musicbrainz.artist_alias': [],
-        'FROM musicbrainz.release_group': [discRow1973],
+        'FROM musicbrainz.release_group': [{ ...discRow1973, has_cover: false }],
       })
     );
-    vi.mocked(resolveReleaseGroupCover).mockResolvedValue(null);
-
     const artist = await getArtist(ARTIST_GID);
     expect(artist!.imageUrl).toBeUndefined();
   });

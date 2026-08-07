@@ -1,5 +1,4 @@
 import { getPool } from './db.js';
-import { resolveReleaseGroupCover } from './coverArt.js';
 import { displayName } from './mapping.js';
 import type { Artist, Album, ReleaseType } from '@music-p2p/shared';
 
@@ -141,13 +140,13 @@ export async function getArtist(gid: string): Promise<Artist | null> {
 
   const discography = discRes.rows.map(mapDiscographyRow).sort(byYearThenTitle);
 
-  // Artist image = cover of the earliest album in the discography.
-  let imageUrl: string | undefined;
-  if (discography.length > 0) {
-    const earliest = discography[0];
-    const cover = await resolveReleaseGroupCover(earliest.id);
-    if (cover) imageUrl = `/cover-art/release/${cover.releaseGid}/250`;
-  }
+  // Artist image: first studio album (by year) that has cover art; fall back to
+  // any covered album so the header never uses an artless demo/bootleg.
+  const studioCover = discography
+    .filter((a) => a.type === 'album' && a.imageUrl)
+    .sort(byYearThenTitle);
+  const fallbackCover = discography.filter((a) => a.imageUrl).sort(byYearThenTitle);
+  const imageUrl = (studioCover[0] ?? fallbackCover[0])?.imageUrl;
 
   return {
     id: gid,
