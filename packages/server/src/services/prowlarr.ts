@@ -13,6 +13,12 @@ const log = createChild('prowlarr');
 const PROWLARR_URL = getProwlarrUrl();
 const PROWLARR_API_KEY = process.env.PROWLARR_API_KEY || '';
 
+// Prowlarr's download endpoint lives on the Prowlarr host itself (a private LAN
+// IP in the common deployment). The SSRF guard blocks private hosts by default,
+// but this host is admin-configured and trusted — allowlist it so .torrent
+// downloads work, while third-party download URLs stay guarded.
+const PROWLARR_ALLOWED_HOST = new Set([new URL(PROWLARR_URL).hostname.toLowerCase()]);
+
 const api = axios.create({
   baseURL: PROWLARR_URL,
   timeout: 30000,
@@ -91,7 +97,7 @@ export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<
   try {
     while (seen++ < 5) {
       try {
-        await assertSafeHttpUrl(current);
+        await assertSafeHttpUrl(current, PROWLARR_ALLOWED_HOST);
       } catch (e) {
         log.warn({ url: current, err: (e as Error).message }, 'Blocked unsafe download URL');
         return null;

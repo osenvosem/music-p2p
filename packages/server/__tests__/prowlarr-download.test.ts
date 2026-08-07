@@ -90,4 +90,24 @@ describe('downloadAndCacheTorrentFile', () => {
     expect(result).toBeNull();
     expect(mockedAxios).toHaveBeenCalledTimes(5);
   });
+
+  it('should download a .torrent from the configured Prowlarr host (private LAN IP)', async () => {
+    const announce = 'udp://tracker.openbittorrent.com:80/announce';
+    const pieces = '0'.repeat(40);
+    const torrentBytes = Buffer.from(
+      `d8:announce${announce.length}:${announce}4:infod4:name5:hello12:piece lengthi16384e6:pieces40:${pieces}6:lengthi1234eee`,
+      'latin1'
+    );
+
+    mockedAxios.mockResolvedValueOnce({
+      status: 200,
+      headers: {},
+      data: torrentBytes,
+    } as any);
+
+    const result = await downloadAndCacheTorrentFile('http://192.168.8.100:9696/3/download?link=x');
+
+    expect(result).not.toBeNull();
+    expect(result!.buffer).toEqual(torrentBytes);
+  });
 });

@@ -61,4 +61,14 @@ describe('assertSafeHttpUrl', () => {
     await expect(assertSafeHttpUrl('http://public.example.com/x')).resolves.toBeUndefined();
     await expect(assertSafeHttpUrl('http://93.184.216.34/x')).resolves.toBeUndefined();
   });
+
+  it('allows a host explicitly allowlisted even when it is private', async () => {
+    const allowed = new Set(['192.168.8.100']);
+    await expect(assertSafeHttpUrl('http://192.168.8.100:9696/3/download?x=1', allowed)).resolves.toBeUndefined();
+  });
+
+  it('still blocks private hosts that are not allowlisted', async () => {
+    const allowed = new Set(['192.168.8.100']);
+    await expect(assertSafeHttpUrl('http://10.0.0.5/x', allowed)).rejects.toThrow();
+  });
 });

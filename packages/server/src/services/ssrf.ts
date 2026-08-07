@@ -32,12 +32,13 @@ function isPrivateIp(ip: string): boolean {
   return false;
 }
 
-export async function assertSafeHttpUrl(url: string): Promise<void> {
+export async function assertSafeHttpUrl(url: string, allowedHosts?: ReadonlySet<string>): Promise<void> {
   const u = new URL(url);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
     throw new Error('Only http(s) URLs are allowed');
   }
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (allowedHosts?.has(host)) return;
   if (host === 'localhost' || host.endsWith('.localhost')) {
     throw new Error('Localhost is not allowed');
   }

@@ -38,5 +38,9 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['webtorrent'],
+    // @music-p2p/shared is CommonJS (dist/index.js). Pre-bundle it so the
+    // browser receives ESM with real named exports (findFileIndex) instead of
+    // the raw CJS file, which the native ESM loader cannot resolve.
+    include: ['@music-p2p/shared'],
   },
 });

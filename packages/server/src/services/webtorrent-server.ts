@@ -10,18 +10,24 @@ const log = createChild('webtorrent');
 // Lazy-loaded WebTorrent v3 (ESM, includes WebRTC via simple-peer)
 let WebTorrent: any = null;
 let webtorrentError: Error | null = null;
-let webtorrentLoaded = false;
+let webtorrentPromise: Promise<void> | null = null;
 
-async function loadWebTorrent() {
-  if (webtorrentLoaded) return;
-  webtorrentLoaded = true;
-  try {
-    const mod = await import('webtorrent');
-    WebTorrent = mod.default || mod;
-  } catch (e) {
-    webtorrentError = e instanceof Error ? e : new Error(String(e));
-    log.warn({ err: webtorrentError.message }, 'Failed to load');
+// Memoize the import promise (not just a loaded flag): the first request starts
+// the async import; concurrent requests await the SAME in-flight promise instead
+// of seeing "loaded" while WebTorrent is still null and reporting unavailable.
+function loadWebTorrent(): Promise<void> {
+  if (!webtorrentPromise) {
+    webtorrentPromise = (async () => {
+      try {
+        const mod = await import('webtorrent');
+        WebTorrent = mod.default || mod;
+      } catch (e) {
+        webtorrentError = e instanceof Error ? e : new Error(String(e));
+        log.warn({ err: webtorrentError.message }, 'Failed to load');
+      }
+    })();
   }
+  return webtorrentPromise;
 }
 
 // Global WebTorrent client (Node.js, TCP/UDP + WebRTC via simple-peer)
