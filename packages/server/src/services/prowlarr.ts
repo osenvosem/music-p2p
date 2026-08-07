@@ -208,6 +208,10 @@ async function doSearch(
     for (const [idx, release] of releases.entries()) {
       let hash = release.infoHash?.toLowerCase();
       const downloadLink = release.downloadUrl || release.magnetUrl;
+      const downloadUrl =
+        release.downloadUrl && !release.downloadUrl.startsWith('magnet:')
+          ? release.downloadUrl
+          : null;
 
       // If no infoHash from indexer, download .torrent file to extract it
       if (!hash && downloadLink && !downloadLink.startsWith('magnet:') && idx === 0) {
@@ -220,6 +224,7 @@ async function doSearch(
               seeders: release.seeders ?? 0,
               leechers: release.leechers ?? 0,
               torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : existing.torrentFile,
+              downloadUrl,
             }).where(eq(schema.torrents.hash, hash)).run();
           } else {
             // Cache .torrent file in DB for instant seeding
@@ -234,6 +239,7 @@ async function doSearch(
               magnetUri: `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
               torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : null,
               artistName: extractArtist(release.title) || null,
+              downloadUrl,
             }).run();
           }
           results.push({
@@ -266,6 +272,7 @@ async function doSearch(
           size: release.size,
           seeders: release.seeders ?? 0,
           leechers: release.leechers ?? 0,
+          downloadUrl,
         }).where(eq(schema.torrents.hash, hash)).run();
       } else {
         db.insert(schema.torrents).values({
@@ -278,6 +285,7 @@ async function doSearch(
           filesList: JSON.stringify(filesData),
           magnetUri,
           artistName: extractArtist(release.title) || null,
+          downloadUrl,
         }).run();
       }
 
