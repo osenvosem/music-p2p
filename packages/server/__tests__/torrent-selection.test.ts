@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 import { prepareTorrent, scoreTorrentForAlbum } from '../src/services/torrent.js';
 
@@ -190,5 +191,30 @@ describe('prepareTorrent album selection', () => {
 
     expect(result).not.toBeNull();
     expect(result!.torrentHash).toBe('b'.repeat(40));
+  });
+});
+
+describe('discography shortcut map upsert', () => {
+  it('inserts a single NULL-track_title album_torrent_map row across repeated plays', async () => {
+    const db = getDb();
+    const artistId = 'art-1';
+    const hash = 'd'.repeat(40);
+    db.insert(schema.artists).values({ id: artistId, name: 'Metallica', source: 'musicbrainz' }).run();
+    db.insert(schema.torrents).values({
+      hash, name: 'Metallica - Discography [MP3 320]', size: 1000, scope: 'discography',
+      artistId,
+      realFileList: JSON.stringify([
+        { path: 'Metallica - Master of Puppets (1986)/01 Battery.mp3', size: 1000, index: 0 },
+        { path: 'Metallica - Master of Puppets (1986)/02 Master of Puppets.mp3', size: 1000, index: 1 },
+      ]),
+      magnetUri: `magnet:?xt=urn:btih:${hash}`, metadataSource: 'prowlarr',
+    }).run();
+
+    const req = { trackId: 'tr-1', albumId: 'al-1', trackTitle: 'Master of Puppets', artist: 'Metallica', albumTitle: 'Master of Puppets' };
+    await prepareTorrent(req);
+    await prepareTorrent(req);
+
+    const rows = db.select().from(schema.albumTorrentMap).where(eq(schema.albumTorrentMap.metadataSource, 'discography-shortcut')).all();
+    expect(rows).toHaveLength(1);
   });
 });

@@ -261,6 +261,15 @@ export function initDb(): void {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS uq_album_torrent_map_lookup ON album_torrent_map(album_title, artist_name, track_title);
   `);
+  // NULL track_title rows (discography shortcut) bypass uq_album_torrent_map_lookup
+  // because SQLite treats NULLs as distinct. Dedupe and enforce per-album.
+  database.exec(`
+    DELETE FROM album_torrent_map WHERE track_title IS NULL AND id NOT IN (
+      SELECT MAX(id) FROM album_torrent_map WHERE track_title IS NULL
+      GROUP BY album_title, artist_name
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_album_torrent_map_lookup_null ON album_torrent_map(album_title, artist_name) WHERE track_title IS NULL;
+  `);
 }
 
 // Remove old, search-only torrents that no map table references. Referenced

@@ -46,7 +46,6 @@ async function checkDiscographyShortcut(
   albumTitle: string,
   trackTitle: string
 ): Promise<PlayResponse | null> {
-  const db = getDb();
   const sqlite = getSqliteClient();
 
   // Find artist in DB
@@ -59,10 +58,10 @@ async function checkDiscographyShortcut(
   // Find discography torrents for this artist
   const discography = sqlite.prepare(
     "SELECT * FROM torrents WHERE artist_id = ? AND scope = 'discography' ORDER BY seeders DESC LIMIT 5"
-  ).all(artist.id) as { hash: string; name: string; realFileList: string | null; filesList: string | null; magnetUri: string | null }[];
+  ).all(artist.id) as { hash: string; name: string; real_file_list: string | null; files_list: string | null; magnet_uri: string | null }[];
 
   for (const torrent of discography) {
-    const fileLists = torrent.realFileList || torrent.filesList;
+    const fileLists = torrent.real_file_list || torrent.files_list;
     if (!fileLists) continue;
 
     const files: { path: string; size: number; index: number }[] = JSON.parse(fileLists);
@@ -72,19 +71,22 @@ async function checkDiscographyShortcut(
     const trackFileIndex = findTrackInFiles(albumFiles.files, trackTitle);
     if (trackFileIndex === -1) continue;
 
-    const magnetUri = torrent.magnetUri || `magnet:?xt=urn:btih:${torrent.hash}`;
+    const magnetUri = torrent.magnet_uri || `magnet:?xt=urn:btih:${torrent.hash}`;
 
-    // Save album_torrent_map entry for future instant lookups
-    db.insert(schema.albumTorrentMap).values({
-      albumTitle: albumTitle,
-      artistName: artistName,
-      torrentHash: torrent.hash,
-      magnetUri,
-      albumFileStart: albumFiles.startIndex,
-      albumFileEnd: albumFiles.endIndex,
-      trackFileIndex,
-      metadataSource: 'discography-shortcut',
-    }).run();
+    // Upsert per album: the partial unique index on (album_title, artist_name)
+    // WHERE track_title IS NULL means repeated plays update instead of inserting.
+    sqlite.prepare(`
+      INSERT INTO album_torrent_map
+        (album_title, artist_name, torrent_hash, magnet_uri, album_file_start, album_file_end, track_file_index, metadata_source)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'discography-shortcut')
+      ON CONFLICT(album_title, artist_name) WHERE track_title IS NULL
+      DO UPDATE SET
+        torrent_hash = excluded.torrent_hash,
+        magnet_uri = excluded.magnet_uri,
+        album_file_start = excluded.album_file_start,
+        album_file_end = excluded.album_file_end,
+        track_file_index = excluded.track_file_index
+    `).run(albumTitle, artistName, torrent.hash, magnetUri, albumFiles.startIndex, albumFiles.endIndex, trackFileIndex);
 
     return {
       torrentHash: torrent.hash,
