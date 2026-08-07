@@ -3,9 +3,13 @@ import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import Database from 'better-sqlite3';
 import { getDataDir, getDbPath } from '../src/paths.js';
 import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, pruneTorrents, schema } from '../src/db';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 describe('Database', () => {
   beforeEach(() => {
@@ -408,31 +412,53 @@ it('migrates a legacy packages/data DB to the resolved data dir on first open', 
   closeDb();
   dbPathReset();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbp-migrate-'));
-  const legacyDir = path.join(process.cwd(), 'packages', 'data');
+  // Module-relative legacy location (repo-root packages/data) — the same path
+  // the migration resolves at runtime. Back up any real legacy files first so
+  // this fixture doesn't permanently clobber them.
+  const legacyDir = path.resolve(__dirname, '../../data');
   const legacyPath = path.join(legacyDir, 'music-p2p.db');
-  // Reset any leftovers from a previous run so the seed starts fresh.
-  fs.rmSync(legacyDir, { recursive: true, force: true });
-  fs.mkdirSync(legacyDir, { recursive: true });
-  // Seed a real legacy DB at the old location.
-  const legacy = new Database(legacyPath);
-  legacy.prepare('CREATE TABLE IF NOT EXISTS legacy (id INTEGER PRIMARY KEY)').run();
-  legacy.prepare('INSERT INTO legacy (id) VALUES (1)').run();
-  legacy.close();
+  const backups = new Map<string, string>();
+  try {
+    fs.mkdirSync(legacyDir, { recursive: true });
+    for (const suffix of ['', '-wal', '-shm']) {
+      const src = legacyPath + suffix;
+      if (fs.existsSync(src)) {
+        const bak = path.join(tmp, `legacy${suffix}.bak`);
+        fs.copyFileSync(src, bak);
+        backups.set(src, bak);
+      }
+    }
+    // Seed a real legacy DB at the old location (idempotent across runs).
+    const legacy = new Database(legacyPath);
+    legacy.prepare('DROP TABLE IF EXISTS legacy').run();
+    legacy.prepare('CREATE TABLE legacy (id INTEGER PRIMARY KEY)').run();
+    legacy.prepare('INSERT INTO legacy (id) VALUES (1)').run();
+    legacy.pragma('journal_mode = DELETE');
+    legacy.close();
 
-  // Point the resolver at a fresh temp root; the legacy file must be copied in.
-  process.env.MUSIC_P2P_DATA_DIR = tmp;
-  const migrated = getDbPath();
-  expect(fs.existsSync(migrated)).toBe(false);
+    // Point the resolver at a fresh temp root; the legacy file must be copied in.
+    process.env.MUSIC_P2P_DATA_DIR = tmp;
+    const migrated = getDbPath();
+    expect(fs.existsSync(migrated)).toBe(false);
 
-  getDb();
-  closeDb();
+    getDb();
+    closeDb();
 
-  expect(fs.existsSync(migrated)).toBe(true);
-  const check = new Database(migrated);
-  const row = check.prepare('SELECT id FROM legacy').get() as { id: number } | undefined;
-  check.close();
-  expect(row?.id).toBe(1);
-  delete process.env.MUSIC_P2P_DATA_DIR;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.rmSync(legacyDir, { recursive: true, force: true });
+    expect(fs.existsSync(migrated)).toBe(true);
+    const check = new Database(migrated);
+    const row = check.prepare('SELECT id FROM legacy').get() as { id: number } | undefined;
+    check.close();
+    expect(row?.id).toBe(1);
+  } finally {
+    delete process.env.MUSIC_P2P_DATA_DIR;
+    for (const [src, bak] of backups) {
+      fs.copyFileSync(bak, src);
+    }
+    // Remove any -wal/-shm residue the seed created (it wasn't backed up).
+    for (const suffix of ['-wal', '-shm']) {
+      const leftover = legacyPath + suffix;
+      if (!backups.has(leftover) && fs.existsSync(leftover)) fs.rmSync(leftover);
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

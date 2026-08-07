@@ -1,12 +1,16 @@
 import Database from 'better-sqlite3';
 import { drizzle, BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import fs from 'fs';
 import * as schema from './schema.js';
 import { getDbPath } from '../paths.js';
 import { createChild } from '../logger.js';
 
 export { schema };
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const log = createChild('db');
 
@@ -22,7 +26,7 @@ function migrateLegacyDb(target: string): void {
   if (migrationDone) return;
   migrationDone = true;
   if (fs.existsSync(target)) return;
-  const legacy = path.join(process.cwd(), 'packages', 'data', 'music-p2p.db');
+  const legacy = path.resolve(__dirname, '../../../data/music-p2p.db');
   if (!fs.existsSync(legacy)) return;
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
