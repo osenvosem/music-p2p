@@ -133,7 +133,7 @@ function TrackRow({
   album: AlbumType;
   artistName: string;
 }) {
-  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause, warmupTorrent } = usePlayerStore();
+  const { currentTrack, isPlaying, loading, playTrack: playTrackAction, togglePause } = usePlayerStore();
   const [starting, setStarting] = useState(false);
 
   const isActive = currentTrack?.id === track.id;
@@ -147,11 +147,6 @@ function TrackRow({
     }
 
     setStarting(true);
-    // Warm the torrent cache first (searches + caches + starts preloading) so
-    // the play lookup below hits instantly instead of racing its own search.
-    const pre = await preloadAlbum(artistName, album.title, track.title, track.position).catch(() => null);
-    if (pre && pre.torrentHash) warmupTorrent(pre);
-
     try {
       const torrentData = await playTrackApi(
         track.id,
