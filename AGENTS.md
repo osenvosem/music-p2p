@@ -17,7 +17,7 @@ pnpm monorepo with 4 packages under `packages/`:
 
 - **`shared/`** — TypeScript types only (`@music-p2p/shared`). CommonJS output. Must build before other packages.
 - **`client/`** — React 19 + Vite 8 + Tailwind 4 + TanStack Router + Zustand + WebTorrent. Routes defined in `src/router.tsx` (code-based, not file-based): `/`, `/artist/$id`, `/album/$id`. No IndexedDB caching — all metadata comes from the server.
-- **`server/`** — Express 5 + Drizzle ORM + better-sqlite3. Dev via `tsx watch`. Database at `data/music-p2p.db` (WAL mode, foreign keys ON). Proxies metadata and cover-art requests to `metadata-service` via `metadataClient`.
+- **`server/`** — Express 5 + Drizzle ORM + better-sqlite3. Dev via `tsx watch`. SQLite DB and torrent downloads live in the per-OS app-data dir (macOS `~/Library/Application Support/music-p2p`, Linux `$XDG_DATA_HOME/music-p2p` or `~/.local/share/music-p2p`), configurable via `MUSIC_P2P_DATA_DIR`, `MUSIC_P2P_DB_PATH`, `MUSIC_P2P_DOWNLOADS_DIR`. Proxies metadata and cover-art requests to `metadata-service` via `metadataClient`.
 - **`metadata-service/`** — Express + PostgreSQL mirror of MusicBrainz. Runs in Docker on port 5555. Serves search, artist, album, and cover-art endpoints. Hourly replication from MusicBrainz Live Data Feed. Does NOT start with `pnpm dev`; run `docker compose up --build metadata` after `pnpm build`.
 
 ## Database
@@ -31,6 +31,8 @@ artists → albums → tracks
 Violating the FK order causes silent failures in catch blocks. Albums and tracks both reference artist/track tables via FK.
 
 5 tables: `artists`, `albums`, `tracks`, `torrents`, `album_torrent_map`. Drizzle schema in `src/db/schema.ts`, raw SQL in `src/db/index.ts:initDb()`.
+
+Path resolution lives in `packages/server/src/paths.ts` (`getDataDir`, `getDbPath`, `getDownloadsDir`). One-time legacy migration: `getDb()` copies `packages/data/music-p2p.db` to the new path on first open; the binary is no longer tracked in git.
 
 ## Metadata
 
@@ -62,13 +64,13 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - `better-sqlite3` allowed to build native code; all other native modules blocked in `pnpm-workspace.yaml`.
 - Express ETag disabled (`app.disable('etag')`). Search responses set `Cache-Control: no-cache`.
 - `.env` loaded via `dotenv/config` at import time (no manual `dotenv.config()` call).
-- Cached torrent selection (`scoreTorrentForAlbum` in `src/services/torrent.ts`) scores torrent names by album-title match, not just keyword presence + seeders — this fixes self-titled albums (e.g. Metallica's "Metallica") picking the wrong higher-seeded album. Fallback test seeds torrents directly into `packages/data/music-p2p.db`.
+- Cached torrent selection (`scoreTorrentForAlbum` in `src/services/torrent.ts`) scores torrent names by album-title match, not just keyword presence + seeders — this fixes self-titled albums (e.g. Metallica's "Metallica") picking the wrong higher-seeded album. Fallback test seeds torrents directly into the temp-dir test DB.
 - `track_torrent_map` lookups must use `getTrackTorrentLink()` from `src/services/metadata.ts` — raw `sqlite.prepare` rows return snake_case columns (`torrent_hash`, `file_index`), so casting to camelCase silently fails.
-- Server vitest runs test files serially (`fileParallelism: false`) because DB tests share the real SQLite file at `packages/data/music-p2p.db` (via `dbPathReset()`).
+- Server DB tests run against a temp dir via `packages/server/vitest.setup.ts` (`MUSIC_P2P_DATA_DIR` pointed at `os.tmpdir()`), so they never touch the real DB. Vitest runs test files serially (`fileParallelism: false`) because those tests share that one temp SQLite file (via `dbPathReset()`).
 - `dbPathReset()` unlinks the DB file while a running dev server holds it open — the server keeps writing to the orphaned inode, so `sqlite3` CLI reads show stale/empty data. After running the server test suite, touch `packages/server/src/app.ts` to force a tsx watch restart and re-sync the DB handle.
 - Prowlarr `searchTorrents` has in-flight dedup keyed by query+limit+minSeeders in `src/services/prowlarr.ts` — concurrent `/preload` and `/play` requests for the same album share one Prowlarr request instead of racing (the album page preload fires on mount and a user's first play fires on click). `AlbumPage.tsx` `handlePlay` no longer awaits a per-click preload; it calls `/play` directly (spinner shown via local `starting` state).
 - AudioDB `getAlbum` for numeric AudioDB album ids (e.g. `2120221`): the cached-album path with no tracks now fetches tracks via `track.php?m=<idAlbum>` (`fetchTracksByAudioDbAlbum` in `src/services/audiodb.ts`). The `album-mb.php?i=` fallback expects an MBID, so numeric search-result ids would otherwise 404 on the album page.
-- `METADATA_SERVICE_URL` defaults to `http://localhost:5555`. Start with `docker compose up --build metadata` after `pnpm build`. Volume at `~/Documents/app-data/MusicBrainz_volume`. Replication is hourly with `MB_REPLICATION_TOKEN`. A schema-sequence bump requires a full re-import. Root `pnpm dev` does NOT start metadata-service (it runs in docker).
+- `METADATA_SERVICE_URL` defaults to `http://localhost:5555`. Start with `docker compose up --build metadata` after `pnpm build`. Volume at `${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}` (postgres data under `pgdata/`). Replication is hourly with `MB_REPLICATION_TOKEN`. A schema-sequence bump requires a full re-import. Root `pnpm dev` does NOT start metadata-service (it runs in docker).
 - `/play` resolution lives in `src/services/playback.ts` (`resolvePlayResponse`). It returns immediately (no 30s seed wait) and caches `realFileList` asynchronously after background seeding; `torrent_file` base64 is returned to the client as `PlayResponse.torrentFile` for instant P2P metadata.
 - `/preload` seeds cached-but-inactive torrents without a Prowlarr search.
 - The stream route (`/api/torrent/stream/:hash/:fileIndex`) re-resolves the file index from `trackTitle`/`position` query params when the requested index is wrong for the actual torrent.
