@@ -85,6 +85,29 @@ describe('warmupTorrent', () => {
     expect(select).toHaveBeenCalledWith(1, 4, 1); // first 5% of file 1 -> pieces 1..4
   });
 
+  it('adds wss trackers to a warmed magnet torrent (no torrentFile)', async () => {
+    const addTracker = vi.fn();
+    const torrent = {
+      infoHash: 'abc',
+      pieceLength: 256,
+      pieces: Array(6),
+      files: [],
+      select: vi.fn(),
+      deselect: vi.fn(),
+      addTracker,
+    };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      cb(torrent);
+      return torrent;
+    });
+
+    usePlayerStore.getState().warmupTorrent({ torrentHash: 'abc', magnetUri: 'magnet:?xt=urn:btih:abc', torrentFile: null });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(addTracker).toHaveBeenCalledWith(expect.stringMatching(/^wss:\/\//));
+  });
+
   it('does not add a torrent that is already in the client', async () => {
     usePlayerStore.getState().warmupTorrent({ torrentHash: 'abc', magnetUri: 'magnet:?xt=urn:btih:abc', torrentFile: null });
     usePlayerStore.getState().warmupTorrent({ torrentHash: 'abc', magnetUri: 'magnet:?xt=urn:btih:abc', torrentFile: null });

@@ -300,6 +300,61 @@ describe('P2P playback + torrent stats', () => {
     expect(FakeAudio.lastInstance?.src).not.toContain('/api/torrent/stream');
   });
 
+  it('bails out of a stale warmed-torrent continuation when a newer playTrack takes over', async () => {
+    const staleFile = { name: '01 Stale Song.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const readyCallbacks: (() => void)[] = [];
+    const staleTorrent = {
+      infoHash: 'abc',
+      name: 'Album',
+      files: [] as any[],
+      numPeers: 0,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+      once: vi.fn((event: string, cb: () => void) => { if (event === 'ready' || event === 'metadata') readyCallbacks.push(cb); }),
+    };
+    FakeWebTorrent.lastInstance?.torrents.push(staleTorrent); // warmed magnet, metadata pending
+
+    const playPromise = usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track]);
+
+    // A newer playTrack for a different hash takes over while metadata is pending.
+    const newFile = { name: '01 New Song.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    const newTorrent = {
+      infoHash: 'def',
+      ready: true,
+      name: 'Album',
+      files: [newFile],
+      numPeers: 0,
+      downloadSpeed: 0,
+      uploadSpeed: 0,
+      pieces: [{}, {}, {}, {}],
+      bitfield: { buffer: { length: 1 } },
+      wires: [],
+    };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      FakeWebTorrent.lastInstance?.torrents.push(newTorrent);
+      cb(newTorrent);
+      return newTorrent;
+    });
+    const newTrack: Track = { ...track, id: 't2', title: 'New Song', position: 1 };
+    const newPlayPromise = usePlayerStore.getState().playTrack(newTrack, 'Artist', 'Album', { ...torrentData, torrentHash: 'def' }, [track, newTrack]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(newFile.streamTo).toHaveBeenCalled(); // newer track owns the audio element
+
+    // The stale torrent's metadata finally resolves — the old continuation must
+    // NOT stream into the element the newer playTrack is using.
+    staleTorrent.files = [staleFile];
+    readyCallbacks.forEach((cb) => cb());
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(staleFile.streamTo).not.toHaveBeenCalled();
+    await playPromise;
+    await newPlayPromise;
+  });
+
   it('selects the file by track title/position against real torrent files', async () => {
     const file1 = { name: 'Artist - Album - 01 Song One.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
     const file2 = { name: 'Artist - Album - 02 Song Two.mp3', length: 1000, index: 1, select: vi.fn(), streamTo: vi.fn() };

@@ -212,7 +212,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     });
   };
 
-  const startP2P = (torrent: any, _fileIndex: number, track: Track, fallback: () => void) => {
+  const startP2P = (torrent: any, track: Track, fallback: () => void) => {
     const files = torrent?.files;
     if (!files || files.length === 0) {
       fallback();
@@ -400,6 +400,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
               await waitForTorrentMetadata(existing);
             } catch (err) {
               console.warn('[player] Warmed torrent metadata timeout, falling back:', err);
+              attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
               streamViaServer(torrentData, track);
               return;
             }
@@ -424,7 +425,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           });
         }
 
-        startP2P(torrent, torrentData.selectedFileIndex, track, () => streamViaServer(torrentData, track));
+        // A newer playTrack may have taken over while this one was waiting for
+        // metadata. Don't stream into the audio element it now owns.
+        if (get().torrentHash?.toLowerCase() !== torrentData.torrentHash.toLowerCase()) return;
+
+        startP2P(torrent, track, () => streamViaServer(torrentData, track));
       } catch (err) {
         console.warn('[player] P2P failed, falling back to server stream:', err);
         attachStatsWhenReady(torrentData.torrentHash, torrentData.selectedFileIndex);
@@ -442,11 +447,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       // (e.g. legacy Uint8Array.toString() output) must not throw and block
       // playback — fall back to the magnet URI in that case.
       let source: Uint8Array | string;
-      let usesTorrentFile = false;
       try {
         if (data.torrentFile) {
           source = base64ToBytes(data.torrentFile);
-          usesTorrentFile = true;
         } else {
           source = data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
         }
@@ -455,7 +458,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
       try {
         client.add(source, { strategy: 'sequential' }, (t: any) => {
-          if (usesTorrentFile) addWebRtcTrackers(t);
+          // Warmed magnet-only torrents need wss trackers too, otherwise the
+          // browser can't resolve metadata in the P2P window.
+          addWebRtcTrackers(t);
           try {
             const pieceLength = t.pieceLength;
             if (pieceLength) {

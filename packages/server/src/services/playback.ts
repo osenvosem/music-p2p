@@ -58,13 +58,13 @@ async function buildResponse(
       // real index from its own torrent files. Cache realFileList once the
       // background seed learns the real files so future requests are warm.
       seedPromise.then(() => {
-        const learned = getActiveTorrentFiles(torrent.hash);
-        if (learned && learned.length > 0 && !getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, torrent.hash)).get()?.realFileList) {
-          try {
+        try {
+          const learned = getActiveTorrentFiles(torrent.hash);
+          if (learned && learned.length > 0 && !getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, torrent.hash)).get()?.realFileList) {
             getDb().update(schema.torrents).set({ realFileList: JSON.stringify(learned) })
               .where(eq(schema.torrents.hash, torrent.hash)).run();
-          } catch { /* ignore */ }
-        }
+          }
+        } catch { /* ignore */ }
       });
     }
   }
