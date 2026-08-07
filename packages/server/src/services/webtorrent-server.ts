@@ -45,11 +45,13 @@ async function getClient(): Promise<any> {
     throw new Error('WebTorrent unavailable: ' + webtorrentError.message);
   }
   if (!client) {
-    client = new WebTorrent({ maxConns: 100 });
-    client.on('error', (err: Error) => log.error({ err: err.message }, 'client error'));
     if (!fs.existsSync(DOWNLOAD_DIR)) {
       fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
     }
+    // Explicit path so downloaded media lands in the repo-local downloads/ dir
+    // instead of WebTorrent's default (os.tmpdir()/webtorrent).
+    client = new WebTorrent({ maxConns: 100, path: DOWNLOAD_DIR });
+    client.on('error', (err: Error) => log.error({ err: err.message }, 'client error'));
   }
   return client;
 }
