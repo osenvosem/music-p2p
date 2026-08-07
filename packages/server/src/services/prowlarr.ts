@@ -169,6 +169,20 @@ async function extractInfoHash(torrentBuffer: Buffer): Promise<string | null> {
   }
 }
 
+export async function cacheTorrentFileForHash(hash: string): Promise<void> {
+  const db = getDb();
+  const row = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash.toLowerCase())).get();
+  if (!row) return;
+  if (row.torrentFile) return;
+  if (!row.downloadUrl) return;
+  const data = await downloadAndCacheTorrentFile(row.downloadUrl);
+  if (data?.buffer) {
+    db.update(schema.torrents).set({ torrentFile: data.buffer.toString('base64') })
+      .where(eq(schema.torrents.hash, hash.toLowerCase())).run();
+    log.info({ hash, bytes: data.buffer.length }, 'Backfilled cached .torrent file');
+  }
+}
+
 export async function searchTorrents(
   query: string,
   options: { limit?: number; minSeeders?: number } = {}

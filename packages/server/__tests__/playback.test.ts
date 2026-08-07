@@ -3,12 +3,13 @@ import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 import { resolvePlayResponse } from '../src/services/playback.js';
 
-const { isAvailable, addTorrent, getActiveTorrentFiles, setFilePriority, searchTorrents } = vi.hoisted(() => ({
+const { isAvailable, addTorrent, getActiveTorrentFiles, setFilePriority, searchTorrents, cacheTorrentFileForHashMock } = vi.hoisted(() => ({
   isAvailable: vi.fn(),
   addTorrent: vi.fn(),
   getActiveTorrentFiles: vi.fn(),
   setFilePriority: vi.fn(),
   searchTorrents: vi.fn(),
+  cacheTorrentFileForHashMock: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../src/services/webtorrent-server.js', async (importOriginal) => {
@@ -27,6 +28,7 @@ vi.mock('../src/services/prowlarr.js', async (importOriginal) => {
   return {
     ...mod,
     searchTorrents: (q: string, o?: { limit?: number; minSeeders?: number }) => searchTorrents(q, o),
+    cacheTorrentFileForHash: (h: string) => cacheTorrentFileForHashMock(h),
   };
 });
 
@@ -206,5 +208,25 @@ describe('resolvePlayResponse', () => {
       trackId: '', albumId: '', trackTitle: 'Unknown', artist: 'Nobody', albumTitle: 'Nowhere',
     });
     expect(res).toBeNull();
+  });
+
+  it('kicks off a .torrent backfill when the cached torrent has a downloadUrl but no torrent file', async () => {
+    const hash = 'e'.repeat(40);
+    insertTorrent(hash, {
+      albumTitle: 'Album',
+      artistName: 'Artist',
+      downloadUrl: 'http://prowlarr:9696/3/download?link=x',
+    });
+    getDb().insert(schema.albumTorrentMap).values({
+      albumTitle: 'Album', artistName: 'Artist', trackTitle: 'Track One',
+      torrentHash: hash, magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      metadataSource: 'cache',
+    }).run();
+
+    const res = await resolvePlayResponse({
+      trackId: 't5', albumId: 'a1', trackTitle: 'Track One', artist: 'Artist', albumTitle: 'Album', trackPosition: 1,
+    });
+    expect(res).not.toBeNull();
+    expect(cacheTorrentFileForHashMock).toHaveBeenCalledWith(hash);
   });
 });

@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 import { torrentRouter } from '../src/routes/torrent.js';
 import type { Request, Response, NextFunction } from 'express';
 
-const { searchTorrents, isAvailable, getActiveHashes, addTorrent, addWebRTCTrackers, preloadFiles, setFilePriority, getActiveTorrentFiles } = vi.hoisted(() => ({
+const { searchTorrents, isAvailable, getActiveHashes, addTorrent, addWebRTCTrackers, preloadFiles, setFilePriority, getActiveTorrentFiles, cacheTorrentFileForHash } = vi.hoisted(() => ({
   searchTorrents: vi.fn(),
   isAvailable: vi.fn(),
   getActiveHashes: vi.fn(),
@@ -12,11 +13,16 @@ const { searchTorrents, isAvailable, getActiveHashes, addTorrent, addWebRTCTrack
   preloadFiles: vi.fn(),
   setFilePriority: vi.fn(),
   getActiveTorrentFiles: vi.fn(),
+  cacheTorrentFileForHash: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../src/services/prowlarr.js', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../src/services/prowlarr.js')>();
-  return { ...mod, searchTorrents: (q: string, o?: unknown) => searchTorrents(q, o) };
+  return {
+    ...mod,
+    searchTorrents: (q: string, o?: unknown) => searchTorrents(q, o),
+    cacheTorrentFileForHash: (h: string) => cacheTorrentFileForHash(h),
+  };
 });
 
 vi.mock('../src/services/webtorrent-server.js', async (importOriginal) => {
@@ -84,5 +90,13 @@ describe('POST /preload cache-first', () => {
     expect(r.body.status).toBe('preload-cached');
     expect(searchTorrents).not.toHaveBeenCalled();
     expect(addTorrent).toHaveBeenCalled();
+  });
+
+  it('kicks off a .torrent backfill on the cache-first preload path', async () => {
+    getDb().update(schema.torrents).set({ downloadUrl: 'http://prowlarr:9696/3/download?link=x' })
+      .where(eq(schema.torrents.hash, HASH)).run();
+    const r = await run({ artist: 'Artist', albumTitle: 'Album' });
+    expect(r.body.status).toBe('preload-cached');
+    expect(cacheTorrentFileForHash).toHaveBeenCalledWith(HASH);
   });
 });

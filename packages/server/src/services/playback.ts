@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { prepareTorrent } from './torrent.js';
-import { searchTorrents, isLive } from './prowlarr.js';
+import { searchTorrents, isLive, cacheTorrentFileForHash } from './prowlarr.js';
 import { saveTorrentLink, getTrackTorrentLink, getSavedTorrentLink } from './metadata.js';
 import { addTorrent, isAvailable, getActiveTorrentFiles, setFilePriority, sanitizeTorrentFile } from './webtorrent-server.js';
 import { addWebRTCTrackers } from './trackers.js';
@@ -67,6 +67,10 @@ async function buildResponse(
         } catch { /* ignore */ }
       });
     }
+  }
+
+  if (!torrent.torrentFile) {
+    cacheTorrentFileForHash(torrent.hash).catch(() => {});
   }
 
   return {

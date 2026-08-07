@@ -2,7 +2,7 @@ import { Router, type Router as RouterType, Request, Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { prepareTorrent } from '../services/torrent.js';
 import { findFileIndex } from '../services/matching.js';
-import { searchTorrents, isLive } from '../services/prowlarr.js';
+import { searchTorrents, isLive, cacheTorrentFileForHash } from '../services/prowlarr.js';
 import { getSavedTorrentLink } from '../services/metadata.js';
 import { resolvePlayResponse } from '../services/playback.js';
 import { raceWithTimeout } from '../utils/raceWithTimeout.js';
@@ -51,6 +51,7 @@ router.post('/preload', async (req: Request, res: Response) => {
     if (cachedTorrent) {
       const hash = cachedTorrent.torrentHash.toLowerCase();
       if (getActiveHashes().includes(hash)) {
+        cacheTorrentFileForHash(cachedTorrent.torrentHash).catch(() => {});
         return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash, ...(await preloadRow(cachedTorrent.torrentHash)) });
       }
       // Cached link exists but the torrent isn't active: seed it in the
@@ -61,6 +62,7 @@ router.post('/preload', async (req: Request, res: Response) => {
         if (await isAvailable()) {
           addTorrent(addWebRTCTrackers(pre.magnetUri)).catch(() => {});
         }
+        cacheTorrentFileForHash(hash).catch(() => {});
         return res.json({ status: 'preload-cached', torrentHash: cachedTorrent.torrentHash, ...pre });
       }
     }
@@ -86,6 +88,7 @@ router.post('/preload', async (req: Request, res: Response) => {
 
     const magnetUri = addWebRTCTrackers(result.magnetUri);
     const hash = result.torrentHash;
+    cacheTorrentFileForHash(hash).catch(() => {});
 
     // Add torrent and start preloading
     if (await isAvailable()) {
