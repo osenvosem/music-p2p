@@ -27,6 +27,7 @@ interface PlayerState {
   tracklist: Track[];
   tracklistIndex: number;
   torrentStats: TorrentStats | null;
+  torrentData: PlayTorrentData | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   client: any;
 
@@ -309,6 +310,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     tracklist: [],
     tracklistIndex: -1,
     torrentStats: null,
+    torrentData: null,
     client: null,
 
     initClient: async () => {
@@ -343,6 +345,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         albumImageUrl: albumImageUrl || null,
         torrentHash: torrentData.torrentHash,
         selectedFileIndex: torrentData.selectedFileIndex,
+        torrentData,
         loading: true,
         isPlaying: false,
         buffered: 0,
@@ -510,6 +513,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         albumImageUrl: null,
         torrentHash: null,
         selectedFileIndex: null,
+        torrentData: null,
         loading: false,
         torrentStats: null,
         tracklist: [],
@@ -542,6 +546,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         buffered: 0,
         torrentHash: null,
         selectedFileIndex: null,
+        torrentData: null,
         loading: false,
         torrentStats: null,
         tracklist: [],
@@ -612,6 +617,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const nextTrack = tracklist[nextIndex];
       if (!nextTrack) return;
 
+      const albumImageUrl = get().albumImageUrl || undefined;
+      const { torrentData } = get();
+      if (torrentData) {
+        // Same album: reuse the in-hand torrent data — the torrent is already
+        // in the client and the file resolves by title/position. No /play call.
+        await get().playTrack(nextTrack, artistName, albumTitle, torrentData, tracklist, albumImageUrl);
+        return;
+      }
+
       try {
         const { playTrack: playTrackApi } = await import('@/api');
         const torrentData = await playTrackApi(
@@ -622,7 +636,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           albumTitle,
           nextTrack.position
         );
-        await get().playTrack(nextTrack, artistName, albumTitle, torrentData, tracklist);
+        await get().playTrack(nextTrack, artistName, albumTitle, torrentData, tracklist, get().albumImageUrl || undefined);
       } catch (err) {
         console.error('[player] Failed to play next track:', err);
         showError(i18n.t('error.nextTrack'));
@@ -647,6 +661,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const prevTrack = tracklist[prevIndex];
       if (!prevTrack) return;
 
+      const albumImageUrl = get().albumImageUrl || undefined;
+      const { torrentData } = get();
+      if (torrentData) {
+        // Same album: reuse the in-hand torrent data — the torrent is already
+        // in the client and the file resolves by title/position. No /play call.
+        await get().playTrack(prevTrack, artistName, albumTitle, torrentData, tracklist, albumImageUrl);
+        return;
+      }
+
       try {
         const { playTrack: playTrackApi } = await import('@/api');
         const torrentData = await playTrackApi(
@@ -657,7 +680,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
           albumTitle,
           prevTrack.position
         );
-        await get().playTrack(prevTrack, artistName, albumTitle, torrentData, tracklist);
+        await get().playTrack(prevTrack, artistName, albumTitle, torrentData, tracklist, get().albumImageUrl || undefined);
       } catch (err) {
         console.error('[player] Failed to play previous track:', err);
         showError(i18n.t('error.prevTrack'));
