@@ -109,20 +109,38 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
   const [artistRes, albumRes, trackRes] = await Promise.all([
     wantArtists
       ? pool.query(
-          `SELECT ${ARTIST_SELECT} FROM musicbrainz.artist WHERE name ILIKE $1 ORDER BY name LIMIT $2`,
-          [like, limitArtist]
+          `SELECT ${ARTIST_SELECT} FROM musicbrainz.artist
+          WHERE name ILIKE $1
+          ORDER BY (lower(name) = lower($2)) DESC,
+                   (lower(name) LIKE lower($2) || '%') DESC,
+                   word_similarity($2, name) DESC,
+                   name
+          LIMIT $3`,
+          [like, query, limitArtist]
         )
       : Promise.resolve(empty()),
     wantAlbums
       ? pool.query(
-          `SELECT ${ALBUM_SELECT} ${albumFrom()} WHERE rg.name ILIKE $1 ORDER BY rg.name LIMIT $2`,
-          [like, limitAlbum]
+          `SELECT ${ALBUM_SELECT} ${albumFrom()}
+          WHERE rg.name ILIKE $1
+          ORDER BY (lower(rg.name) = lower($2)) DESC,
+                   (lower(rg.name) LIKE lower($2) || '%') DESC,
+                   word_similarity($2, rg.name) DESC,
+                   rg.name
+          LIMIT $3`,
+          [like, query, limitAlbum]
         )
       : Promise.resolve(empty()),
     wantTracks
       ? pool.query(
-          `SELECT ${TRACK_SELECT} ${trackFrom()} WHERE rec.name ILIKE $1 ORDER BY rec.name LIMIT $2`,
-          [like, limitTrack]
+          `SELECT ${TRACK_SELECT} ${trackFrom()}
+          WHERE rec.name ILIKE $1
+          ORDER BY (lower(rec.name) = lower($2)) DESC,
+                   (lower(rec.name) LIKE lower($2) || '%') DESC,
+                   word_similarity($2, rec.name) DESC,
+                   rec.name
+          LIMIT $3`,
+          [like, query, limitTrack]
         )
       : Promise.resolve(empty()),
   ]);
@@ -141,7 +159,11 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
       try {
         const patterns = terms.map((t) => `%${t}%`);
         const [first, ...rest] = patterns;
-        const limitIdx = rest.length + 2;
+        const n = terms.length;
+        const scoreExpr = (col: string) =>
+          `(${terms.map((_, i) => `word_similarity($${n + i + 1}, ${col})`).join(' + ')}) + (lower(${col}) = lower($${n + 1}))::int * 2`;
+        const scoreExprWithArtist = (col: string) =>
+          `(${terms.map((_, i) => `word_similarity($${n + i + 1}, ${col}) + word_similarity($${n + i + 1}, ac.name)`).join(' + ')}) + (lower(${col}) = lower($${n + 1}))::int * 2`;
 
         // Anchor: single-column OR on the primary name (BitmapOr, trigram index).
         // Then each term must match the name OR the artist name. This mirrors
@@ -155,9 +177,9 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
                 `SELECT ${ARTIST_SELECT} FROM musicbrainz.artist
                   WHERE (${nameAnchor('name')})
                     AND ${rest.map((_, i) => `(name ILIKE $${i + 2} OR sort_name ILIKE $${i + 2})`).join(' AND ')}
-                  ORDER BY name
-                  LIMIT $${limitIdx}`,
-                [...patterns, limitArtist]
+                  ORDER BY ${scoreExpr('name')} DESC, name
+                  LIMIT $${2 * n + 1}`,
+                [...patterns, ...terms, limitArtist]
               )
             : Promise.resolve(empty()),
           wantAlbums
@@ -165,9 +187,9 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
                 `SELECT ${ALBUM_SELECT} ${albumFrom()}
                   WHERE (${nameAnchor('rg.name')})
                     AND ${andTerm('rg.name')}
-                  ORDER BY rg.name
-                  LIMIT $${limitIdx}`,
-                [...patterns, limitAlbum]
+                  ORDER BY ${scoreExprWithArtist('rg.name')} DESC, rg.name
+                  LIMIT $${2 * n + 1}`,
+                [...patterns, ...terms, limitAlbum]
               )
             : Promise.resolve(empty()),
           wantTracks
@@ -175,9 +197,9 @@ export async function searchMusic(query: string, options: SearchOptions = {}): P
                 `SELECT ${TRACK_SELECT} ${trackFrom()}
                   WHERE (${nameAnchor('rec.name')})
                     AND ${andTerm('rec.name')}
-                  ORDER BY rec.name
-                  LIMIT $${limitIdx}`,
-                [...patterns, limitTrack]
+                  ORDER BY ${scoreExprWithArtist('rec.name')} DESC, rec.name
+                  LIMIT $${2 * n + 1}`,
+                [...patterns, ...terms, limitTrack]
               )
             : Promise.resolve(empty()),
         ]);

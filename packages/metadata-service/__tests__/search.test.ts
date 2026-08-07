@@ -141,6 +141,63 @@ describe('searchMusic (pool mocked)', () => {
       expect.arrayContaining(['%pink%'])
     );
   });
+
+  it('ranks exact matches before prefix and substring in the primary artist search', async () => {
+    const sqls: string[] = [];
+    const pool = {
+      query: vi.fn(async (sql: string) => {
+        sqls.push(String(sql));
+        if (sql.includes('FROM musicbrainz.artist')) return { rows: [artistRow] };
+        if (sql.includes('FROM musicbrainz.release_group')) return { rows: [albumRow] };
+        if (sql.includes('FROM musicbrainz.recording')) return { rows: [trackRow] };
+        return { rows: [] };
+      }),
+    };
+    mockPool(pool);
+
+    await searchMusic('pink floyd');
+
+    const artistSql = sqls.find((s) => s.includes('FROM musicbrainz.artist'));
+    expect(artistSql).toContain('(lower(name) = lower($2)) DESC');
+    expect(artistSql).toContain("(lower(name) LIKE lower($2) || '%') DESC");
+    expect(artistSql).toContain('word_similarity($2, name) DESC');
+    // limit moved to $3, query bound as $2
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('FROM musicbrainz.artist'),
+      expect.arrayContaining(['%pink floyd%', 'pink floyd', 5])
+    );
+  });
+
+  it('ranks multi-term fallback tracks by word similarity across title and artist', async () => {
+    const sqls: string[] = [];
+    const pool = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes('ac.name ILIKE')) {
+          sqls.push(String(sql));
+          return { rows: [trackRow] };
+        }
+        if (sql.includes('FROM musicbrainz.artist')) return { rows: [] };
+        if (sql.includes('FROM musicbrainz.release_group')) return { rows: [] };
+        if (sql.includes('FROM musicbrainz.recording')) return { rows: [] };
+        return { rows: [] };
+      }),
+    };
+    mockPool(pool);
+
+    const result = await searchMusic('battery metallica');
+    expect(result.tracks).toHaveLength(1);
+
+    const fallbackSql = sqls[1];
+    expect(fallbackSql).toContain('word_similarity($3, rec.name)');
+    expect(fallbackSql).toContain('word_similarity($3, ac.name)');
+    expect(fallbackSql).toContain('word_similarity($4, rec.name)');
+    expect(fallbackSql).toContain('(lower(rec.name) = lower($3))::int * 2');
+    // patterns then raw terms then limit
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('word_similarity'),
+      expect.arrayContaining(['%battery%', '%metallica%', 'battery', 'metallica', 10])
+    );
+  });
 });
 
 describe('search router', () => {
