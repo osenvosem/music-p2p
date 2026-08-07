@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, schema } from '../src/db';
+import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, pruneTorrents, schema } from '../src/db';
 
 describe('Database', () => {
   beforeEach(() => {
@@ -346,5 +346,28 @@ describe('Database', () => {
     expect(result!.trackFileIndex).toBe(5);
     expect(result!.albumFileStart).toBe(3);
     expect(result!.albumFileEnd).toBe(8);
+  });
+
+  it('prunes unreferenced torrents older than the TTL and keeps referenced/fresh ones', () => {
+    const db = getDb();
+    const oldUnref = 'a'.repeat(40);
+    const oldRef = 'b'.repeat(40);
+    const fresh = 'c'.repeat(40);
+    const OLD = '2020-01-01 00:00:00';
+
+    db.insert(schema.torrents).values({ hash: oldUnref, name: 'old unref', size: 1, cachedAt: OLD }).run();
+    db.insert(schema.torrents).values({ hash: oldRef, name: 'old ref', size: 1, cachedAt: OLD }).run();
+    db.insert(schema.torrents).values({ hash: fresh, name: 'fresh', size: 1 }).run(); // default cached_at = now
+    db.insert(schema.albumTorrentMap).values({
+      albumTitle: 'A', artistName: 'B', trackTitle: 'T',
+      torrentHash: oldRef, magnetUri: `magnet:?xt=urn:btih:${oldRef}`, metadataSource: 'cache',
+    }).run();
+
+    const deleted = pruneTorrents(30);
+
+    expect(deleted).toBe(1);
+    expect(db.select().from(schema.torrents).where(eq(schema.torrents.hash, oldUnref)).get()).toBeUndefined();
+    expect(db.select().from(schema.torrents).where(eq(schema.torrents.hash, oldRef)).get()).toBeDefined();
+    expect(db.select().from(schema.torrents).where(eq(schema.torrents.hash, fresh)).get()).toBeDefined();
   });
 });

@@ -263,6 +263,20 @@ export function initDb(): void {
   `);
 }
 
+// Remove old, search-only torrents that no map table references. Referenced
+// torrents keep their `.torrent` cache; only stale unreferenced rows are
+// pruned so the table (and its base64 `.torrent` blobs) stays bounded.
+export function pruneTorrents(ttlDays: number): number {
+  const database = getSqliteClient();
+  const info = database.prepare(`
+    DELETE FROM torrents
+    WHERE cached_at < datetime('now', '-' || ? || ' days')
+      AND hash NOT IN (SELECT torrent_hash FROM album_torrent_map)
+      AND hash NOT IN (SELECT torrent_hash FROM track_torrent_map)
+  `).run(ttlDays);
+  return info.changes;
+}
+
 export function closeDb(): void {
   if (client) {
     client.close();
