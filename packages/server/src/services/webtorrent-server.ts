@@ -1,9 +1,9 @@
 import fs from 'fs';
-import path from 'path';
 import { getDb, schema } from '../db/index.js';
 import { eq } from 'drizzle-orm';
 import { ensureTrackers, addWebRTCTrackers } from './trackers.js';
 import { createChild } from '../logger.js';
+import { getDownloadsDir } from '../paths.js';
 
 const log = createChild('webtorrent');
 
@@ -37,7 +37,7 @@ let client: any = null;
 const activeTorrents = new Map<string, any>();
 
 // Download directory
-const DOWNLOAD_DIR = path.join(process.cwd(), 'downloads');
+const DOWNLOAD_DIR = getDownloadsDir();
 
 async function getClient(): Promise<any> {
   await loadWebTorrent();
