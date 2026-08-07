@@ -6,10 +6,11 @@ import type { TorrentResult } from '@music-p2p/shared';
 import { WEBRTC_TRACKERS, TCP_TRACKERS } from './trackers.js';
 import { createChild } from '../logger.js';
 import { assertSafeHttpUrl } from './ssrf.js';
+import { getProwlarrUrl } from '../config.js';
 
 const log = createChild('prowlarr');
 
-const PROWLARR_URL = process.env.PROWLARR_URL || 'http://192.168.8.100:9696';
+const PROWLARR_URL = getProwlarrUrl();
 const PROWLARR_API_KEY = process.env.PROWLARR_API_KEY || '';
 
 const api = axios.create({
