@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { eq } from 'drizzle-orm';
 import { getClient, addTorrent } from '../services/webtorrent-server.js';
+import { findFileIndex } from '../services/matching.js';
 import { getDb, schema } from '../db/index.js';
 import { createChild } from '../logger.js';
 
@@ -81,7 +82,16 @@ router.get('/:hash/:fileIndex', async (req, res) => {
       return res.status(503).json({ error: 'Torrent metadata unavailable' });
     }
 
-    const file = torrent.files?.[fileIndex];
+    let resolvedIndex = fileIndex;
+    const trackTitle = typeof req.query?.trackTitle === 'string' ? req.query.trackTitle : undefined;
+    const position = typeof req.query?.position === 'string' ? parseInt(req.query.position, 10) : undefined;
+    if (trackTitle && torrent.files?.length) {
+      const realFiles = torrent.files.map((f: any, i: number) => ({ path: f.name, size: f.length, index: i }));
+      resolvedIndex = findFileIndex(realFiles, trackTitle, position);
+      if (resolvedIndex < 0 || resolvedIndex >= torrent.files.length) resolvedIndex = fileIndex;
+    }
+
+    const file = torrent.files?.[resolvedIndex];
     if (!file) {
       return res.status(404).json({ error: `File index ${fileIndex} not found` });
     }

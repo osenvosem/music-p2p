@@ -14,7 +14,7 @@ vi.mock('../src/services/webtorrent-server.js', () => ({
   addTorrent: (m: string) => addTorrent(m),
 }));
 
-function run(req: Partial<Request> & { headers: Record<string, string> }): Promise<{
+function run(req: Partial<Request> & { headers: Record<string, string>; query?: Record<string, string> }): Promise<{
   status: number; headers: Record<string, string>; body: string;
 }> {
   return new Promise((resolve, reject) => {
@@ -95,5 +95,28 @@ describe('GET /api/torrent/stream/:hash/:fileIndex', () => {
     addTorrent.mockResolvedValue(undefined);
     const r = await run({ method: 'GET', url: `/${HASH}/0`, headers: {} });
     expect(r.status).toBe(503);
+  });
+
+  it('re-resolves the file index by trackTitle/position query params', async () => {
+    const file0 = {
+      name: 'Artist - Album - 01 Track One.mp3',
+      length: 300,
+      createReadStream: () => Readable.from(Buffer.from('x'.repeat(300))),
+    };
+    const file1 = {
+      name: 'Artist - Album - 02 Track Two.mp3',
+      length: 300,
+      createReadStream: () => Readable.from(Buffer.from('y'.repeat(300))),
+    };
+    getClient.mockResolvedValue({ torrents: [{ infoHash: HASH, files: [file0, file1] }] });
+
+    const r = await run({
+      method: 'GET',
+      url: `/${HASH}/0`,
+      headers: {},
+      query: { trackTitle: 'Track Two', position: '2' },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body).toBe('y'.repeat(300)); // file 1 served even though URL said file 0
   });
 });
