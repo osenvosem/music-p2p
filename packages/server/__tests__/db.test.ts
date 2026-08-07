@@ -348,6 +348,33 @@ describe('Database', () => {
     expect(result!.albumFileEnd).toBe(8);
   });
 
+  it('rejects duplicate NULL track_title album_torrent_map rows for the same album', () => {
+    const db = getDb();
+    const hash = 'e'.repeat(40);
+
+    db.insert(schema.torrents).values({
+      hash,
+      name: 'Test Torrent',
+      size: 1000,
+    }).run();
+
+    db.insert(schema.albumTorrentMap).values({
+      albumTitle: 'Dup Album',
+      artistName: 'Dup Artist',
+      torrentHash: hash,
+      magnetUri: `magnet:?xt=urn:btih:${hash}`,
+    }).run();
+
+    expect(() => {
+      db.insert(schema.albumTorrentMap).values({
+        albumTitle: 'Dup Album',
+        artistName: 'Dup Artist',
+        torrentHash: hash,
+        magnetUri: `magnet:?xt=urn:btih:${hash}`,
+      }).run();
+    }).toThrow();
+  });
+
   it('prunes unreferenced torrents older than the TTL and keeps referenced/fresh ones', () => {
     const db = getDb();
     const oldUnref = 'a'.repeat(40);

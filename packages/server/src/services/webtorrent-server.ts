@@ -40,6 +40,7 @@ async function getClient(): Promise<any> {
   }
   if (!client) {
     client = new WebTorrent({ maxConns: 100 });
+    client.on('error', (err: Error) => log.error({ err: err.message }, 'client error'));
     if (!fs.existsSync(DOWNLOAD_DIR)) {
       fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
     }
@@ -103,6 +104,11 @@ async function addTorrent(magnetUri: string): Promise<void> {
           log.info({ hash, name: torrent.name, peers: torrent.numPeers, size: formatBytes(torrent.length) }, 'Added (file)');
           resolve();
           torrent.on('done', () => log.info({ hash, name: torrent.name }, 'Done'));
+          torrent.on('error', (err: Error) => {
+            log.error({ hash, err: err.message }, 'error');
+            clearTimeout(timeout);
+            reject(err);
+          });
         });
       } else {
         // Fall back to magnet URI (slow metadata fetch from peers)

@@ -5,6 +5,7 @@ import { findFileIndex } from '../services/matching.js';
 import { searchTorrents, isLive } from '../services/prowlarr.js';
 import { getSavedTorrentLink } from '../services/metadata.js';
 import { resolvePlayResponse } from '../services/playback.js';
+import { raceWithTimeout } from '../utils/raceWithTimeout.js';
 import { getDb, schema } from '../db/index.js';
 import { addTorrent, isAvailable, getActiveTorrentFiles, getActiveHashes, addWebRTCTrackers, setFilePriority, preloadFiles } from '../services/webtorrent-server.js';
 import type { PlayRequest } from '@music-p2p/shared';
@@ -89,10 +90,7 @@ router.post('/preload', async (req: Request, res: Response) => {
     // Add torrent and start preloading
     if (await isAvailable()) {
       try {
-        await Promise.race([
-          addTorrent(magnetUri),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('preload timeout')), 30000)),
-        ]);
+        await raceWithTimeout(addTorrent(magnetUri), 30000, 'preload timeout');
         let priorityFileIndex: number | undefined;
         if (trackTitle) {
           const realFiles = getActiveTorrentFiles(hash);

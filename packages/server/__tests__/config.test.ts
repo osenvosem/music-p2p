@@ -39,4 +39,25 @@ describe('getRateLimitConfig', () => {
     expect(cfg.play.limit).toBe(30);
     expect(cfg.play.windowMs).toBe(15 * 60 * 1000);
   });
+
+  it('overrides the limits from environment variables', () => {
+    const cfg = getRateLimitConfig({ RATE_LIMIT_GLOBAL: '1000', RATE_LIMIT_PLAY: '50' } as NodeJS.ProcessEnv);
+    expect(cfg.global.limit).toBe(1000);
+    expect(cfg.play.limit).toBe(50);
+  });
+
+  it('falls back to defaults when the env values are not parseable', () => {
+    const cfg = getRateLimitConfig({ RATE_LIMIT_GLOBAL: 'not-a-number', RATE_LIMIT_PLAY: '' } as NodeJS.ProcessEnv);
+    expect(cfg.global.limit).toBe(300);
+    expect(cfg.play.limit).toBe(30);
+  });
+
+  it('does not count successful play requests against the window', () => {
+    const cfg = getRateLimitConfig();
+    expect(cfg.play.skipSuccessfulRequests).toBe(true);
+    const res = { statusCode: 200 } as { statusCode: number };
+    expect(cfg.play.requestWasSuccessful!({} as never, res as never)).toBe(true);
+    res.statusCode = 500;
+    expect(cfg.play.requestWasSuccessful!({} as never, res as never)).toBe(false);
+  });
 });
