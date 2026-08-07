@@ -68,34 +68,9 @@ export function SearchResultList() {
           <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground mb-4">
             {t('search.section.albums')}
           </h3>
-          <div className="space-y-1">
+          <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 relative z-0">
             {albums.map((album, i) => (
-              <Link
-                key={album.id}
-                to="/album/$id"
-                params={{ id: album.id }}
-                className="flex items-center gap-3 py-2 px-3 -mx-3 rounded-lg hover:bg-secondary/50 transition-colors animate-fade-in"
-                style={{ animationDelay: `${i * 50}ms` }}
-              >
-                <div className="w-12 h-12 shrink-0 overflow-hidden bg-muted rounded">
-                  {album.coverArt ? (
-                    <img src={album.coverArt} alt={album.name} className="w-full h-full object-cover" loading="lazy" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M3 14.3V7.7C3 5.2 5 3 7.7 3h8.6C19 3 21 5.2 21 7.7v6.5c0 2.6-2 4.8-4.7 4.8H7.7C5 19 3 16.8 3 14.3Z" /><circle cx="12" cy="12" r="3" /></svg>
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{album.name}</p>
-                  {album.artist && <p className="text-xs text-muted-foreground truncate">{album.artist}</p>}
-                </div>
-                <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-                  {album.year && <span>{album.year}</span>}
-                  {album.format && <span className="text-[10px] uppercase tracking-wider border border-border px-1.5 py-0.5 rounded">{album.format}</span>}
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-muted-foreground shrink-0"><path d="M9 18l6-6-6-6" /></svg>
-              </Link>
+              <AlbumCard key={album.id} album={album} index={i} />
             ))}
           </div>
         </section>
@@ -169,5 +144,33 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
         )}
       </div>
     </button>
+  );
+}
+
+function AlbumCard({ album, index }: { album: { id: string; name: string; artist?: string; coverArt?: string; year?: string; format?: string }; index: number }) {
+  return (
+    <Link
+      to="/album/$id"
+      params={{ id: album.id }}
+      className="flex-shrink-0 w-40 group text-start rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-foreground/20 animate-fade-in relative z-0 hover:z-10"
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      <div className="aspect-square overflow-hidden bg-muted relative">
+        {album.coverArt ? (
+          <img src={album.coverArt} alt={album.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-2xl font-medium">
+            {album.name.charAt(0)}
+          </div>
+        )}
+      </div>
+      <div className="p-2.5 space-y-0.5">
+        <p className="text-xs font-medium truncate">{album.name}</p>
+        <p className="text-[11px] text-muted-foreground truncate">
+          {album.artist}
+          {album.year && <span> · {album.year}</span>}
+        </p>
+      </div>
+    </Link>
   );
 }
