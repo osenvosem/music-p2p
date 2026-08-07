@@ -92,6 +92,35 @@ describe('warmupTorrent', () => {
     expect(add).toHaveBeenCalledTimes(1);
   });
 
+  it('falls back to the magnet URI when torrentFile is corrupt instead of throwing', async () => {
+    const torrent = {
+      infoHash: 'corrupt',
+      pieceLength: 256,
+      pieces: Array(6),
+      files: [],
+      select: vi.fn(),
+      deselect: vi.fn(),
+      addTracker: vi.fn(),
+    };
+    add.mockImplementation((source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      expect(typeof source).toBe('string');
+      expect(source).toBe('magnet:?xt=urn:btih:corrupt');
+      FakeWebTorrent.lastInstance?.torrents.push(torrent);
+      cb(torrent);
+      return torrent;
+    });
+
+    expect(() => {
+      usePlayerStore.getState().warmupTorrent({
+        torrentHash: 'corrupt',
+        magnetUri: 'magnet:?xt=urn:btih:corrupt',
+        torrentFile: '100,56,58,97,110,110,111,117,110,99,101,51,50,58,119,115,115',
+      });
+    }).not.toThrow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
   it('drops the previously warmed torrent when warming a different album', async () => {
     const mk = (hash: string) => ({
       infoHash: hash, pieceLength: 256, pieces: Array(6), files: [],

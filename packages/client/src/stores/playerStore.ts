@@ -394,12 +394,24 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const hash = data.torrentHash.toLowerCase();
       if (client.torrents?.some((t: any) => t.infoHash?.toLowerCase() === hash)) return;
       dropWarmTorrent();
-      const source = data.torrentFile
-        ? base64ToBytes(data.torrentFile)
-        : data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
+      // A cached .torrent file gives instant metadata, but a corrupt value
+      // (e.g. legacy Uint8Array.toString() output) must not throw and block
+      // playback — fall back to the magnet URI in that case.
+      let source: Uint8Array | string;
+      let usesTorrentFile = false;
+      try {
+        if (data.torrentFile) {
+          source = base64ToBytes(data.torrentFile);
+          usesTorrentFile = true;
+        } else {
+          source = data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
+        }
+      } catch {
+        source = data.magnetUri || `magnet:?xt=urn:btih:${hash}`;
+      }
       try {
         client.add(source, { strategy: 'sequential' }, (t: any) => {
-          if (data.torrentFile) addWebRtcTrackers(t);
+          if (usesTorrentFile) addWebRtcTrackers(t);
           try {
             const pieceLength = t.pieceLength;
             if (pieceLength) {

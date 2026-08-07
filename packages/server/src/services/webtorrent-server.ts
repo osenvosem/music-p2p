@@ -121,7 +121,7 @@ async function addTorrent(magnetUri: string): Promise<void> {
             if (torrentFile) {
               const db = getDb();
               db.update(schema.torrents).set({
-                torrentFile: torrentFile.toString('base64'),
+                torrentFile: Buffer.from(torrentFile).toString('base64'),
               }).where(eq(schema.torrents.hash, hash)).run();
               log.info({ hash, bytes: torrentFile.length }, 'Cached .torrent file');
             }
@@ -148,9 +148,20 @@ async function addTorrent(magnetUri: string): Promise<void> {
 async function getTorrentFileBuffer(hash: string): Promise<Buffer | null> {
   const db = getDb();
   const torrent = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
-  if (!torrent?.torrentFile) return null;
+  return decodeCachedTorrentFile(torrent?.torrentFile);
+}
+
+// Decode a base64 .torrent file stored in the DB. Returns null when the value
+// is missing or corrupt so callers fall back to magnet-based metadata fetching.
+// A bencoded .torrent always starts with 'd' (0x64); reject anything else —
+// e.g. legacy Uint8Array.toString() output ("100,56,58,...") — instead of
+// seeding a garbage buffer.
+export function decodeCachedTorrentFile(value: string | null | undefined): Buffer | null {
+  if (!value) return null;
   try {
-    return Buffer.from(torrent.torrentFile, 'base64');
+    const buf = Buffer.from(value, 'base64');
+    if (buf.length < 10 || buf[0] !== 0x64) return null;
+    return buf;
   } catch {
     return null;
   }
