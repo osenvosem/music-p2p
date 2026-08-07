@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: musicbrainz
       POSTGRES_PASSWORD: ${MB_DB_PASSWORD}
     volumes:
-      - ~/Documents/app-data/MusicBrainz_volume/pgdata:/var/lib/postgresql/data
+      - ${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}/pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U musicbrainz"]
       interval: 10s
@@ -25,7 +25,7 @@ services:
       MB_REPLICATION_TOKEN: ${MB_REPLICATION_TOKEN}
       MB_DATA_DIR: /data
     volumes:
-      - ~/Documents/app-data/MusicBrainz_volume:/data
+      - ${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}:/data
     depends_on:
       metadata-db:
         condition: service_healthy
