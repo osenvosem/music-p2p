@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { eq } from 'drizzle-orm';
 import { getClient, addTorrent } from '../services/webtorrent-server.js';
 import { findFileIndex } from '../services/matching.js';
+import { raceWithTimeout } from '../utils/raceWithTimeout.js';
 import { getDb, schema } from '../db/index.js';
 import { createChild } from '../logger.js';
 
@@ -64,10 +65,7 @@ router.get('/:hash/:fileIndex', async (req, res) => {
     let torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === h);
     if (!torrent) {
       try {
-        await Promise.race([
-          addTorrent(row.magnetUri),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('seed timeout')), SEED_TIMEOUT_MS)),
-        ]);
+        await raceWithTimeout(addTorrent(row.magnetUri), SEED_TIMEOUT_MS, 'seed timeout');
       } catch { /* fall through */ }
       torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === h);
     }
