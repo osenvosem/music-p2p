@@ -52,6 +52,16 @@ router.post('/preload', async (req: Request, res: Response) => {
       if (getActiveHashes().includes(hash)) {
         return res.json({ status: 'cached', torrentHash: cachedTorrent.torrentHash, ...preloadRow(cachedTorrent.torrentHash) });
       }
+      // Cached link exists but the torrent isn't active: seed it in the
+      // background and answer without re-searching Prowlarr (the search that
+      // cached this link already persisted the torrent row).
+      const pre = preloadRow(hash);
+      if (pre.magnetUri) {
+        if (await isAvailable()) {
+          addTorrent(addWebRTCTrackers(pre.magnetUri)).catch(() => {});
+        }
+        return res.json({ status: 'preload-cached', torrentHash: cachedTorrent.torrentHash, ...pre });
+      }
     }
 
     // Search for the album torrent
