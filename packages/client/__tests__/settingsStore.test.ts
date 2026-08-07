@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useSettingsStore, loadVisibleTypes } from '../src/stores/settingsStore';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useSettingsStore, loadVisibleTypes, loadTheme } from '../src/stores/settingsStore';
 import type { ReleaseType } from '@music-p2p/shared';
 
 const KEY = 'settings:discographyTypes';
+const THEME_KEY = 'settings:theme';
 
 beforeEach(() => {
   localStorage.clear();
@@ -55,5 +56,68 @@ describe('loadVisibleTypes', () => {
   it('returns an empty array when the stored value is a non-array', () => {
     localStorage.setItem(KEY, JSON.stringify(42));
     expect(loadVisibleTypes()).toEqual([]);
+  });
+});
+
+describe('settingsStore theme', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useSettingsStore.setState({ theme: 'system', resolvedTheme: 'light' });
+  });
+
+  it('defaults theme to system when storage is absent', async () => {
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().theme).toBe('system');
+  });
+
+  it('initializes theme from a stored value on module load', async () => {
+    localStorage.setItem(THEME_KEY, 'dark');
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().theme).toBe('dark');
+  });
+
+  it('initializes resolvedTheme from the system query on module load', async () => {
+    vi.resetModules();
+    const { useSettingsStore: freshStore } = await import('../src/stores/settingsStore');
+    expect(freshStore.getState().resolvedTheme).toBe('light');
+
+    localStorage.setItem(THEME_KEY, 'dark');
+    vi.resetModules();
+    const { useSettingsStore: darkStore } = await import('../src/stores/settingsStore');
+    expect(darkStore.getState().resolvedTheme).toBe('dark');
+  });
+
+  it('setTheme updates state and persists to localStorage', () => {
+    useSettingsStore.getState().setTheme('dark');
+    expect(useSettingsStore.getState().theme).toBe('dark');
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
+  });
+
+  it('setResolvedTheme updates the derived theme', () => {
+    useSettingsStore.getState().setResolvedTheme('dark');
+    expect(useSettingsStore.getState().resolvedTheme).toBe('dark');
+  });
+});
+
+describe('loadTheme', () => {
+  it('returns system when storage is absent', () => {
+    expect(loadTheme()).toBe('system');
+  });
+
+  it('returns the stored value when it is valid', () => {
+    localStorage.setItem(THEME_KEY, 'light');
+    expect(loadTheme()).toBe('light');
+  });
+
+  it('falls back to system for unknown values', () => {
+    localStorage.setItem(THEME_KEY, 'neon');
+    expect(loadTheme()).toBe('system');
+  });
+
+  it('falls back to system for invalid JSON-ish content', () => {
+    localStorage.setItem(THEME_KEY, '{broken');
+    expect(loadTheme()).toBe('system');
   });
 });

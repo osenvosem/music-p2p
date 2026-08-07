@@ -105,6 +105,11 @@ describe('applyTheme', () => {
 describe('subscribeToSystemChanges', () => {
   const mql = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
 
+  beforeEach(() => {
+    mql.addEventListener.mockClear();
+    mql.removeEventListener.mockClear();
+  });
+
   it('registers a change listener only for the system preference', () => {
     const spy = vi.spyOn(window, 'matchMedia').mockReturnValue(mql as unknown as MediaQueryList);
     const onChange = vi.fn();
@@ -971,3 +976,4 @@ If the theme behavior warrants a repo-level note (e.g. the `settings:theme` key 
 - **Spec coverage:** preference state (Task 2), theme module (Task 1), App integration (Tasks 3–4), no-FOUC (Task 5), CSS restructure + glass (Task 6), hardcoded-color swaps including the `bg-surface/95` fix and sonner (Tasks 7–8), settings UI (Task 9), testing (Tasks 1–3, 9, 10). All spec sections mapped.
 - **Type consistency:** `Theme` defined once in `lib/theme.ts` and re-exported everywhere; `resolveTheme`/`applyTheme`/`subscribeToSystemChanges` signatures match between Task 1 (definition) and Tasks 2–3 (consumers); `resolvedTheme` field name consistent across store, hook, and sonner.
 - **matchMedia:** stubbed in `vitest.setup.ts` (Task 1) before any consumer test runs; `useTheme.test.ts` overrides it per-test with a controllable fake.
+- **Task 1 note:** the `subscribeToSystemChanges` tests declare `mql` once at describe scope, so a `beforeEach` `mockClear` is required — otherwise the second test's `not.toHaveBeenCalled()` fails on shared mock state (verified during execution).

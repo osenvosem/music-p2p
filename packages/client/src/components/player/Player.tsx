@@ -42,12 +42,12 @@ export function Player() {
     <div className="fixed bottom-0 left-0 right-0 z-50">
       {/* Progress bar — full width at top */}
       <div
-        className="relative h-1 bg-white/10 cursor-pointer group"
+        className="relative h-1 bg-foreground/10 cursor-pointer group"
         onClick={handleProgressBarClick}
       >
         {/* Buffered portion */}
         <div
-          className="absolute top-0 left-0 h-full bg-white/20"
+          className="absolute top-0 left-0 h-full bg-foreground/20"
           style={{ width: `${bufferedPercent}%` }}
         />
         {/* Played portion */}
@@ -55,10 +55,10 @@ export function Player() {
           className="absolute top-0 left-0 h-full bg-accent-green transition-all duration-200"
           style={{ width: `${progressPercent}%` }}
         />
-        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-white/5" />
+        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-foreground/5" />
       </div>
 
-      <div className="bg-surface/95 backdrop-blur-lg border-t border-white/10">
+      <div className="bg-popover backdrop-blur-lg border-t border-border">
         <div className="flex items-center gap-4 px-4 py-2.5 max-w-screen-2xl mx-auto">
           {/* Left: track info */}
           <div className="flex items-center gap-3 min-w-0 w-1/4">
@@ -78,19 +78,19 @@ export function Player() {
           {/* Center: controls */}
           <div className="flex flex-col items-center gap-1 flex-1">
             <div className="flex items-center gap-3">
-              <button onClick={toggleShuffle} className={`hover:text-white transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`} title={shuffle ? 'Shuffle on' : 'Shuffle off'}>
+              <button onClick={toggleShuffle} className={`hover:text-foreground transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`} title={shuffle ? 'Shuffle on' : 'Shuffle off'}>
                 <Shuffle size={16} />
               </button>
-              <button onClick={playPrev} className="text-muted-foreground hover:text-white transition-colors" title="Previous">
+              <button onClick={playPrev} className="text-muted-foreground hover:text-foreground transition-colors" title="Previous">
                 <SkipBack size={18} />
               </button>
-              <button onClick={togglePause} className="text-white hover:text-accent-green transition-colors" title={isPlaying ? 'Pause' : 'Play'}>
+              <button onClick={togglePause} className="text-foreground hover:text-accent-green transition-colors" title={isPlaying ? 'Pause' : 'Play'}>
                 {isPlaying ? <Pause size={22} /> : <Play size={22} />}
               </button>
-              <button onClick={playNext} className="text-muted-foreground hover:text-white transition-colors" title="Next">
+              <button onClick={playNext} className="text-muted-foreground hover:text-foreground transition-colors" title="Next">
                 <SkipForward size={18} />
               </button>
-              <button onClick={toggleRepeat} className={`hover:text-white transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`} title={repeat === 'track' ? 'Repeat one' : repeat === 'album' ? 'Repeat album' : 'Repeat off'}>
+              <button onClick={toggleRepeat} className={`hover:text-foreground transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`} title={repeat === 'track' ? 'Repeat one' : repeat === 'album' ? 'Repeat album' : 'Repeat off'}>
                 <RepeatIcon size={16} />
               </button>
             </div>

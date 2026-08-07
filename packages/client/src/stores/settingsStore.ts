@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { ReleaseType } from '@music-p2p/shared';
 import { SECTION_ORDER } from '@/lib/discography';
+import { resolveTheme, SYSTEM_QUERY, type Theme } from '@/lib/theme';
 
 const STORAGE_KEY = 'settings:discographyTypes';
+const THEME_KEY = 'settings:theme';
 
 export function loadVisibleTypes(): ReleaseType[] {
   try {
@@ -27,9 +29,31 @@ function saveVisibleTypes(types: ReleaseType[]): void {
   }
 }
 
+export function loadTheme(): Theme {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+    return 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+function saveTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // storage unavailable (private mode) — preference not persisted
+  }
+}
+
 interface SettingsState {
   visibleReleaseTypes: ReleaseType[];
   toggleReleaseType: (type: ReleaseType) => void;
+  theme: Theme;
+  resolvedTheme: 'light' | 'dark';
+  setTheme: (theme: Theme) => void;
+  setResolvedTheme: (resolved: 'light' | 'dark') => void;
 }
 
 export const useSettingsStore = create<SettingsState>((set) => ({
@@ -44,4 +68,11 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       return { visibleReleaseTypes: next };
     });
   },
+  theme: loadTheme(),
+  resolvedTheme: resolveTheme(loadTheme(), window.matchMedia(SYSTEM_QUERY).matches),
+  setTheme: (theme) => {
+    saveTheme(theme);
+    set({ theme });
+  },
+  setResolvedTheme: (resolvedTheme) => set({ resolvedTheme }),
 }));

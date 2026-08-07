@@ -135,7 +135,7 @@ function TrackCard({ track, index }: { track: { id: string; title: string; album
   return (
     <button
       onClick={handlePlay}
-      className={`flex-shrink-0 w-40 group text-left rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-white/20 animate-fade-in relative z-0 hover:z-10 ${isActive ? 'ring-1 ring-white/30' : ''}`}
+      className={`flex-shrink-0 w-40 group text-left rounded-lg overflow-hidden glass transition-all duration-200 hover:ring-1 hover:ring-foreground/20 animate-fade-in relative z-0 hover:z-10 ${isActive ? 'ring-1 ring-foreground/30' : ''}`}
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="aspect-square overflow-hidden bg-muted relative">
