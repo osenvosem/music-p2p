@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "सेटिंग्ज"
+  },
+  "search": {
+    "heroTagline": "टोरेंट नेटवर्कवरून संगीत शोधा आणि स्ट्रीम करा",
+    "placeholder": "कलाकार, अल्बम, गाणी शोधा...",
+    "placeholderCompact": "शोधा...",
+    "searching": "शोधत आहोत...",
+    "noResults": "“{{query}}” साठी कोणतेही परिणाम आढळले नाहीत. वेगळा शोध शब्द वापरून पहा.",
+    "section": {
+      "songs": "गाणी",
+      "artists": "कलाकार",
+      "albums": "अल्बम"
+    },
+    "result": {
+      "artist": "कलाकार"
+    }
+  },
+  "artist": {
+    "notFound": "कलाकार आढळला नाही",
+    "loadError": "कलाकार लोड करण्यात अयशस्वी",
+    "alsoKnownAs": "या नावांनीही ओळखले जातात: {{names}}",
+    "releases_one": "{{count}} प्रकाशन",
+    "releases_other": "{{count}} प्रकाशने",
+    "discography": "डिस्कोग्राफी"
+  },
+  "album": {
+    "notFound": "अल्बम आढळला नाही",
+    "tracklist": "ट्रॅकची यादी",
+    "noTracks": "कोणतेही ट्रॅक उपलब्ध नाहीत"
+  },
+  "settings": {
+    "title": "सेटिंग्ज",
+    "discography": "डिस्कोग्राफी",
+    "discographyDescription": "कलाकारांच्या पृष्ठांवर कोणत्या प्रकारची प्रकाशने दिसतात ते निवडा. स्टुडिओ अल्बम नेहमी दाखवले जातात.",
+    "language": "भाषा",
+    "languageDescription": "अ‍ॅपची प्रदर्शन भाषा निवडा.",
+    "theme": "थीम",
+    "themeDescription": "अॅप कसे दिसते ते निवडा. सिस्टम तुमच्या OS सेटिंगचे पालन करते."
+  },
+  "releaseType": {
+    "album": "स्टुडिओ अल्बम",
+    "ep": "ईपी",
+    "single": "सिंगल्स",
+    "live": "लाइव्ह अल्बम",
+    "compilation": "संकलन",
+    "soundtrack": "साउंडट्रॅक",
+    "demo": "डेमो",
+    "remix": "रीमिक्स",
+    "djmix": "डीजे मिक्स",
+    "mixtape": "मिक्सटेप",
+    "spokenword": "स्पोकन वर्ड",
+    "interview": "मुलाखती",
+    "audiobook": "ऑडिओबुक",
+    "broadcast": "प्रसारण",
+    "other": "इतर"
+  },
+  "player": {
+    "shuffleOn": "शफल चालू",
+    "shuffleOff": "शफल बंद",
+    "previous": "मागील",
+    "play": "प्ले करा",
+    "pause": "थांबवा",
+    "next": "पुढील",
+    "repeatOne": "एक पुन्हा चालवा",
+    "repeatAlbum": "अल्बम पुन्हा चालवा",
+    "repeatOff": "पुन्हा चालवणे बंद",
+    "torrentStats": "टोरेंट आकडेवारी",
+    "seeders": "सीडर: {{count}}",
+    "peers": "पीअर्स: {{count}}",
+    "download": "डाउनलोड: {{speed}}",
+    "upload": "अपलोड: {{speed}}",
+    "live": "लाइव्ह"
+  },
+  "error": {
+    "connectServer": "सर्व्हरशी कनेक्ट करण्यात अयशस्वी",
+    "playbackBlocked": "ब्राउझरने प्लेबॅक अवरोधित केला",
+    "searchFailed": "शोध अयशस्वी. पुन्हा प्रयत्न करा.",
+    "noPeers": "प्लेबॅक अयशस्वी. कोणतेही पीअर्स उपलब्ध नाहीत — नंतर पुन्हा प्रयत्न करा किंवा नेटवर्क तपासा.",
+    "nextTrack": "पुढील ट्रॅक लोड करण्यात अयशस्वी.",
+    "prevTrack": "मागील ट्रॅक लोड करण्यात अयशस्वी."
+  },
+  "theme": {
+    "system": "सिस्टम",
+    "light": "लाइट",
+    "dark": "डार्क"
+  }
+}

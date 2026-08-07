@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "ترتیبات"
+  },
+  "search": {
+    "heroTagline": "ٹورنٹ نیٹ ورک سے موسیقی تلاش کریں اور اسٹریم کریں",
+    "placeholder": "فنکار، البم، گانے تلاش کریں...",
+    "placeholderCompact": "تلاش کریں...",
+    "searching": "تلاش جاری ہے...",
+    "noResults": "“{{query}}” کے لیے کوئی نتیجہ نہیں ملا۔ کوئی اور تلاش کا لفظ آزمائیں۔",
+    "section": {
+      "songs": "گانے",
+      "artists": "فنکار",
+      "albums": "البمز"
+    },
+    "result": {
+      "artist": "فنکار"
+    }
+  },
+  "artist": {
+    "notFound": "فنکار نہیں ملا",
+    "loadError": "فنکار لوڈ کرنے میں ناکامی",
+    "alsoKnownAs": "ان ناموں سے بھی جانے جاتے ہیں: {{names}}",
+    "releases_one": "{{count}} ریلیز",
+    "releases_other": "{{count}} ریلیزیں",
+    "discography": "ڈسکوگرافی"
+  },
+  "album": {
+    "notFound": "البم نہیں ملا",
+    "tracklist": "ٹریک کی فہرست",
+    "noTracks": "کوئی ٹریک دستیاب نہیں"
+  },
+  "settings": {
+    "title": "ترتیبات",
+    "discography": "ڈسکوگرافی",
+    "discographyDescription": "منتخب کریں کہ فنکاروں کے صفحات پر کون سی ریلیز اقسام ظاہر ہوں۔ اسٹوڈیو البمز ہمیشہ دکھائے جاتے ہیں۔",
+    "language": "زبان",
+    "languageDescription": "ایپ کی نمائشی زبان منتخب کریں۔",
+    "theme": "تھیم",
+    "themeDescription": "منتخب کریں کہ ایپ کیسا نظر آئے۔ سسٹم آپ کی OS ترتیب کی پیروی کرتا ہے۔"
+  },
+  "releaseType": {
+    "album": "اسٹوڈیو البمز",
+    "ep": "ای پی",
+    "single": "سنگلز",
+    "live": "لائیو البمز",
+    "compilation": "مجموعے",
+    "soundtrack": "ساؤنڈ ٹریک",
+    "demo": "ڈیمو",
+    "remix": "ریمکس",
+    "djmix": "ڈی جے مکس",
+    "mixtape": "مکس ٹیپ",
+    "spokenword": "گفتاری ادب",
+    "interview": "انٹرویوز",
+    "audiobook": "آڈیو بکس",
+    "broadcast": "نشریات",
+    "other": "دیگر"
+  },
+  "player": {
+    "shuffleOn": "شفل آن",
+    "shuffleOff": "شفل آف",
+    "previous": "پچھلا",
+    "play": "چلائیں",
+    "pause": "توقف",
+    "next": "اگلا",
+    "repeatOne": "ایک دہرائیں",
+    "repeatAlbum": "البم دہرائیں",
+    "repeatOff": "دہرانا بند",
+    "torrentStats": "ٹورنٹ کے اعداد و شمار",
+    "seeders": "سیڈرز: {{count}}",
+    "peers": "پیرز: {{count}}",
+    "download": "ڈاؤن لوڈ: {{speed}}",
+    "upload": "اپ لوڈ: {{speed}}",
+    "live": "لائیو"
+  },
+  "error": {
+    "connectServer": "سرور سے رابطہ نہیں ہو سکا",
+    "playbackBlocked": "براؤزر نے پلے بیک روک دیا",
+    "searchFailed": "تلاش ناکام۔ براہ کرم دوبارہ کوشش کریں۔",
+    "noPeers": "پلے بیک ناکام۔ کوئی پیر دستیاب نہیں — بعد میں دوبارہ کوشش کریں یا نیٹ ورک چیک کریں۔",
+    "nextTrack": "اگلا ٹریک لوڈ کرنے میں ناکامی۔",
+    "prevTrack": "پچھلا ٹریک لوڈ کرنے میں ناکامی۔"
+  },
+  "theme": {
+    "system": "سسٹم",
+    "light": "لائٹ",
+    "dark": "ڈارک"
+  }
+}

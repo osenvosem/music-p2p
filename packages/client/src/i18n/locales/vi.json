@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "Cài đặt"
+  },
+  "search": {
+    "heroTagline": "Tìm kiếm và phát nhạc từ mạng torrent",
+    "placeholder": "Tìm kiếm nghệ sĩ, album, bài hát...",
+    "placeholderCompact": "Tìm kiếm...",
+    "searching": "Đang tìm kiếm...",
+    "noResults": "Không tìm thấy kết quả cho “{{query}}”. Hãy thử từ khóa khác.",
+    "section": {
+      "songs": "Bài hát",
+      "artists": "Nghệ sĩ",
+      "albums": "Album"
+    },
+    "result": {
+      "artist": "Nghệ sĩ"
+    }
+  },
+  "artist": {
+    "notFound": "Không tìm thấy nghệ sĩ",
+    "loadError": "Không tải được nghệ sĩ",
+    "alsoKnownAs": "Còn được biết đến với tên: {{names}}",
+    "releases_one": "{{count}} bản phát hành",
+    "releases_other": "{{count}} bản phát hành",
+    "discography": "Danh sách đĩa nhạc"
+  },
+  "album": {
+    "notFound": "Không tìm thấy album",
+    "tracklist": "Danh sách bài hát",
+    "noTracks": "Không có bài hát nào"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "discography": "Danh sách đĩa nhạc",
+    "discographyDescription": "Chọn loại bản phát hành hiển thị trên trang nghệ sĩ. Album phòng thu luôn được hiển thị.",
+    "language": "Ngôn ngữ",
+    "languageDescription": "Chọn ngôn ngữ hiển thị của ứng dụng.",
+    "theme": "Giao diện",
+    "themeDescription": "Chọn giao diện của ứng dụng. Hệ thống theo cài đặt hệ điều hành của bạn."
+  },
+  "releaseType": {
+    "album": "Album phòng thu",
+    "ep": "EP",
+    "single": "Đĩa đơn",
+    "live": "Album trực tiếp",
+    "compilation": "Tuyển tập",
+    "soundtrack": "Nhạc phim",
+    "demo": "Bản demo",
+    "remix": "Bản phối lại",
+    "djmix": "Bản mix DJ",
+    "mixtape": "Mixtape",
+    "spokenword": "Văn nói",
+    "interview": "Phỏng vấn",
+    "audiobook": "Sách nói",
+    "broadcast": "Chương trình phát sóng",
+    "other": "Khác"
+  },
+  "player": {
+    "shuffleOn": "Bật phát ngẫu nhiên",
+    "shuffleOff": "Tắt phát ngẫu nhiên",
+    "previous": "Trước",
+    "play": "Phát",
+    "pause": "Tạm dừng",
+    "next": "Tiếp theo",
+    "repeatOne": "Lặp một bài",
+    "repeatAlbum": "Lặp album",
+    "repeatOff": "Tắt lặp",
+    "torrentStats": "Thống kê torrent",
+    "seeders": "Seeder: {{count}}",
+    "peers": "Peer: {{count}}",
+    "download": "Tải xuống: {{speed}}",
+    "upload": "Tải lên: {{speed}}",
+    "live": "Trực tiếp"
+  },
+  "error": {
+    "connectServer": "Không kết nối được máy chủ",
+    "playbackBlocked": "Trình duyệt đã chặn phát nhạc",
+    "searchFailed": "Tìm kiếm thất bại. Vui lòng thử lại.",
+    "noPeers": "Phát nhạc thất bại. Không có peer nào — hãy thử lại sau hoặc kiểm tra mạng.",
+    "nextTrack": "Không tải được bài hát tiếp theo.",
+    "prevTrack": "Không tải được bài hát trước đó."
+  },
+  "theme": {
+    "system": "Hệ thống",
+    "light": "Sáng",
+    "dark": "Tối"
+  }
+}

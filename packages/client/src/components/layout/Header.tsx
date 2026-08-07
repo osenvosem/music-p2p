@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { useSearchStore } from '@/stores/searchStore';
 import { Music, Settings } from 'lucide-react';
 
 export function Header() {
+  const { t } = useTranslation();
   const { clearSearch } = useSearchStore();
 
   return (
@@ -16,11 +18,11 @@ export function Header() {
           <Music className="h-5 w-5" strokeWidth={1.5} />
           <span className="text-sm font-semibold tracking-tight">Music P2P</span>
         </Link>
-        <div className="ml-auto flex items-center">
+        <div className="ms-auto flex items-center">
           <Link
             to="/settings"
             className="p-2 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Settings"
+            aria-label={t('nav.settings')}
           >
             <Settings className="h-5 w-5" strokeWidth={1.5} />
           </Link>

@@ -47,7 +47,7 @@ export const useSearchStore = create<SearchState>((set) => ({
     } catch (err) {
       if (searchId !== currentSearchId) return;
       if (axios.isAxiosError(err) && err.code === 'ERR_CANCELED') return;
-      set({ isLoading: false, error: 'Search failed. Please try again.' });
+      set({ isLoading: false, error: 'error.searchFailed' });
     }
   },
 

@@ -1,21 +1,21 @@
 import type { Album, ReleaseType } from '@music-p2p/shared';
 
 export const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
-  { slug: 'album', label: 'Studio albums' },
-  { slug: 'ep', label: 'EPs' },
-  { slug: 'single', label: 'Singles' },
-  { slug: 'live', label: 'Live albums' },
-  { slug: 'compilation', label: 'Compilations' },
-  { slug: 'soundtrack', label: 'Soundtracks' },
-  { slug: 'demo', label: 'Demos' },
-  { slug: 'remix', label: 'Remixes' },
-  { slug: 'djmix', label: 'DJ mixes' },
-  { slug: 'mixtape', label: 'Mixtapes' },
-  { slug: 'spokenword', label: 'Spoken word' },
-  { slug: 'interview', label: 'Interviews' },
-  { slug: 'audiobook', label: 'Audiobooks' },
-  { slug: 'broadcast', label: 'Broadcasts' },
-  { slug: 'other', label: 'Other' },
+  { slug: 'album', label: 'releaseType.album' },
+  { slug: 'ep', label: 'releaseType.ep' },
+  { slug: 'single', label: 'releaseType.single' },
+  { slug: 'live', label: 'releaseType.live' },
+  { slug: 'compilation', label: 'releaseType.compilation' },
+  { slug: 'soundtrack', label: 'releaseType.soundtrack' },
+  { slug: 'demo', label: 'releaseType.demo' },
+  { slug: 'remix', label: 'releaseType.remix' },
+  { slug: 'djmix', label: 'releaseType.djmix' },
+  { slug: 'mixtape', label: 'releaseType.mixtape' },
+  { slug: 'spokenword', label: 'releaseType.spokenword' },
+  { slug: 'interview', label: 'releaseType.interview' },
+  { slug: 'audiobook', label: 'releaseType.audiobook' },
+  { slug: 'broadcast', label: 'releaseType.broadcast' },
+  { slug: 'other', label: 'releaseType.other' },
 ];
 
 export const TOGGLEABLE_SECTIONS = SECTION_ORDER.filter((s) => s.slug !== 'album');
@@ -42,6 +42,6 @@ export function buildSections(
   })).filter((s) => s.slug === 'album' || visibleReleaseTypes.includes(s.slug));
   const leftover = Object.entries(groups)
     .filter(([slug]) => !known.has(slug as ReleaseType))
-    .map(([slug, items]) => ({ slug: slug as ReleaseType, label: 'Other', albums: items }));
+    .map(([slug, items]) => ({ slug: slug as ReleaseType, label: 'releaseType.other', albums: items }));
   return [...ordered, ...leftover].filter((s) => s.albums.length > 0);
 }

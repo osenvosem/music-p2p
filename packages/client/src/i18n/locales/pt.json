@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "Configurações"
+  },
+  "search": {
+    "heroTagline": "Pesquise e transmita música da rede de torrents",
+    "placeholder": "Pesquisar artistas, álbuns, músicas...",
+    "placeholderCompact": "Pesquisar...",
+    "searching": "Pesquisando...",
+    "noResults": "Nenhum resultado encontrado para “{{query}}”. Tente outro termo de pesquisa.",
+    "section": {
+      "songs": "Músicas",
+      "artists": "Artistas",
+      "albums": "Álbuns"
+    },
+    "result": {
+      "artist": "Artista"
+    }
+  },
+  "artist": {
+    "notFound": "Artista não encontrado",
+    "loadError": "Falha ao carregar o artista",
+    "alsoKnownAs": "Também conhecido como: {{names}}",
+    "releases_one": "{{count}} lançamento",
+    "releases_other": "{{count}} lançamentos",
+    "discography": "Discografia"
+  },
+  "album": {
+    "notFound": "Álbum não encontrado",
+    "tracklist": "Lista de faixas",
+    "noTracks": "Nenhuma faixa disponível"
+  },
+  "settings": {
+    "title": "Configurações",
+    "discography": "Discografia",
+    "discographyDescription": "Escolha quais tipos de lançamento aparecem nas páginas dos artistas. Álbuns de estúdio são sempre exibidos.",
+    "language": "Idioma",
+    "languageDescription": "Escolha o idioma de exibição do aplicativo.",
+    "theme": "Tema",
+    "themeDescription": "Escolha como o aplicativo fica. Sistema segue a configuração do seu sistema operacional."
+  },
+  "releaseType": {
+    "album": "Álbuns de estúdio",
+    "ep": "EPs",
+    "single": "Singles",
+    "live": "Álbuns ao vivo",
+    "compilation": "Coletâneas",
+    "soundtrack": "Trilhas sonoras",
+    "demo": "Demos",
+    "remix": "Remixes",
+    "djmix": "Mix de DJ",
+    "mixtape": "Mixtapes",
+    "spokenword": "Palavra falada",
+    "interview": "Entrevistas",
+    "audiobook": "Audiolivros",
+    "broadcast": "Transmissões",
+    "other": "Outros"
+  },
+  "player": {
+    "shuffleOn": "Aleatório ativado",
+    "shuffleOff": "Aleatório desativado",
+    "previous": "Anterior",
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "next": "Próxima",
+    "repeatOne": "Repetir uma",
+    "repeatAlbum": "Repetir álbum",
+    "repeatOff": "Repetição desativada",
+    "torrentStats": "Estatísticas do torrent",
+    "seeders": "Seeders: {{count}}",
+    "peers": "Peers: {{count}}",
+    "download": "Download: {{speed}}",
+    "upload": "Upload: {{speed}}",
+    "live": "Ao vivo"
+  },
+  "error": {
+    "connectServer": "Falha ao conectar ao servidor",
+    "playbackBlocked": "Reprodução bloqueada pelo navegador",
+    "searchFailed": "Falha na pesquisa. Tente novamente.",
+    "noPeers": "Falha na reprodução. Nenhum peer disponível — tente novamente mais tarde ou verifique a rede.",
+    "nextTrack": "Falha ao carregar a próxima faixa.",
+    "prevTrack": "Falha ao carregar a faixa anterior."
+  },
+  "theme": {
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Escuro"
+  }
+}

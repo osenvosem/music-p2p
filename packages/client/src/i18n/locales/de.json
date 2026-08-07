@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "Einstellungen"
+  },
+  "search": {
+    "heroTagline": "Musik im Torrent-Netzwerk suchen und streamen",
+    "placeholder": "Künstler, Alben, Songs suchen...",
+    "placeholderCompact": "Suchen...",
+    "searching": "Suche läuft...",
+    "noResults": "Keine Ergebnisse für „{{query}}“ gefunden. Versuchen Sie einen anderen Suchbegriff.",
+    "section": {
+      "songs": "Songs",
+      "artists": "Künstler",
+      "albums": "Alben"
+    },
+    "result": {
+      "artist": "Künstler"
+    }
+  },
+  "artist": {
+    "notFound": "Künstler nicht gefunden",
+    "loadError": "Künstler konnte nicht geladen werden",
+    "alsoKnownAs": "Auch bekannt als: {{names}}",
+    "releases_one": "{{count}} Veröffentlichung",
+    "releases_other": "{{count}} Veröffentlichungen",
+    "discography": "Diskografie"
+  },
+  "album": {
+    "notFound": "Album nicht gefunden",
+    "tracklist": "Titelliste",
+    "noTracks": "Keine Titel verfügbar"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "discography": "Diskografie",
+    "discographyDescription": "Wählen Sie, welche Veröffentlichungstypen auf Künstlerseiten erscheinen. Studioalben werden immer angezeigt.",
+    "language": "Sprache",
+    "languageDescription": "Wählen Sie die Anzeigesprache der App.",
+    "theme": "Design",
+    "themeDescription": "Wählen Sie das Aussehen der App. System folgt der Einstellung Ihres Betriebssystems."
+  },
+  "releaseType": {
+    "album": "Studioalben",
+    "ep": "EPs",
+    "single": "Singles",
+    "live": "Live-Alben",
+    "compilation": "Kompilationen",
+    "soundtrack": "Soundtracks",
+    "demo": "Demos",
+    "remix": "Remixe",
+    "djmix": "DJ-Mixe",
+    "mixtape": "Mixtapes",
+    "spokenword": "Spoken Word",
+    "interview": "Interviews",
+    "audiobook": "Hörbücher",
+    "broadcast": "Sendungen",
+    "other": "Sonstiges"
+  },
+  "player": {
+    "shuffleOn": "Zufallswiedergabe an",
+    "shuffleOff": "Zufallswiedergabe aus",
+    "previous": "Zurück",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "next": "Weiter",
+    "repeatOne": "Einzelwiederholung",
+    "repeatAlbum": "Album wiederholen",
+    "repeatOff": "Wiederholung aus",
+    "torrentStats": "Torrent-Statistiken",
+    "seeders": "Seeder: {{count}}",
+    "peers": "Peers: {{count}}",
+    "download": "Download: {{speed}}",
+    "upload": "Upload: {{speed}}",
+    "live": "Live"
+  },
+  "error": {
+    "connectServer": "Verbindung zum Server fehlgeschlagen",
+    "playbackBlocked": "Wiedergabe vom Browser blockiert",
+    "searchFailed": "Suche fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "noPeers": "Wiedergabe fehlgeschlagen. Keine Peers verfügbar — versuchen Sie es später erneut oder prüfen Sie das Netzwerk.",
+    "nextTrack": "Nächster Titel konnte nicht geladen werden.",
+    "prevTrack": "Vorheriger Titel konnte nicht geladen werden."
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  }
+}

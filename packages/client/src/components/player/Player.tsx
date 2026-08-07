@@ -1,10 +1,12 @@
 import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp, Network } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatTime } from '@/utils/formatTime';
 import { formatSpeed } from '@/utils/torrentStats';
 
 export function Player() {
+  const { t } = useTranslation();
   const {
     currentTrack,
     artistName,
@@ -78,19 +80,19 @@ export function Player() {
           {/* Center: controls */}
           <div className="flex flex-col items-center gap-1 flex-1">
             <div className="flex items-center gap-3">
-              <button onClick={toggleShuffle} className={`hover:text-foreground transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`} title={shuffle ? 'Shuffle on' : 'Shuffle off'}>
+              <button onClick={toggleShuffle} className={`hover:text-foreground transition-colors ${shuffle ? 'text-accent-green' : 'text-muted-foreground'}`} title={shuffle ? t('player.shuffleOn') : t('player.shuffleOff')}>
                 <Shuffle size={16} />
               </button>
-              <button onClick={playPrev} className="text-muted-foreground hover:text-foreground transition-colors" title="Previous">
+              <button onClick={playPrev} className="text-muted-foreground hover:text-foreground transition-colors" title={t('player.previous')}>
                 <SkipBack size={18} />
               </button>
-              <button onClick={togglePause} className="text-foreground hover:text-accent-green transition-colors" title={isPlaying ? 'Pause' : 'Play'}>
+              <button onClick={togglePause} className="text-foreground hover:text-accent-green transition-colors" title={isPlaying ? t('player.pause') : t('player.play')}>
                 {isPlaying ? <Pause size={22} /> : <Play size={22} />}
               </button>
-              <button onClick={playNext} className="text-muted-foreground hover:text-foreground transition-colors" title="Next">
+              <button onClick={playNext} className="text-muted-foreground hover:text-foreground transition-colors" title={t('player.next')}>
                 <SkipForward size={18} />
               </button>
-              <button onClick={toggleRepeat} className={`hover:text-foreground transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`} title={repeat === 'track' ? 'Repeat one' : repeat === 'album' ? 'Repeat album' : 'Repeat off'}>
+              <button onClick={toggleRepeat} className={`hover:text-foreground transition-colors ${repeat !== 'off' ? 'text-accent-green' : 'text-muted-foreground'}`} title={repeat === 'track' ? t('player.repeatOne') : repeat === 'album' ? t('player.repeatAlbum') : t('player.repeatOff')}>
                 <RepeatIcon size={16} />
               </button>
             </div>
@@ -109,17 +111,17 @@ export function Player() {
               <TooltipTrigger asChild>
                 <button
                   className={`flex items-center gap-1 text-xs tabular-nums ${torrentStats ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground/40'} transition-colors`}
-                  aria-label="Torrent stats"
+                  aria-label={t('player.torrentStats')}
                 >
                   <Network size={14} className="shrink-0" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" align="end" className="text-xs tabular-nums">
                 <div className="flex flex-col gap-1">
-                  <span className="flex items-center gap-1.5"><Sprout size={13} className="shrink-0" /> Seeders: {torrentStats?.numSeeders ?? '–'}</span>
-                  <span className="flex items-center gap-1.5"><Users size={13} className="shrink-0" /> Peers: {torrentStats?.numPeers ?? '–'}</span>
-                  <span className="flex items-center gap-1.5"><ArrowDown size={13} className="shrink-0" /> Download: {torrentStats ? formatSpeed(torrentStats.downloadSpeed) : '–'}</span>
-                  <span className="flex items-center gap-1.5"><ArrowUp size={13} className="shrink-0" /> Upload: {torrentStats ? formatSpeed(torrentStats.uploadSpeed) : '–'}</span>
+                  <span className="flex items-center gap-1.5"><Sprout size={13} className="shrink-0" /> {t('player.seeders', { count: torrentStats?.numSeeders ?? '–' })}</span>
+                  <span className="flex items-center gap-1.5"><Users size={13} className="shrink-0" /> {t('player.peers', { count: torrentStats?.numPeers ?? '–' })}</span>
+                  <span className="flex items-center gap-1.5"><ArrowDown size={13} className="shrink-0" /> {t('player.download', { speed: torrentStats ? formatSpeed(torrentStats.downloadSpeed) : '–' })}</span>
+                  <span className="flex items-center gap-1.5"><ArrowUp size={13} className="shrink-0" /> {t('player.upload', { speed: torrentStats ? formatSpeed(torrentStats.uploadSpeed) : '–' })}</span>
                 </div>
               </TooltipContent>
             </Tooltip>

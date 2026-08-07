@@ -1,17 +1,25 @@
 import { Monitor, Sun, Moon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { TOGGLEABLE_SECTIONS } from '@/lib/discography';
 import { cn } from '@/lib/utils';
 import type { Theme } from '@/lib/theme';
 import { Checkbox } from '@/components/ui/checkbox';
+import i18n, { LANGUAGES } from '@/i18n';
 
-const THEME_OPTIONS: Array<{ value: Theme; label: string; icon: typeof Monitor }> = [
-  { value: 'system', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+function currentLanguage(): string {
+  const lng = i18n.language ?? 'en';
+  return LANGUAGES.find((l) => lng.startsWith(l.code))?.code ?? 'en';
+}
+
+const THEME_OPTIONS: Array<{ value: Theme; icon: typeof Monitor }> = [
+  { value: 'system', icon: Monitor },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
 ];
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const visibleReleaseTypes = useSettingsStore((s) => s.visibleReleaseTypes);
   const toggleReleaseType = useSettingsStore((s) => s.toggleReleaseType);
   const theme = useSettingsStore((s) => s.theme);
@@ -19,15 +27,13 @@ export function SettingsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <h1 className="text-2xl font-medium tracking-tight mb-8">Settings</h1>
+      <h1 className="text-2xl font-medium tracking-tight mb-8">{t('settings.title')}</h1>
 
       <section className="mb-10">
-        <h2 className="text-lg font-medium tracking-tight mb-1">Theme</h2>
-        <p className="text-sm text-muted-foreground mb-4">
-          Choose how the app looks. System follows your OS setting.
-        </p>
+        <h2 className="text-lg font-medium tracking-tight mb-1">{t('settings.theme')}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{t('settings.themeDescription')}</p>
         <div className="inline-flex rounded-lg border border-border p-1 gap-1">
-          {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+          {THEME_OPTIONS.map(({ value, icon: Icon }) => (
             <button
               key={value}
               type="button"
@@ -41,16 +47,33 @@ export function SettingsPage() {
               )}
             >
               <Icon size={16} />
-              {label}
+              {t(`theme.${value}`)}
             </button>
           ))}
         </div>
       </section>
 
       <section className="mb-10">
-        <h2 className="text-lg font-medium tracking-tight mb-1">Discography</h2>
+        <h2 className="text-lg font-medium tracking-tight mb-1">{t('settings.language')}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{t('settings.languageDescription')}</p>
+        <select
+          aria-label={t('settings.language')}
+          value={currentLanguage()}
+          onChange={(e) => i18n.changeLanguage(e.target.value).catch(() => {})}
+          className="h-9 px-3 text-sm bg-background border border-input rounded-md text-foreground"
+        >
+          {LANGUAGES.map(({ code, label }) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      <section className="mb-10">
+        <h2 className="text-lg font-medium tracking-tight mb-1">{t('settings.discography')}</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          Choose which release types appear on artist pages. Studio albums are always shown.
+          {t('settings.discographyDescription')}
         </p>
         <div className="flex flex-col gap-3">
           {TOGGLEABLE_SECTIONS.map(({ slug, label }) => (
@@ -60,7 +83,7 @@ export function SettingsPage() {
                 checked={visibleReleaseTypes.includes(slug)}
                 onCheckedChange={() => toggleReleaseType(slug)}
               />
-              <span className="text-sm">{label}</span>
+              <span className="text-sm">{t(label)}</span>
             </label>
           ))}
         </div>

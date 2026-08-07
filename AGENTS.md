@@ -72,6 +72,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - `track_torrent_map` and `album_torrent_map` are upserted via unique-index `ON CONFLICT DO UPDATE` in `saveTorrentLink` (`src/services/metadata.ts`); seeder counts refresh on re-search in `doSearch` (`src/services/prowlarr.ts`).
 - Torrents whose swarms are unreachable (all UDP trackers timeout, DHT "No nodes to query") never resolve metadata and playback fails with "No peers available" — a network condition, not a code bug. Torrents with a cached `.torrent` file (`torrent_file` column) start instantly.
 - `packages/client/public/sw.min.js` is a copy of webtorrent 3.0.21's `dist/sw.min.js` (do NOT import the 2.5.1 CDN stub — version must match the client's webtorrent dep).
+- i18n: client uses i18next + react-i18next + i18next-browser-languagedetector. 20 locales in `src/i18n/locales/*.json` (en is the source of truth; a parity test in `__tests__/i18n.test.ts` keeps keys in sync). `App.tsx` sets `dir`/`lang` on <html>; `ar` and `ur` are RTL (minimal support via Tailwind logical utilities start-/end-/ms-/ps-/pe-/text-start).
 
 ## AGENTS.md notes
 

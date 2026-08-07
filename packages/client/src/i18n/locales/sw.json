@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "Mipangilio"
+  },
+  "search": {
+    "heroTagline": "Tafuta na usikilize muziki kutoka kwenye mtandao wa torrent",
+    "placeholder": "Tafuta wasanii, albamu, nyimbo...",
+    "placeholderCompact": "Tafuta...",
+    "searching": "Inatafuta...",
+    "noResults": "Hakuna matokeo kwa “{{query}}”. Jaribu neno jingine la utafutaji.",
+    "section": {
+      "songs": "Nyimbo",
+      "artists": "Wasanii",
+      "albums": "Albamu"
+    },
+    "result": {
+      "artist": "Msanii"
+    }
+  },
+  "artist": {
+    "notFound": "Msanii hajapatikana",
+    "loadError": "Imeshindwa kupakia msanii",
+    "alsoKnownAs": "Anajulikana pia kama: {{names}}",
+    "releases_one": "toleo {{count}}",
+    "releases_other": "matoleo {{count}}",
+    "discography": "Diskografia"
+  },
+  "album": {
+    "notFound": "Albamu haijapatikana",
+    "tracklist": "Orodha ya nyimbo",
+    "noTracks": "Hakuna nyimbo zinazopatikana"
+  },
+  "settings": {
+    "title": "Mipangilio",
+    "discography": "Diskografia",
+    "discographyDescription": "Chagua ni aina gani za matoleo zinazoonekana kwenye kurasa za wasanii. Albamu za studio huonyeshwa kila wakati.",
+    "language": "Lugha",
+    "languageDescription": "Chagua lugha ya maonyesho ya programu.",
+    "theme": "Mandhari",
+    "themeDescription": "Chagua jinsi programu inavyoonekana. Mfumo hufuata mpangilio wa mfumo wako wa uendeshaji."
+  },
+  "releaseType": {
+    "album": "Albamu za studio",
+    "ep": "EP",
+    "single": "Single",
+    "live": "Albamu za moja kwa moja",
+    "compilation": "Kompilesheni",
+    "soundtrack": "Sauti za filamu",
+    "demo": "Demo",
+    "remix": "Remix",
+    "djmix": "Mchanganyiko wa DJ",
+    "mixtape": "Mixtape",
+    "spokenword": "Neno linalozungumzwa",
+    "interview": "Mahojiano",
+    "audiobook": "Vitabu vya sauti",
+    "broadcast": "Matangazo",
+    "other": "Nyingine"
+  },
+  "player": {
+    "shuffleOn": "Shuffle imewashwa",
+    "shuffleOff": "Shuffle imezimwa",
+    "previous": "Iliyopita",
+    "play": "Cheza",
+    "pause": "Sitisha",
+    "next": "Inayofuata",
+    "repeatOne": "Rudia moja",
+    "repeatAlbum": "Rudia albamu",
+    "repeatOff": "Rudia imezimwa",
+    "torrentStats": "Takwimu za torrent",
+    "seeders": "Wasambazaji: {{count}}",
+    "peers": "Wapeers: {{count}}",
+    "download": "Pakua: {{speed}}",
+    "upload": "Pakia: {{speed}}",
+    "live": "Moja kwa moja"
+  },
+  "error": {
+    "connectServer": "Imeshindwa kuunganisha na seva",
+    "playbackBlocked": "Kicheza kimezuiwa na kivinjari",
+    "searchFailed": "Utafutaji umeshindwa. Jaribu tena.",
+    "noPeers": "Uchezaji umeshindwa. Hakuna wapeers wanaopatikana — jaribu tena baadaye au angalia mtandao.",
+    "nextTrack": "Imeshindwa kupakia wimbo unaofuata.",
+    "prevTrack": "Imeshindwa kupakia wimbo uliopita."
+  },
+  "theme": {
+    "system": "Mfumo",
+    "light": "Nuru",
+    "dark": "Giza"
+  }
+}

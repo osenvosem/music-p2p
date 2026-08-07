@@ -54,7 +54,7 @@ describe('buildSections', () => {
     const withUnknown = [...albums, { ...makeAlbum('5', 'bogus' as ReleaseType) }];
     const sections = buildSections(withUnknown, []);
     const last = sections[sections.length - 1];
-    expect(last.label).toBe('Other');
+    expect(last.label).toBe('releaseType.other');
     expect(last.albums).toHaveLength(1);
   });
 
@@ -62,7 +62,7 @@ describe('buildSections', () => {
     const untagged = { ...makeAlbum('6', 'album' as ReleaseType), type: undefined };
     const sections = buildSections([untagged], ['other']);
     expect(sections.map((s) => s.slug)).toEqual(['other']);
-    expect(sections[0].label).toBe('Other');
+    expect(sections[0].label).toBe('releaseType.other');
     expect(sections[0].albums).toHaveLength(1);
   });
 

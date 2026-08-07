@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "settings": "설정"
+  },
+  "search": {
+    "heroTagline": "토렌트 네트워크에서 음악을 검색하고 스트리밍하세요",
+    "placeholder": "아티스트, 앨범, 노래 검색...",
+    "placeholderCompact": "검색...",
+    "searching": "검색 중...",
+    "noResults": "“{{query}}”에 대한 결과가 없습니다. 다른 검색어를 시도해 보세요.",
+    "section": {
+      "songs": "노래",
+      "artists": "아티스트",
+      "albums": "앨범"
+    },
+    "result": {
+      "artist": "아티스트"
+    }
+  },
+  "artist": {
+    "notFound": "아티스트를 찾을 수 없습니다",
+    "loadError": "아티스트를 불러오지 못했습니다",
+    "alsoKnownAs": "다른 이름: {{names}}",
+    "releases_one": "{{count}}개 발매",
+    "releases_other": "{{count}}개 발매",
+    "discography": "음반 목록"
+  },
+  "album": {
+    "notFound": "앨범을 찾을 수 없습니다",
+    "tracklist": "트랙 목록",
+    "noTracks": "사용 가능한 트랙이 없습니다"
+  },
+  "settings": {
+    "title": "설정",
+    "discography": "음반 목록",
+    "discographyDescription": "아티스트 페이지에 표시할 발매 유형을 선택하세요. 스튜디오 앨범은 항상 표시됩니다.",
+    "language": "언어",
+    "languageDescription": "앱의 표시 언어를 선택하세요.",
+    "theme": "테마",
+    "themeDescription": "앱의 모양을 선택하세요. 시스템은 OS 설정을 따릅니다."
+  },
+  "releaseType": {
+    "album": "스튜디오 앨범",
+    "ep": "EP",
+    "single": "싱글",
+    "live": "라이브 앨범",
+    "compilation": "컴필레이션",
+    "soundtrack": "사운드트랙",
+    "demo": "데모",
+    "remix": "리믹스",
+    "djmix": "DJ 믹스",
+    "mixtape": "믹스테이프",
+    "spokenword": "스포큰 워드",
+    "interview": "인터뷰",
+    "audiobook": "오디오북",
+    "broadcast": "방송",
+    "other": "기타"
+  },
+  "player": {
+    "shuffleOn": "셔플 켜짐",
+    "shuffleOff": "셔플 꺼짐",
+    "previous": "이전",
+    "play": "재생",
+    "pause": "일시정지",
+    "next": "다음",
+    "repeatOne": "한 곡 반복",
+    "repeatAlbum": "앨범 반복",
+    "repeatOff": "반복 꺼짐",
+    "torrentStats": "토렌트 통계",
+    "seeders": "시더: {{count}}",
+    "peers": "피어: {{count}}",
+    "download": "다운로드: {{speed}}",
+    "upload": "업로드: {{speed}}",
+    "live": "라이브"
+  },
+  "error": {
+    "connectServer": "서버에 연결하지 못했습니다",
+    "playbackBlocked": "브라우저가 재생을 차단했습니다",
+    "searchFailed": "검색에 실패했습니다. 다시 시도해 주세요.",
+    "noPeers": "재생에 실패했습니다. 사용 가능한 피어가 없습니다 — 나중에 다시 시도하거나 네트워크를 확인하세요.",
+    "nextTrack": "다음 트랙을 불러오지 못했습니다.",
+    "prevTrack": "이전 트랙을 불러오지 못했습니다."
+  },
+  "theme": {
+    "system": "시스템",
+    "light": "라이트",
+    "dark": "다크"
+  }
+}

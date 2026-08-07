@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchStore } from '@/stores/searchStore';
 import { SearchBar } from '@/components/search/SearchBar';
 import { SearchResultList } from '@/components/search/SearchResultList';
 import { showError } from '@/lib/toast';
 
 export function SearchPage() {
+  const { t } = useTranslation();
   const { query, tracks, artists, albums, isLoading, error } = useSearchStore();
 
   useEffect(() => {
-    if (error) showError(error);
+    if (error) showError(t('error.searchFailed'));
   }, [error]);
 
   const showHero = !query && !isLoading && !error;
@@ -21,7 +23,7 @@ export function SearchPage() {
         <div className="flex flex-col items-center gap-5 w-full max-w-2xl">
           <div className="text-center">
             <p className="text-sm text-muted-foreground tracking-wide">
-              Search and stream music from the torrent network
+              {t('search.heroTagline')}
             </p>
           </div>
           <div className="w-full">
@@ -42,14 +44,14 @@ export function SearchPage() {
         <div className="flex items-center justify-center py-24">
           <div className="flex flex-col items-center gap-3">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-foreground border-t-transparent" />
-            <p className="text-xs text-muted-foreground">Searching...</p>
+            <p className="text-xs text-muted-foreground">{t('search.searching')}</p>
           </div>
         </div>
       )}
 
       {hasNoResults && (
         <p className="text-sm text-muted-foreground text-center py-16">
-          No results found for &ldquo;{query}&rdquo;. Try a different search term.
+          {t('search.noResults', { query })}
         </p>
       )}
 
