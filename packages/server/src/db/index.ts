@@ -22,7 +22,10 @@ let migrationDone = false;
 
 // One-time migration: copy a legacy repo-local DB (packages/data/music-p2p.db)
 // to the resolved app-data path so existing users don't lose their cache.
-function migrateLegacyDb(target: string): void {
+// Exported as the test seam for the migration test; gated out under VITEST so
+// the test suite never re-copies legacy residue into the temp test DB.
+export function migrateLegacyDb(target: string): void {
+  if (process.env.VITEST) return;
   if (migrationDone) return;
   migrationDone = true;
   if (fs.existsSync(target)) return;
@@ -50,6 +53,24 @@ export function dbPathReset(): void {
   if (fs.existsSync(shmPath)) fs.unlinkSync(shmPath);
 }
 
+// A corrupt-but-copyable legacy file would crash boot: the copy in
+// migrateLegacyDb succeeds, then new Database() throws. Unlink the copied
+// new-path file (never the legacy original in packages/data/) and retry once
+// with a fresh DB so a bad legacy file degrades to an empty cache instead of
+// a hard stop.
+function openDatabase(dbPath: string): Database.Database {
+  try {
+    return new Database(dbPath);
+  } catch (e) {
+    if (fs.existsSync(dbPath)) {
+      log.warn({ err: (e as Error).message, path: dbPath }, 'DB open failed; discarding file and starting fresh');
+      fs.unlinkSync(dbPath);
+      return new Database(dbPath);
+    }
+    throw e;
+  }
+}
+
 export function getDb(): BetterSQLite3Database<typeof schema> {
   if (!db) {
     const dbPath = getDbPath();
@@ -58,7 +79,7 @@ export function getDb(): BetterSQLite3Database<typeof schema> {
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    client = new Database(dbPath);
+    client = openDatabase(dbPath);
     client.pragma('journal_mode = WAL');
     client.pragma('foreign_keys = ON');
     db = drizzle({ client, schema });

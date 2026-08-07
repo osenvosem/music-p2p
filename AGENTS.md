@@ -22,7 +22,7 @@ pnpm monorepo with 4 packages under `packages/`:
 
 ## Database
 
-SQLite with foreign keys **enforced** (`PRAGMA foreign_keys = ON`). Insert order matters:
+SQLite in WAL mode (`PRAGMA journal_mode = WAL`) with foreign keys **enforced** (`PRAGMA foreign_keys = ON`). Insert order matters:
 
 ```
 artists → albums → tracks

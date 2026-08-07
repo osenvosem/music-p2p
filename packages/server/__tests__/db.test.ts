@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import Database from 'better-sqlite3';
 import { getDataDir, getDbPath } from '../src/paths.js';
-import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, pruneTorrents, schema } from '../src/db';
+import { getDb, getSqliteClient, initDb, closeDb, dbPathReset, pruneTorrents, migrateLegacyDb, schema } from '../src/db';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -412,6 +412,7 @@ it('migrates a legacy packages/data DB to the resolved data dir on first open', 
   closeDb();
   dbPathReset();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mbp-migrate-'));
+  const prevDataDir = process.env.MUSIC_P2P_DATA_DIR;
   // Module-relative legacy location (repo-root packages/data) — the same path
   // the migration resolves at runtime. Back up any real legacy files first so
   // this fixture doesn't permanently clobber them.
@@ -441,8 +442,17 @@ it('migrates a legacy packages/data DB to the resolved data dir on first open', 
     const migrated = getDbPath();
     expect(fs.existsSync(migrated)).toBe(false);
 
-    getDb();
-    closeDb();
+    // migrateLegacyDb is gated out under VITEST so the suite never re-copies
+    // legacy residue into the temp test DB; call it directly with VITEST
+    // temporarily unset to exercise the real copy + content migration.
+    const prevVitest = process.env.VITEST;
+    delete process.env.VITEST;
+    try {
+      migrateLegacyDb(migrated);
+    } finally {
+      if (prevVitest !== undefined) process.env.VITEST = prevVitest;
+      else delete process.env.VITEST;
+    }
 
     expect(fs.existsSync(migrated)).toBe(true);
     const check = new Database(migrated);
@@ -450,7 +460,8 @@ it('migrates a legacy packages/data DB to the resolved data dir on first open', 
     check.close();
     expect(row?.id).toBe(1);
   } finally {
-    delete process.env.MUSIC_P2P_DATA_DIR;
+    if (prevDataDir !== undefined) process.env.MUSIC_P2P_DATA_DIR = prevDataDir;
+    else delete process.env.MUSIC_P2P_DATA_DIR;
     for (const [src, bak] of backups) {
       fs.copyFileSync(bak, src);
     }

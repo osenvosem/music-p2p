@@ -24,6 +24,13 @@ describe('getDataDir', () => {
     expect(getDataDir({ MUSIC_P2P_DATA_DIR: '/custom/root' } as NodeJS.ProcessEnv)).toBe('/custom/root');
   });
 
+  it('uses ~/Library/Application Support/music-p2p on macOS', () => {
+    vi.stubEnv('HOME', '/Users/u');
+    withPlatform('darwin', () => {
+      expect(getDataDir({ HOME: '/Users/u' } as NodeJS.ProcessEnv)).toBe('/Users/u/Library/Application Support/music-p2p');
+    });
+  });
+
   it('uses the XDG data home on Linux when set', () => {
     withPlatform('linux', () => {
       expect(getDataDir({ XDG_DATA_HOME: '/xdg' } as NodeJS.ProcessEnv)).toBe('/xdg/music-p2p');

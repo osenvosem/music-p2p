@@ -4,9 +4,10 @@ import pino from 'pino';
 import type { Logger, DestinationStream } from 'pino';
 
 // Logs go to $MB_DATA_DIR/logs/app.log (default /data/logs, which maps to the
-// host's MusicBrainz_volume/logs in docker-compose) with pino-roll rotation
-// (10MB x 5) plus the console, so docker logs keep working while the file is
-// the durable, greppable record.
+// host's ${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}
+// volume in docker-compose) with pino-roll rotation (10MB x 5) plus the
+// console, so docker logs keep working while the file is the durable,
+// greppable record.
 const MB_DATA_DIR = process.env.MB_DATA_DIR || '/data';
 const LOG_DIR = path.join(MB_DATA_DIR, 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'app.log');
