@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isMp3320 } from '../src/services/prowlarr.js';
+import { isSuitableAudioTitle } from '../src/services/prowlarr.js';
 import { scoreTorrentForAlbum } from '../src/services/torrent.js';
 
 describe('Track matching', () => {
@@ -84,25 +84,30 @@ describe('Album torrent selection (typographic quotes)', () => {
   });
 });
 
-describe('Mp3 filter', () => {
-  it('should match 320kbps mp3 torrents', () => {
-    expect(isMp3320('Artist - Album (2023) [320kbps]')).toBe(true);
-    expect(isMp3320('Artist - Album MP3 320')).toBe(true);
-    expect(isMp3320('Artist - Album [CB320]')).toBe(true);
-    expect(isMp3320('King Crimson   Islands 1971 (320k) Progressive')).toBe(true);
-    expect(isMp3320('King Crimson   1971   Islands (320)')).toBe(true);
+describe('Audio suitability filter (negative-list)', () => {
+  it('accepts plain titles with no format/live marker — including truncated MP3 titles', () => {
+    expect(isSuitableAudioTitle('Artist - Album (2023) [320kbps]')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album MP3 320')).toBe(true);
+    expect(isSuitableAudioTitle('King Crimson The Power To Believe (2003) 320Kbps   DrBN')).toBe(true);
+    expect(isSuitableAudioTitle('[prog rock] (2019) King Crimson  The Power to Believe [40th Ann')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [AAC]')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [128kbps]')).toBe(true);
   });
 
-  it('should reject non-mp3 torrents', () => {
-    expect(isMp3320('Artist - Album (2023) [FLAC]')).toBe(false);
-    expect(isMp3320('Artist - Album (2023) [AAC]')).toBe(false);
-    expect(isMp3320('King Crimson - Islands [FLAC] [surround]')).toBe(false);
-    expect(isMp3320('King Crimson Islands (1971 Rock) [Flac 24 44]')).toBe(false);
+  it('rejects lossless and other non-MP3-320 formats', () => {
+    expect(isSuitableAudioTitle('Artist - Album (2023) [FLAC]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [APE]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [WavPack]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [WAV]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [ALAC]')).toBe(false);
+    expect(isSuitableAudioTitle('King Crimson Islands (1971 Rock) [Flac 24 44]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [DSD]')).toBe(false);
   });
 
-  it('should reject low quality mp3', () => {
-    expect(isMp3320('Artist - Album (2023) [128kbps]')).toBe(false);
-    expect(isMp3320('Artist - Album (2023) [192kbps]')).toBe(false);
+  it('rejects DVD and live recordings', () => {
+    expect(isSuitableAudioTitle('[DVDA][OF] King Crimson (ProjeKct X) - The Power To Believe 40th Anniversary Series DVD')).toBe(false);
+    expect(isSuitableAudioTitle('King Crimson - 1974 Penn State University (Live)')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Live at Wembley [MP3 320]')).toBe(false);
   });
 });
 

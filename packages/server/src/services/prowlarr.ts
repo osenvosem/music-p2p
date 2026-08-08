@@ -49,15 +49,13 @@ interface ProwlarrRelease {
   guid: string;
 }
 
-export function isMp3320(name: string): boolean {
-  const lower = name.toLowerCase();
-  // Lossless formats are never accepted regardless of bitrate markers.
-  if (/\b(flac|alac|ape|wav|aiff|dsd|lossless)\b/.test(lower)) return false;
-
-  const hasMp3 = lower.includes('mp3');
-  const has320 = lower.includes('320') || lower.includes('cb320') || lower.includes('320kbps');
-  const hasVbr = lower.includes('v0') || lower.includes('v2');
-  return (hasMp3 || has320) && (has320 || hasVbr);
+// Negative-list audio suitability: reject titles that advertise a lossless
+// container or a DVD/live recording, accept everything else. Indexers tag
+// bitrate inconsistently (truncated titles, "320Kbps" variants, no marker at
+// all), so requiring an explicit "320/mp3/V0/V2" marker drops legitimate MP3
+// releases (e.g. "The Power to Believe 320Kbps DrBN" categorized as Other).
+export function isSuitableAudioTitle(name: string): boolean {
+  return !/\b(flac|alac|ape|wav|wavpack|aiff|dsd|lossless|dvd|live)\b/i.test(name);
 }
 
 export function isLive(title: string): boolean {
@@ -81,7 +79,11 @@ function extractArtist(title: string): string | null {
 }
 
 function isAudioCategory(categories: { id: number }[]): boolean {
-  return categories.some((c) => c.id >= 3000 && c.id < 4000);
+  // Audio (3000-3999) plus Prowlarr's top-level "Other" (8000): many audio
+  // indexers map releases to Other instead of an audio subcategory, so a
+  // strict 3000-3999 check silently drops legitimate MP3 results. The title
+  // negative-list is the real format gate; category only needs to be broad.
+  return categories.some((c) => (c.id >= 3000 && c.id < 4000) || c.id === 8000);
 }
 
 // Download .torrent file from Prowlarr, extract infoHash, cache as base64 in DB
@@ -207,13 +209,13 @@ async function doSearch(
 ): Promise<TorrentResult[]> {
   try {
     const response = await api.get<ProwlarrRelease[]>('/api/v1/search', {
-      params: { query, type: 'search', limit, categories: [3000, 3010] },
+      params: { query, type: 'search', limit, categories: [3000] },
     });
 
     const releases = response.data
       .filter((r) => r.seeders !== null && r.seeders >= minSeeders)
       .filter((r) => isAudioCategory(r.categories))
-      .filter((r) => isMp3320(r.title))
+      .filter((r) => isSuitableAudioTitle(r.title))
       .sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0));
 
     const results: TorrentResult[] = [];

@@ -62,7 +62,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 ## Server quirks
 
 - Prowlarr URL read via `getProwlarrUrl()` (`PROWLARR_URL || PROWLARR_API_URL`); `.env.example` documents `PROWLARR_URL`. API key from `PROWLARR_API_KEY`.
-- Torrent search filters: MP3 320/V0/V2 only, category 3000-4000, min 1 seeder.
+- Torrent search filters: negative-list title filter (`isSuitableAudioTitle` rejects FLAC/APE/WAV/WavPack/AIFF/DSD/lossless/DVD/live markers; accepts everything else — indexers tag bitrate inconsistently), category = whole audio (3000) + Prowlarr "Other" (8000, many audio indexers map there), min 1 seeder. Results sort by seeders descending. The old explicit MP3-320-only filter dropped legit releases with truncated/unmarked titles (e.g. "The Power to Believe 320Kbps" tagged as Other).
 - `better-sqlite3` allowed to build native code; all other native modules blocked in `pnpm-workspace.yaml`.
 - Express ETag disabled (`app.disable('etag')`). Search responses set `Cache-Control: no-cache`.
 - `.env` loaded via `dotenv/config` at import time (no manual `dotenv.config()` call).
