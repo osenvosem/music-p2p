@@ -13,6 +13,12 @@ const log = createChild('prowlarr');
 const PROWLARR_URL = getProwlarrUrl();
 const PROWLARR_API_KEY = process.env.PROWLARR_API_KEY || '';
 
+// How many suitable search results get their infoHash extracted from the
+// indexer's download URL (a 301 redirect to a magnet). Caching several
+// candidates lets playback fall back to a reachable swarm when the top-seeded
+// torrent's swarm is dead.
+const CANDIDATE_LIMIT = 5;
+
 // Prowlarr's download endpoint lives on the Prowlarr host itself (a private LAN
 // IP in the common deployment). The SSRF guard blocks private hosts by default,
 // but this host is admin-configured and trusted — allowlist it so .torrent
@@ -87,9 +93,11 @@ function isAudioCategory(categories: { id: number }[]): boolean {
 }
 
 // Download .torrent file from Prowlarr, extract infoHash, cache as base64 in DB
-// Returns the infoHash (hex) and .torrent buffer if available
+// Returns the infoHash (hex) and .torrent buffer if available. `magnetUri` is
+// the indexer's original magnet (with its trackers) when the download URL
+// redirected to one — used to keep the swarm reachable at playback.
 // If indexer only provides magnet URI, extracts hash from magnet and returns no buffer
-export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<{ hash: string; buffer: Buffer | null } | null> {
+export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<{ hash: string; buffer: Buffer | null; magnetUri?: string } | null> {
   // Walk redirects manually: follow-redirects throws on non-http(s) Location
   // (e.g. "Unsupported protocol magnet:") without exposing the response, so the
   // magnet redirect never got handled. maxRedirects: 0 keeps the 3xx response
@@ -118,7 +126,11 @@ export async function downloadAndCacheTorrentFile(downloadUrl: string): Promise<
           const hash = extractHashFromMagnet(location);
           if (hash) {
             log.info({ hash }, 'Extracted hash from magnet redirect');
-            return { hash, buffer: null };
+            // Preserve the full magnet URI — the indexer's redirect carries its
+            // own trackers, and a bare `magnet:?xt=...` rebuilt later has none,
+            // leaving the swarm unreachable at playback time.
+            const magnetUri = location.includes('&tr=') ? location : undefined;
+            return { hash, buffer: null, ...(magnetUri ? { magnetUri } : {}) };
           }
           log.warn('Magnet redirect had no extractable infoHash');
           return null;
@@ -229,8 +241,10 @@ async function doSearch(
           ? release.downloadUrl
           : null;
 
-      // If no infoHash from indexer, download .torrent file to extract it
-      if (!hash && downloadLink && !downloadLink.startsWith('magnet:') && idx === 0) {
+      // If no infoHash from indexer, download .torrent file to extract it.
+      // Extract for the top few candidates (not just idx 0) so a dead top
+      // swarm can fall back to a reachable alternate during playback.
+      if (!hash && downloadLink && !downloadLink.startsWith('magnet:') && idx < CANDIDATE_LIMIT) {
         const torrentData = await downloadAndCacheTorrentFile(downloadLink);
         if (torrentData) {
           hash = torrentData.hash.toLowerCase();
@@ -252,7 +266,7 @@ async function doSearch(
               leechers: release.leechers ?? 0,
               scope: detectScope(release.title),
               filesList: JSON.stringify([{ path: release.title.replace(/\[.*?\]/g, '').trim() + '.mp3', size: release.size, index: 0 }]),
-              magnetUri: `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
+              magnetUri: torrentData.magnetUri || `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
               torrentFile: torrentData.buffer ? torrentData.buffer.toString('base64') : null,
               artistName: extractArtist(release.title) || null,
               downloadUrl,
@@ -266,7 +280,7 @@ async function doSearch(
             leechers: release.leechers ?? 0,
             contentType: 'audio',
             files: [{ path: release.title.replace(/\[.*?\]/g, '').trim() + '.mp3', size: release.size, index: 0 }],
-            magnetUri: `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
+            magnetUri: torrentData.magnetUri || `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(release.title)}`,
           });
         }
         continue;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Readable } from 'stream';
+import { eq } from 'drizzle-orm';
 import { getDb, initDb, closeDb, dbPathReset, schema } from '../src/db';
 import { streamRouter } from '../src/routes/stream.js';
 import type { Express, Request, Response, NextFunction } from 'express';
@@ -38,6 +39,7 @@ function run(req: Partial<Request> & { headers: Record<string, string>; query?: 
 }
 
 const HASH = 'a'.repeat(40);
+const ALT_HASH = 'b'.repeat(40);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -118,5 +120,85 @@ describe('GET /api/torrent/stream/:hash/:fileIndex', () => {
     });
     expect(r.status).toBe(200);
     expect(r.body).toBe('y'.repeat(300)); // file 1 served even though URL said file 0
+  });
+
+  it('falls back to the next-best cached torrent when the requested hash cannot resolve metadata', async () => {
+    // Primary torrent: swarm unreachable (metadata never arrives). Alternate
+    // torrent for the same album/artist: healthy, higher seeders. The alt is
+    // doSearch-cached, so it carries no album/artist columns — only its name.
+    const altFile = {
+      name: 'Artist - Album - 01 Track One.mp3',
+      length: 300,
+      createReadStream: () => Readable.from(Buffer.from('z'.repeat(300))),
+    };
+    getDb().update(schema.torrents).set({ albumTitle: 'Album', artistName: 'Artist' })
+      .where(eq(schema.torrents.hash, HASH)).run();
+    getDb().insert(schema.torrents).values({
+      hash: ALT_HASH,
+      name: 'Artist - Album [MP3 320]',
+      size: 300,
+      seeders: 9,
+      leechers: 0,
+      magnetUri: `magnet:?xt=urn:btih:${ALT_HASH}`,
+      metadataSource: 'prowlarr',
+    }).run();
+
+    // Primary hash: addTorrent never yields metadata. Alt hash: metadata ready.
+    const torrents: any[] = [];
+    getClient.mockResolvedValue({ torrents });
+    addTorrent.mockImplementation(async (magnet: string) => {
+      if (magnet.includes(ALT_HASH)) {
+        torrents.push({ infoHash: ALT_HASH, files: [altFile], name: 'Album' });
+      }
+    });
+
+    const r = await run({ method: 'GET', url: `/${HASH}/0`, headers: {} });
+    expect(r.status).toBe(200);
+    expect(r.body).toBe('z'.repeat(300));
+    expect(addTorrent).toHaveBeenCalledWith(expect.stringContaining(ALT_HASH));
+  });
+
+  it('prefers an album-relevant fallback over a higher-seeded wrong-album release', async () => {
+    const albumFile = {
+      name: 'Artist - Album - 01 Track One.mp3',
+      length: 300,
+      createReadStream: () => Readable.from(Buffer.from('q'.repeat(300))),
+    };
+    const wrongAlbumFile = {
+      name: 'Artist - Live in London [MP3 320].mp3',
+      length: 300,
+      createReadStream: () => Readable.from(Buffer.from('w'.repeat(300))),
+    };
+    getDb().update(schema.torrents).set({ albumTitle: 'Album', artistName: 'Artist' })
+      .where(eq(schema.torrents.hash, HASH)).run();
+
+    const WRONG_ALBUM = 'c'.repeat(40);
+    const RIGHT_ALBUM = 'd'.repeat(40);
+    // Wrong album, but way more seeders — seeders alone would pick it.
+    getDb().insert(schema.torrents).values({
+      hash: WRONG_ALBUM, name: 'Artist - Live in London [MP3 320]', size: 300,
+      seeders: 90, leechers: 0, magnetUri: `magnet:?xt=urn:btih:${WRONG_ALBUM}`,
+      metadataSource: 'prowlarr',
+    }).run();
+    getDb().insert(schema.torrents).values({
+      hash: RIGHT_ALBUM, name: 'Artist - Album [MP3 320]', size: 300,
+      seeders: 3, leechers: 0, magnetUri: `magnet:?xt=urn:btih:${RIGHT_ALBUM}`,
+      metadataSource: 'prowlarr',
+    }).run();
+
+    const torrents: any[] = [];
+    getClient.mockResolvedValue({ torrents });
+    addTorrent.mockImplementation(async (magnet: string) => {
+      if (magnet.includes(RIGHT_ALBUM)) {
+        torrents.push({ infoHash: RIGHT_ALBUM, files: [albumFile], name: 'Album' });
+      } else if (magnet.includes(WRONG_ALBUM)) {
+        torrents.push({ infoHash: WRONG_ALBUM, files: [wrongAlbumFile], name: 'Different Album' });
+      }
+    });
+
+    const r = await run({ method: 'GET', url: `/${HASH}/0`, headers: {} });
+    expect(r.status).toBe(200);
+    expect(r.body).toBe('q'.repeat(300)); // album-relevant candidate wins
+    expect(addTorrent).toHaveBeenCalledWith(expect.stringContaining(RIGHT_ALBUM));
   });
 });

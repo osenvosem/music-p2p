@@ -37,6 +37,25 @@ describe('downloadAndCacheTorrentFile', () => {
     );
   });
 
+  it('should preserve the full magnet URI (with its trackers) from a magnet redirect', async () => {
+    const magnetWithTrackers =
+      'magnet:?xt=urn:btih:C8F2048BC3CBA4731E751EDA105AD19BD1A23BDC&dn=test' +
+      '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce' +
+      '&tr=http%3A%2F%2Ftracker.ipv6tracker.ru%3A80%2Fannounce';
+    mockedAxios.mockResolvedValueOnce({
+      status: 301,
+      headers: { location: magnetWithTrackers },
+      data: Buffer.alloc(0),
+    } as any);
+
+    const result = await downloadAndCacheTorrentFile('http://prowlarr/download');
+
+    expect(result).not.toBeNull();
+    expect(result!.hash).toBe('c8f2048bc3cba4731e751eda105ad19bd1a23bdc');
+    // The tracker list must survive so the swarm is reachable at playback time.
+    expect(result!.magnetUri).toBe(magnetWithTrackers);
+  });
+
   it('should follow http redirects to a torrent file', async () => {
     const announce = 'udp://tracker.openbittorrent.com:80/announce';
     const pieces = '0'.repeat(40);

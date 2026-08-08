@@ -70,4 +70,39 @@ describe('prowlarr seeder refresh', () => {
     const row = getDb().select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
     expect(row!.downloadUrl).toBe('http://old');
   });
+
+  it('caches multiple no-infoHash candidates so playback can fall back to a reachable swarm', async () => {
+    // Six releases, no infoHash from the indexer — only a download URL that
+    // redirects to a magnet. The old code extracted the hash for idx 0 only,
+    // so a dead top swarm meant "no peers available" even when alternates
+    // existed. Now the top 5 candidates get their hashes extracted + cached.
+    const releases = Array.from({ length: 6 }, (_, i) => ({
+      title: `Artist - Album Alt ${i} [MP3 320]`,
+      size: 20, seeders: 10 - i, leechers: 0,
+      infoHash: null, magnetUrl: null,
+      downloadUrl: `http://192.168.8.100:9696/3/download?link=release${i}`,
+      indexer: 'x', categories: [{ id: 3000, name: 'Audio' }], files: 1, guid: `g${i}`,
+    }));
+
+    // Each download URL 301-redirects to a distinct magnet (mimics Prowlarr's
+    // session-scoped link tokens). The search call itself returns the releases.
+    (axios.get as any).mockImplementation(async (url: string) => {
+      if (url.includes('/api/v1/search')) return { data: releases };
+      const m = /link=release(\d+)/.exec(url);
+      const i = m ? Number(m[1]) : 0;
+      const hash = `f${i.toString(16).padStart(39, '0')}`;
+      return { status: 301, headers: { location: `magnet:?xt=urn:btih:${hash}&dn=x` }, data: Buffer.alloc(0) };
+    });
+
+    const { searchTorrents } = await import('../src/services/prowlarr.js');
+    const results = await searchTorrents('Artist Album', { limit: 10, minSeeders: 1 });
+
+    // All six pass the suitability filter and are sorted by seeders desc; the
+    // top five get hashes extracted and cached. idx 5 (lowest seeders) falls
+    // through to the `if (!hash) continue;` path and is dropped.
+    expect(results.length).toBe(5);
+    const cached = getDb().select().from(schema.torrents).all();
+    expect(cached.length).toBe(5);
+    expect(cached.map((r) => r.seeders)).toEqual([10, 9, 8, 7, 6]);
+  });
 });

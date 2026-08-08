@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { eq } from 'drizzle-orm';
+import { eq, and, desc, ne, or, sql } from 'drizzle-orm';
 import { getClient, addTorrent } from '../services/webtorrent-server.js';
 import { findFileIndex } from '../services/matching.js';
+import { scoreTorrentForAlbum } from '../services/torrent.js';
 import { raceWithTimeout } from '../utils/raceWithTimeout.js';
 import { getDb, schema } from '../db/index.js';
 import { createChild } from '../logger.js';
@@ -20,8 +21,14 @@ const MIME_BY_EXT: Record<string, string> = {
   '.wav': 'audio/wav',
 };
 
-const SEED_TIMEOUT_MS = 60000;
-const METADATA_TIMEOUT_MS = 30000;
+// Per-candidate bootstrap budgets. A healthy swarm resolves metadata in a few
+// seconds, so a candidate that needs the full window is almost certainly dead —
+// and the client only waits STREAM_BOOTSTRAP_TIMEOUT (90s) before giving up.
+// Keeping each candidate under ~50s leaves room to try the fallback within that
+// window instead of the primary eating it entirely.
+const SEED_TIMEOUT_MS = 30000;
+const METADATA_TIMEOUT_MS = 20000;
+const FALLBACK_CANDIDATE_LIMIT = 3;
 
 function contentType(name: string): string {
   const lower = name.toLowerCase();
@@ -46,6 +53,72 @@ function waitForMetadata(torrent: any): Promise<void> {
   });
 }
 
+async function seedAndAwaitMetadata(hash: string, magnetUri: string): Promise<any | null> {
+  const client = await getClient();
+  let torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === hash);
+  if (!torrent) {
+    try {
+      await raceWithTimeout(addTorrent(magnetUri), SEED_TIMEOUT_MS, 'seed timeout');
+    } catch { /* fall through */ }
+    torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === hash);
+  }
+  if (!torrent) return null;
+  try {
+    await waitForMetadata(torrent);
+    return torrent;
+  } catch {
+    return null;
+  }
+}
+
+// When the requested torrent's swarm is unreachable, fall back to the
+// next-best cached torrent for the same album/artist so playback doesn't die
+// with "No peers available" while a healthy alternate exists.
+async function findFallbackTorrent(albumTitle: string | null, artistName: string | null, excludeHash: string): Promise<{ hash: string; magnetUri: string } | null> {
+  if (!albumTitle && !artistName) return null;
+  const db = getDb();
+  // Match by album/artist columns OR by name LIKE, mirroring
+  // getBestCachedTorrent: doSearch-cached candidates often carry only the
+  // artist (or nothing) in their columns, but their name contains the album.
+  const nameMatches = [
+    ...(albumTitle ? [sql`lower(${schema.torrents.name}) LIKE ${'%' + albumTitle.toLowerCase() + '%'}`] : []),
+    ...(artistName ? [sql`lower(${schema.torrents.name}) LIKE ${'%' + artistName.toLowerCase() + '%'}`] : []),
+  ];
+  const columnMatches = [
+    ...(albumTitle ? [eq(schema.torrents.albumTitle, albumTitle)] : []),
+    ...(artistName ? [eq(schema.torrents.artistName, artistName)] : []),
+  ];
+  const rows = db.select()
+    .from(schema.torrents)
+    .where(and(or(...nameMatches, ...columnMatches), ne(schema.torrents.hash, excludeHash)))
+    .orderBy(desc(schema.torrents.seeders))
+    .limit(50)
+    .all();
+
+  // Rank by album-title relevance first (scoreTorrentForAlbum), then seeders —
+  // the same ordering /play uses. A high-seeded but wrong-album release (e.g.
+  // another artist's album) must not win over a lower-seeded exact match.
+  const ranked = rows
+    .filter((r) => r.magnetUri)
+    .sort((a, b) => {
+      const sa = scoreTorrentForAlbum(a.name, artistName ?? '', albumTitle ?? '');
+      const sb = scoreTorrentForAlbum(b.name, artistName ?? '', albumTitle ?? '');
+      if (sb !== sa) return sb - sa;
+      return (b.seeders ?? 0) - (a.seeders ?? 0);
+    })
+    .slice(0, FALLBACK_CANDIDATE_LIMIT);
+
+  for (const row of ranked) {
+    const torrent = await seedAndAwaitMetadata(row.hash.toLowerCase(), row.magnetUri as string);
+    if (torrent) {
+      log.info({ hash: row.hash, albumTitle, artistName }, 'Stream fell back to alternate torrent');
+      return { hash: row.hash, magnetUri: row.magnetUri as string };
+    }
+    log.warn({ hash: row.hash, name: row.name.slice(0, 50) }, 'Fallback candidate failed metadata');
+  }
+  return null;
+}
+
 router.get('/:hash/:fileIndex', async (req, res) => {
   const { hash } = req.params;
   const fileIndex = parseInt(req.params.fileIndex, 10);
@@ -61,22 +134,13 @@ router.get('/:hash/:fileIndex', async (req, res) => {
       return res.status(503).json({ error: 'Torrent not available' });
     }
 
-    const client = await getClient();
-    let torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === h);
+    let torrent = await seedAndAwaitMetadata(h, row.magnetUri);
     if (!torrent) {
-      try {
-        await raceWithTimeout(addTorrent(row.magnetUri), SEED_TIMEOUT_MS, 'seed timeout');
-      } catch { /* fall through */ }
-      torrent = client.torrents?.find((t: any) => t.infoHash?.toLowerCase() === h);
+      const fallback = await findFallbackTorrent(row.albumTitle, row.artistName, h);
+      if (fallback) torrent = await seedAndAwaitMetadata(fallback.hash, fallback.magnetUri);
     }
 
     if (!torrent) {
-      return res.status(503).json({ error: 'Torrent not available' });
-    }
-
-    try {
-      await waitForMetadata(torrent);
-    } catch {
       return res.status(503).json({ error: 'Torrent metadata unavailable' });
     }
 
