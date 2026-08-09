@@ -16,7 +16,7 @@ Client proxies `/api` to `localhost:3001`. Build order: `shared` → `client`+`s
 pnpm monorepo with 4 packages under `packages/`:
 
 - **`shared/`** — TypeScript types only (`@music-p2p/shared`). CommonJS output. Must build before other packages.
-- **`client/`** — React 19 + Vite 8 + Tailwind 4 + TanStack Router + Zustand + WebTorrent. Routes defined in `src/router.tsx` (code-based, not file-based): `/`, `/artist/$id`, `/album/$id`. No IndexedDB caching — all metadata comes from the server.
+- **`client/`** — React 19 + Vite 8 + Tailwind 4 + TanStack Router + Zustand + WebTorrent. Routes defined in `src/router.tsx` (code-based, not file-based): `/`, `/artist/$id`, `/album/$id`, `/settings`, `/history`, `/login`, `/register`. No IndexedDB caching — all metadata comes from the server.
 - **`server/`** — Express 5 + Drizzle ORM + better-sqlite3. Dev via `tsx watch`. SQLite DB and torrent downloads live in the per-OS app-data dir (macOS `~/Library/Application Support/music-p2p`, Linux `$XDG_DATA_HOME/music-p2p` or `~/.local/share/music-p2p`), configurable via `MUSIC_P2P_DATA_DIR`, `MUSIC_P2P_DB_PATH`, `MUSIC_P2P_DOWNLOADS_DIR`. Proxies metadata and cover-art requests to `metadata-service` via `metadataClient`.
 - **`metadata-service/`** — Express + PostgreSQL mirror of MusicBrainz. Runs in Docker on port 5555. Serves search, artist, album, and cover-art endpoints. Hourly replication from MusicBrainz Live Data Feed. Does NOT start with `pnpm dev`; run `docker compose up --build metadata` after `pnpm build`.
 
@@ -30,7 +30,7 @@ artists → albums → tracks
 
 Violating the FK order causes silent failures in catch blocks. Albums and tracks both reference artist/track tables via FK.
 
-5 tables: `artists`, `albums`, `tracks`, `torrents`, `album_torrent_map`. Drizzle schema in `src/db/schema.ts`, raw SQL in `src/db/index.ts:initDb()`.
+10 tables: `artists`, `albums`, `tracks`, `torrents`, `album_torrent_map` plus Better Auth's `user`, `session`, `account`, `verification` and per-user `play_history` (see **Auth & history**). Drizzle schema in `src/db/schema.ts`, raw SQL in `src/db/index.ts:initDb()`.
 
 Path resolution lives in `packages/server/src/paths.ts` (`getDataDir`, `getDbPath`, `getDownloadsDir`). One-time legacy migration: `getDb()` copies `packages/data/music-p2p.db` to the new path on first open; the binary is no longer tracked in git.
 
@@ -43,6 +43,17 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - Artist discography is categorized by release-group type in `packages/metadata-service/src/artist.ts` (`categorizeReleaseGroup`): secondary type wins over primary (Live > Compilation > Remix > DJ-mix > Mixtape/Street > Demo > Spokenword > Interview > Audiobook > Audio drama > Field recording); untagged/unknown → `other`. Each `Album` in a discography carries a `type` slug (`album|ep|single|live|compilation|soundtrack|demo|remix|djmix|mixtape|spokenword|interview|audiobook|broadcast|other`); `ArtistPage.tsx` groups by it into fixed-order sections (Albums → EPs → Singles → Live albums → … → Other).
 - Search ranks results by relevance, not alphabetically: primary queries order by exact match → prefix → `pg_trgm word_similarity(query, name)` → name; the multi-term fallback (e.g. "battery metallica") scores each term against the title AND the artist name plus an exact-title bonus, so the real "Battery"/Metallica surfaces above covers/mashups.
 - The artist header image is the cover of the first **studio** album (by year) that has art (`getArtist` in `packages/metadata-service/src/artist.ts`), falling back to any covered album — the earlier behavior (earliest album, often a demo/bootleg) left most band headers empty.
+
+## Auth & history
+
+- Better Auth is mounted on the Express 5 server via `app.all('/api/auth/*splat', toNodeHandler(auth))` in `src/createApp.ts` (Express 5 requires the named wildcard — `'*'` does NOT match). The instance (`src/auth.ts`) uses the Drizzle adapter on the **same singleton SQLite connection** (`drizzleAdapter(getDb(), { provider: 'sqlite', schema })`). Username plugin + email/password: `POST /api/auth/sign-up/email` and `POST /api/auth/sign-in/username`, cookie sessions (7-day expiry; password min length 4, username 3–20 chars). A `before` hook defaults a missing `name` to the username (better-auth 1.6.26 requires `name` on the sign-up endpoint; clients never send one).
+- `requireAuth` (`src/middleware/requireAuth.ts`) gates everything under `/api` and `/cover-art`: it resolves the session from request cookies via `auth.api.getSession` and returns 401 `{ error: 'Unauthorized' }` otherwise, setting typed `res.locals.user`/`res.locals.session` (`src/types/express.d.ts`). `/health` and all `/api/auth/*` stay public. Mount order in `createApp()` matters: rate-limiters → `initDb()`/`pruneTorrents` → auth handler → `express.json()` → `requireAuth` → routers. **`express.json()` must stay AFTER the Better Auth handler or auth requests hang ("pending").**
+- `createApp()` is the test seam: it returns an unlistened Express app, so the supertest auth/gating/history tests never bind a port. `src/app.ts` is the thin entry (`createApp()` + `seedDemoUser()` + `server.listen`) — touching it forces a tsx-watch restart (see the DB-handle note above).
+- `seedDemoUser()` (`src/services/seed.ts`) idempotently creates the `demo`/`demo` user on boot (skips when a `demo` row already exists).
+- Per-user playback history lives in the `play_history` table (`user_id` FK → `user.id` ON DELETE CASCADE, indexed on `(user_id, played_at DESC)`). The `/api/history` router (already behind `requireAuth`) exposes `POST /` (records a play; requires `trackId` + `trackTitle`), `GET /?limit=&offset=` (newest-first, `{ items, total }`), `DELETE /` (clear all), `DELETE /:id` (delete one owned entry, 404 on foreign/unknown ids). `POST` prunes the oldest rows beyond `PLAY_HISTORY_MAX` (default 500).
+- Client auth: `useAuthStore` (`src/stores/authStore.ts`) wraps `authClient` (`src/lib/auth-client.ts`, `createAuthClient({ baseURL: '/api/auth' })` — same-origin through the Vite proxy, so the cookie flows automatically) with `ensureSessionLoaded`/`signIn`/`register`/`signOut`. `signIn`/`register` re-arm `isLoading` and re-fetch the session so the store actually sees the new user. Route guards (`src/lib/routeGuards.ts`): `requireAuthBeforeLoad` redirects to `/login`, `guestOnlyBeforeLoad` redirects to `/`; they are applied **per protected route, not the root route**, to avoid a `/login` redirect loop.
+- `recordPlayEvent` (`src/api/index.ts`) is fire-and-forget: `playTrack` in `playerStore.ts` POSTs the track/album/artist details to `/history` at the top of the call and never blocks playback on the result (errors swallowed).
+- Auth env vars (documented in `.env.example`): `BETTER_AUTH_SECRET` (default `music-p2p-insecure-dev-secret`), `BETTER_AUTH_URL` (default `http://localhost:3001`), `PLAY_HISTORY_MAX` (default 500).
 
 ## Client quirks
 
