@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Track } from '@music-p2p/shared';
 
+const recordPlayEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/api', () => ({ playTrack: vi.fn(), preloadAlbum: vi.fn(), recordPlayEvent }));
+
 const { add, remove, FakeWebTorrent } = vi.hoisted(() => {
   const add = vi.fn();
   const remove = vi.fn();
