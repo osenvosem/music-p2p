@@ -72,3 +72,21 @@ export async function preloadAlbum(
     return null;
   }
 }
+
+export interface RecordPlayEventInput {
+  trackId: string;
+  trackTitle: string;
+  trackPosition?: number | null;
+  albumId?: string | null;
+  albumTitle?: string | null;
+  artistName?: string | null;
+  albumImageUrl?: string | null;
+}
+
+export function recordPlayEvent(data: RecordPlayEventInput): void {
+  try {
+    void api.post('/history', data).catch(() => {});
+  } catch {
+    /* never block playback */
+  }
+}

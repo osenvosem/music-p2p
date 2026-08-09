@@ -5,6 +5,7 @@ import type { Track } from '@music-p2p/shared';
 import { collectStats, type TorrentStats } from '@/utils/torrentStats';
 import { base64ToBytes } from '@/utils/base64';
 import { showError } from '@/lib/toast';
+import { recordPlayEvent } from '@/api';
 import i18n from '@/i18n';
 
 export type RepeatMode = 'off' | 'album' | 'track';
@@ -335,6 +336,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     playTrack: async (track, artist, albumTitle, torrentData, tracklist, albumImageUrl) => {
       const index = tracklist?.findIndex((t) => t.id === track.id) ?? -1;
+      recordPlayEvent({
+        trackId: track.id,
+        trackTitle: track.title,
+        trackPosition: track.position,
+        albumId: (track as { albumId?: string }).albumId ?? null,
+        albumTitle,
+        artistName: artist,
+        albumImageUrl: get().albumImageUrl ?? null,
+      });
       const prevTorrentHash = get().torrentHash;
 
       clearStatsCollection();

@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { Track } from '@music-p2p/shared';
+
+const recordPlayEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/api', () => ({ playTrack: vi.fn(), preloadAlbum: vi.fn(), recordPlayEvent }));
 
 const { createServer, destroyClient, FakeWebTorrent } = vi.hoisted(() => {  const createServer = vi.fn();
   const destroyClient = vi.fn();
@@ -77,5 +81,17 @@ describe('initClient service worker race', () => {
     expect(createdClient?.destroyed).toBe(false);
     expect(createServer).toHaveBeenCalledTimes(1);
     expect(createServer).toHaveBeenCalledWith({ controller });
+  });
+
+  it('records a play event when a track starts', async () => {
+    const track: Track = { id: 't1', title: 'Song', albumId: 'a1', albumTitle: 'Album', artistName: 'Artist', position: 1, duration: '3:00' };
+    const torrentData = {
+      torrentHash: 'abc',
+      files: [],
+      selectedFileIndex: 0,
+      magnetUri: 'magnet:?xt=urn:btih:abc',
+    };
+    await usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track], 'img.png');
+    expect(recordPlayEvent).toHaveBeenCalledWith(expect.objectContaining({ trackTitle: track.title }));
   });
 });

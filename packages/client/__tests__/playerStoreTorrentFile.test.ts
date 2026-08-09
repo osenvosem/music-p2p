@@ -3,6 +3,9 @@ import type { Track } from '@music-p2p/shared';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
+const recordPlayEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/api', () => ({ playTrack: vi.fn(), preloadAlbum: vi.fn(), recordPlayEvent }));
+
 const { add, destroyClient, FakeWebTorrent } = vi.hoisted(() => {
   const add = vi.fn();
   const destroyClient = vi.fn();
@@ -88,5 +91,17 @@ describe('playTrack with a cached .torrent file', () => {
 
     const source = String(add.mock.calls[0][0]);
     expect(source).toContain('urn:btih:abc');
+  });
+
+  it('records a play event when a track starts', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => { cb({ infoHash: 'abc', files: [file] }); return {}; });
+    await usePlayerStore.getState().playTrack(track, 'Artist', 'Album', {
+      torrentHash: 'abc',
+      files: [{ path: 'track.mp3', size: 1000, index: 0 }],
+      selectedFileIndex: 0,
+      magnetUri: 'magnet:?xt=urn:btih:abc',
+    }, [track], 'img.png');
+    expect(recordPlayEvent).toHaveBeenCalledWith(expect.objectContaining({ trackTitle: track.title }));
   });
 });

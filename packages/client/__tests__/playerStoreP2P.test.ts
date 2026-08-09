@@ -5,6 +5,9 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn() },
 }));
 
+const recordPlayEvent = vi.hoisted(() => vi.fn());
+vi.mock('@/api', () => ({ playTrack: vi.fn(), preloadAlbum: vi.fn(), recordPlayEvent }));
+
 const { add, remove, destroyClient, createServer, FakeWebTorrent } = vi.hoisted(() => {
   const add = vi.fn();
   const remove = vi.fn();
@@ -450,5 +453,15 @@ describe('P2P playback + torrent stats', () => {
     FakeAudio.lastInstance?.trigger('canplay');
     await playPromise;
     expect(usePlayerStore.getState().loading).toBe(false);
+  });
+
+  it('records a play event when a track starts', async () => {
+    const file = { name: 'track.mp3', length: 1000, index: 0, select: vi.fn(), streamTo: vi.fn() };
+    add.mockImplementation((_source: unknown, _opts: unknown, cb: (t: unknown) => void) => {
+      cb({ infoHash: 'abc', files: [file] });
+      return {};
+    });
+    await usePlayerStore.getState().playTrack(track, 'Artist', 'Album', torrentData, [track], 'img.png');
+    expect(recordPlayEvent).toHaveBeenCalledWith(expect.objectContaining({ trackTitle: track.title }));
   });
 });
