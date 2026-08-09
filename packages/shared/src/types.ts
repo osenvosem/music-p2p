@@ -155,6 +155,18 @@ export interface MetadataProvider {
   getProviderName(): string;
 }
 
+export interface PlayHistoryEntry {
+  id: number;
+  trackId: string;
+  trackTitle: string;
+  trackPosition: number | null;
+  albumId: string | null;
+  albumTitle: string | null;
+  artistName: string | null;
+  albumImageUrl: string | null;
+  playedAt: string;
+}
+
 export interface AlbumTorrentLink {
   albumId: string;
   trackId: string;
