@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "Cài đặt"
+    "settings": "Cài đặt",
+    "history": "History"
   },
   "search": {
     "heroTagline": "Tìm kiếm và phát nhạc từ mạng torrent",
@@ -79,7 +80,37 @@
     "searchFailed": "Tìm kiếm thất bại. Vui lòng thử lại.",
     "noPeers": "Phát nhạc thất bại. Không có peer nào — hãy thử lại sau hoặc kiểm tra mạng.",
     "nextTrack": "Không tải được bài hát tiếp theo.",
-    "prevTrack": "Không tải được bài hát trước đó."
+    "prevTrack": "Không tải được bài hát trước đó.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "Hệ thống",

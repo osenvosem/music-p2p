@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "history": "History"
   },
   "search": {
     "heroTagline": "Recherchez et diffusez de la musique depuis le réseau torrent",
@@ -79,7 +80,37 @@
     "searchFailed": "Échec de la recherche. Veuillez réessayer.",
     "noPeers": "Échec de la lecture. Aucun peer disponible — réessayez plus tard ou vérifiez le réseau.",
     "nextTrack": "Impossible de charger la piste suivante.",
-    "prevTrack": "Impossible de charger la piste précédente."
+    "prevTrack": "Impossible de charger la piste précédente.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "Système",

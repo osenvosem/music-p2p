@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "設定"
+    "settings": "設定",
+    "history": "History"
   },
   "search": {
     "heroTagline": "トレントネットワークから音楽を検索・ストリーミング",
@@ -79,7 +80,37 @@
     "searchFailed": "検索に失敗しました。もう一度お試しください。",
     "noPeers": "再生に失敗しました。利用可能なピアがありません — 後でもう一度お試しいただくか、ネットワークをご確認ください。",
     "nextTrack": "次の曲を読み込めませんでした。",
-    "prevTrack": "前の曲を読み込めませんでした。"
+    "prevTrack": "前の曲を読み込めませんでした。",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "システム",

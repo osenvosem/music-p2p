@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "history": "History"
   },
   "search": {
     "heroTagline": "ابحث عن الموسيقى وشغّلها من شبكة التورنت",
@@ -79,7 +80,37 @@
     "searchFailed": "فشل البحث. يرجى المحاولة مرة أخرى.",
     "noPeers": "فشل التشغيل. لا يتوفر أقران — حاول مرة أخرى لاحقًا أو تحقق من الشبكة.",
     "nextTrack": "فشل تحميل الأغنية التالية.",
-    "prevTrack": "فشل تحميل الأغنية السابقة."
+    "prevTrack": "فشل تحميل الأغنية السابقة.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "النظام",

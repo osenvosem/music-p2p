@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "सेटिंग्स"
+    "settings": "सेटिंग्स",
+    "history": "History"
   },
   "search": {
     "heroTagline": "टोरेंट नेटवर्क से संगीत खोजें और स्ट्रीम करें",
@@ -79,7 +80,37 @@
     "searchFailed": "खोज विफल। कृपया पुनः प्रयास करें।",
     "noPeers": "प्लेबैक विफल। कोई पीयर उपलब्ध नहीं — बाद में फिर कोशिश करें या नेटवर्क जाँचें।",
     "nextTrack": "अगला ट्रैक लोड करने में विफल।",
-    "prevTrack": "पिछला ट्रैक लोड करने में विफल।"
+    "prevTrack": "पिछला ट्रैक लोड करने में विफल।",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "सिस्टम",

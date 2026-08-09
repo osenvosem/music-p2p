@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "설정"
+    "settings": "설정",
+    "history": "History"
   },
   "search": {
     "heroTagline": "토렌트 네트워크에서 음악을 검색하고 스트리밍하세요",
@@ -79,7 +80,37 @@
     "searchFailed": "검색에 실패했습니다. 다시 시도해 주세요.",
     "noPeers": "재생에 실패했습니다. 사용 가능한 피어가 없습니다 — 나중에 다시 시도하거나 네트워크를 확인하세요.",
     "nextTrack": "다음 트랙을 불러오지 못했습니다.",
-    "prevTrack": "이전 트랙을 불러오지 못했습니다."
+    "prevTrack": "이전 트랙을 불러오지 못했습니다.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "시스템",

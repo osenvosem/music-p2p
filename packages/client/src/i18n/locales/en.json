@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "Settings"
+    "settings": "Settings",
+    "history": "History"
   },
   "search": {
     "heroTagline": "Search and stream music from the torrent network",
@@ -77,9 +78,39 @@
     "connectServer": "Failed to connect to server",
     "playbackBlocked": "Playback blocked by browser",
     "searchFailed": "Search failed. Please try again.",
-    "noPeers": "Playback failed. No peers available — try again later or check network.",
+    "noPeers": "No peers found for this release. The torrent swarm may be unreachable — try a different release or check your network.",
     "nextTrack": "Failed to load next track.",
-    "prevTrack": "Failed to load previous track."
+    "prevTrack": "Failed to load previous track.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "System",

@@ -1,6 +1,7 @@
 {
   "nav": {
-    "settings": "Pengaturan"
+    "settings": "Pengaturan",
+    "history": "History"
   },
   "search": {
     "heroTagline": "Cari dan streaming musik dari jaringan torrent",
@@ -79,7 +80,37 @@
     "searchFailed": "Pencarian gagal. Coba lagi.",
     "noPeers": "Pemutaran gagal. Tidak ada peer tersedia — coba lagi nanti atau periksa jaringan.",
     "nextTrack": "Gagal memuat lagu berikutnya.",
-    "prevTrack": "Gagal memuat lagu sebelumnya."
+    "prevTrack": "Gagal memuat lagu sebelumnya.",
+    "loadHistory": "Failed to load playback history"
+  },
+  "auth": {
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create an account",
+    "username": "Username",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "emailOptional": "Email (optional)",
+    "login": "Log in",
+    "register": "Register",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "useDemo": "Use demo account",
+    "noAccount": "No account?",
+    "createOne": "Create one",
+    "haveAccount": "Already have an account?",
+    "logInInstead": "Log in instead",
+    "invalidCredentials": "Invalid username or password",
+    "usernameTaken": "That username is already taken",
+    "passwordsDontMatch": "Passwords do not match"
+  },
+  "history": {
+    "title": "Playback history",
+    "empty": "No playback history yet",
+    "clear": "Clear history",
+    "clearConfirm": "Clear all playback history?",
+    "remove": "Remove entry",
+    "replay": "Play again"
   },
   "theme": {
     "system": "Sistem",
