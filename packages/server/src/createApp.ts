@@ -11,6 +11,7 @@ import { searchRouter } from './routes/search.js';
 import { torrentRouter } from './routes/torrent.js';
 import { streamRouter } from './routes/stream.js';
 import { artistRouter } from './routes/artist.js';
+import { historyRouter } from './routes/history.js';
 import { coverArtRouter } from './routes/coverArt.js';
 import { getActiveHashes, getTorrentStatus } from './services/webtorrent-server.js';
 import { logger } from './logger.js';
@@ -44,6 +45,7 @@ export function createApp(): express.Express {
   app.use('/api/torrent', torrentRouter);
   app.use('/api/torrent/stream', streamRouter);
   app.use('/api/artists', artistRouter);
+  app.use('/api/history', historyRouter);
   app.use('/cover-art', coverArtRouter);
 
   // Debug: list active torrents. Moved here from old app.ts so the gating tests
