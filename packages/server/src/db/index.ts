@@ -190,6 +190,7 @@ export function initDb(): void {
       email_verified INTEGER NOT NULL DEFAULT 0,
       image TEXT,
       username TEXT UNIQUE,
+      display_username TEXT,
       created_at INTEGER NOT NULL DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)),
       updated_at INTEGER NOT NULL DEFAULT (cast(unixepoch('subsecond') * 1000 as integer))
     );
@@ -296,6 +297,15 @@ export function initDb(): void {
   }
   if (!atmColNames.includes('album_file_end')) {
     database.exec("ALTER TABLE album_torrent_map ADD COLUMN album_file_end INTEGER");
+  }
+
+  // The Better Auth username plugin writes user.display_username on sign-up
+  // (normalized from the username); the initial auth migration didn't create
+  // it, so existing databases need it added.
+  const userColumns = database.prepare("PRAGMA table_info('user')").all() as { name: string }[];
+  const userColNames = userColumns.map(c => c.name);
+  if (!userColNames.includes('display_username')) {
+    database.exec("ALTER TABLE user ADD COLUMN display_username TEXT");
   }
 
   // album_torrent_map.album_id/track_id and track_torrent_map.track_id used to

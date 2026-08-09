@@ -129,6 +129,7 @@ export const user = sqliteTable('user', {
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
   username: text('username').unique(),
+  displayUsername: text('display_username'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(epochMs),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().default(epochMs),
 });
