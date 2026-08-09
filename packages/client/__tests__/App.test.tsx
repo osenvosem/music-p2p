@@ -10,12 +10,20 @@ vi.mock('../src/stores/searchStore', () => ({
   }),
 }));
 
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: () => ({
+    user: { username: 'demo' },
+    signOut: vi.fn(),
+  }),
+}));
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, onClick }) => (
     <a href={to} onClick={(e) => { e.preventDefault(); onClick?.(); }}>
       {children}
     </a>
   ),
+  useNavigate: () => () => {},
 }));
 
 beforeEach(() => {

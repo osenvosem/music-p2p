@@ -1,5 +1,6 @@
 import axios from 'axios';
 import i18n from '@/i18n';
+import type { PlayHistoryEntry } from '@music-p2p/shared';
 
 const API_BASE = '/api';
 
@@ -89,4 +90,22 @@ export function recordPlayEvent(data: RecordPlayEventInput): void {
   } catch {
     /* never block playback */
   }
+}
+
+export interface HistoryListResult {
+  items: PlayHistoryEntry[];
+  total: number;
+}
+
+export async function getHistory(limit = 100, offset = 0): Promise<HistoryListResult> {
+  const response = await api.get('/history', { params: { limit, offset } });
+  return response.data as HistoryListResult;
+}
+
+export async function deleteHistoryEntry(id: number): Promise<void> {
+  await api.delete(`/history/${id}`);
+}
+
+export async function clearHistory(): Promise<void> {
+  await api.delete('/history');
 }
