@@ -10,7 +10,7 @@ export const artists = sqliteTable('artists', {
   imageUrl: text('image_url'),
   musicbrainzId: text('musicbrainz_id'),
   discogsId: text('discogs_id'),
-  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_artists_name').on(t.name),
   index('idx_artists_musicbrainz').on(t.musicbrainzId),
@@ -30,7 +30,7 @@ export const albums = sqliteTable('albums', {
   barcode: text('barcode'),
   musicbrainzId: text('musicbrainz_id'),
   discogsId: text('discogs_id'),
-  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_albums_artist_id').on(t.artistId),
   index('idx_albums_title').on(t.title),
@@ -50,7 +50,7 @@ export const tracks = sqliteTable('tracks', {
   discogsId: text('discogs_id'),
   magnetUri: text('magnet_uri'),
   torrentHash: text('torrent_hash'),
-  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_tracks_album_id').on(t.albumId),
   index('idx_tracks_title').on(t.title),
@@ -72,7 +72,7 @@ export const torrents = sqliteTable('torrents', {
   albumTitle: text('album_title'),
   artistName: text('artist_name'),
   artistId: text('artist_id').references(() => artists.id),
-  cachedAt: text('cached_at').default('CURRENT_TIMESTAMP'),
+  cachedAt: text('cached_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_torrents_artist').on(t.artistName),
   index('idx_torrents_album').on(t.albumTitle),
@@ -97,7 +97,7 @@ export const albumTorrentMap = sqliteTable('album_torrent_map', {
   trackFileIndex: integer('track_file_index'),
   albumFileStart: integer('album_file_start'),
   albumFileEnd: integer('album_file_end'),
-  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_album_torrent_map_lookup').on(t.albumTitle, t.artistName),
   index('idx_album_torrent_map_album_id').on(t.albumId),
@@ -113,7 +113,7 @@ export const trackTorrentMap = sqliteTable('track_torrent_map', {
   fileIndex: integer('file_index').notNull(),
   magnetUri: text('magnet_uri'),
   metadataSource: text('metadata_source').default('unknown'),
-  createdAt: text('created_at').default('CURRENT_TIMESTAMP'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [
   index('idx_track_torrent_map_track_id').on(t.trackId),
   index('idx_track_torrent_map_torrent_hash').on(t.torrentHash),
@@ -180,5 +180,5 @@ export const playHistory = sqliteTable('play_history', {
   albumTitle: text('album_title'),
   artistName: text('artist_name'),
   albumImageUrl: text('album_image_url'),
-  playedAt: text('played_at').default('CURRENT_TIMESTAMP'),
+  playedAt: text('played_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [index('idx_play_history_user').on(t.userId, t.playedAt)]);

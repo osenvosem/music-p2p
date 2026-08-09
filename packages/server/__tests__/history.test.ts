@@ -24,6 +24,9 @@ describe('playback history', () => {
       trackId: 't1', trackTitle: 'One', trackPosition: 1, albumId: 'a1', albumTitle: 'A', artistName: 'D',
     });
     expect(created.status).toBe(201);
+    expect(created.body.playedAt).toBeDefined();
+    expect(created.body.playedAt).not.toBe('CURRENT_TIMESTAMP');
+    expect(Number.isNaN(Date.parse(String(created.body.playedAt)))).toBe(false);
     const list = await agent.get('/api/history');
     expect(list.status).toBe(200);
     expect(list.body.total).toBe(1);
