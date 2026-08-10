@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { prepareTorrent } from './torrent.js';
-import { searchTorrents, isLive, cacheTorrentFileForHash } from './prowlarr.js';
+import { searchTorrents, isLive, isSuitableAudioTitle, cacheTorrentFileForHash } from './prowlarr.js';
 import { saveTorrentLink, getTrackTorrentLink, getSavedTorrentLink } from './metadata.js';
 import { addTorrent, isAvailable, getActiveTorrentFiles, setFilePriority, sanitizeTorrentFile } from './webtorrent-server.js';
 import { addWebRTCTrackers } from './trackers.js';
@@ -91,8 +91,11 @@ export async function resolvePlayResponse(playRequest: PlayRequest): Promise<Pla
   const trackLink = playRequest.trackId ? getTrackTorrentLink(playRequest.trackId) : null;
   if (trackLink) {
     const torrent = db.select().from(schema.torrents).where(eq(schema.torrents.hash, trackLink.torrentHash)).get() as unknown as TorrentRow | undefined;
-    if (torrent) {
+    if (torrent && isSuitableAudioTitle(torrent.name)) {
       return buildResponse(torrent, playRequest.trackTitle, playRequest.trackPosition, trackLink.fileIndex);
+    }
+    if (torrent) {
+      log.warn({ hash: torrent.hash, name: torrent.name }, 'Discarding stale unsuitable track_torrent_map entry');
     }
   }
 
@@ -100,6 +103,13 @@ export async function resolvePlayResponse(playRequest: PlayRequest): Promise<Pla
   let cachedRow = cached
     ? db.select().from(schema.torrents).where(eq(schema.torrents.hash, cached.torrentHash)).get() as unknown as TorrentRow | undefined
     : undefined;
+
+  // Validate the cached link: if it points to an unsuitable torrent (film,
+  // documentary, soundtrack, etc.), discard it and fall through to a fresh search.
+  if (cachedRow && !isSuitableAudioTitle(cachedRow.name)) {
+    log.warn({ hash: cachedRow.hash, name: cachedRow.name }, 'Discarding stale unsuitable cached torrent');
+    cachedRow = undefined;
+  }
 
   if (!cachedRow) {
     let result: PlayResponse | null = await prepareTorrent(playRequest);

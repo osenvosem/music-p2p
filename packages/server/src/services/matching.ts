@@ -4,6 +4,7 @@ export {
   calculateMatchScore,
   commonPrefixOf,
   scoreTorrentForAlbum,
+  formatScore,
   findMatchingFileIndex,
   findFileIndex,
 } from '@music-p2p/shared';

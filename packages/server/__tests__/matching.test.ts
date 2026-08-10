@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isSuitableAudioTitle } from '../src/services/prowlarr.js';
-import { scoreTorrentForAlbum } from '../src/services/torrent.js';
+import { scoreTorrentForAlbum, formatScore } from '../src/services/torrent.js';
 
 describe('Track matching', () => {
   function normalizeTrackTitle(title: string): string {
@@ -84,33 +84,6 @@ describe('Album torrent selection (typographic quotes)', () => {
   });
 });
 
-describe('Audio suitability filter (negative-list)', () => {
-  it('accepts plain titles with no format/live marker — including truncated MP3 titles', () => {
-    expect(isSuitableAudioTitle('Artist - Album (2023) [320kbps]')).toBe(true);
-    expect(isSuitableAudioTitle('Artist - Album MP3 320')).toBe(true);
-    expect(isSuitableAudioTitle('King Crimson The Power To Believe (2003) 320Kbps   DrBN')).toBe(true);
-    expect(isSuitableAudioTitle('[prog rock] (2019) King Crimson  The Power to Believe [40th Ann')).toBe(true);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [AAC]')).toBe(true);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [128kbps]')).toBe(true);
-  });
-
-  it('rejects lossless and other non-MP3-320 formats', () => {
-    expect(isSuitableAudioTitle('Artist - Album (2023) [FLAC]')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [APE]')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [WavPack]')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [WAV]')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [ALAC]')).toBe(false);
-    expect(isSuitableAudioTitle('King Crimson Islands (1971 Rock) [Flac 24 44]')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Album (2023) [DSD]')).toBe(false);
-  });
-
-  it('rejects DVD and live recordings', () => {
-    expect(isSuitableAudioTitle('[DVDA][OF] King Crimson (ProjeKct X) - The Power To Believe 40th Anniversary Series DVD')).toBe(false);
-    expect(isSuitableAudioTitle('King Crimson - 1974 Penn State University (Live)')).toBe(false);
-    expect(isSuitableAudioTitle('Artist - Live at Wembley [MP3 320]')).toBe(false);
-  });
-});
-
 describe('Discography file matching', () => {
   function isLive(title: string): boolean {
     return /[\s(][Ll]ive[\s)]/.test(title);
@@ -144,5 +117,76 @@ describe('Discography file matching', () => {
     expect(detectScope('Artist - Single Name')).toBe('single');
     expect(detectScope('Artist - EP Name')).toBe('single');
     expect(detectScope('Artist - EP')).toBe('album');
+  });
+});
+
+describe('Format scoring (mp3-320 preference)', () => {
+  it('gives highest score to explicit 320kbps markers', () => {
+    expect(formatScore('King Crimson In The Court Of The Crimson King 1969 (320k) Progressive')).toBe(2);
+    expect(formatScore('King Crimson - In The Court Of The Crimson King [@320kbps]')).toBe(2);
+    expect(formatScore('King Crimson- In The Court Of The Crimson King (HQmp3)')).toBe(2);
+    expect(formatScore('Artist - Album MP3@320kbps')).toBe(2);
+  });
+
+  it('gives lower score to generic mp3 markers', () => {
+    expect(formatScore('Artist - Album [mp3]')).toBe(1);
+    expect(formatScore('Artist - Album mp3')).toBe(1);
+  });
+
+  it('gives negative score to film/documentary/soundtrack', () => {
+    expect(formatScore('King Crimson - In The Court Of The Crimson King (King Crimson At 50 A Film By To')).toBe(-1);
+    expect(formatScore('Artist - Album (Documentary)')).toBe(-1);
+    expect(formatScore('Artist - Album Soundtrack')).toBe(-1);
+  });
+
+  it('gives lowest score to lossless/hi-res formats', () => {
+    expect(formatScore('[TR24][OF] King Crimson - In The Court Of The Crimson King (Expanded')).toBe(-2);
+    expect(formatScore('Artist - Album [DVDA]')).toBe(-2);
+    expect(formatScore('Artist - Album (24-96 Hi-Res)')).toBe(-2);
+    expect(formatScore('Artist - Album [BR][ATMOS]')).toBe(-2);
+  });
+
+  it('gives neutral score for plain titles', () => {
+    expect(formatScore('Artist - Album Name')).toBe(0);
+    expect(formatScore('King Crimson - In The Court Of The Crimson King')).toBe(0);
+  });
+});
+
+describe('Audio suitability filter (negative-list)', () => {
+  it('accepts plain titles with no format/live marker — including truncated MP3 titles', () => {
+    expect(isSuitableAudioTitle('Artist - Album (2023) [320kbps]')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album MP3 320')).toBe(true);
+    expect(isSuitableAudioTitle('King Crimson The Power To Believe (2003) 320Kbps   DrBN')).toBe(true);
+    expect(isSuitableAudioTitle('[prog rock] (2019) King Crimson  The Power to Believe [40th Ann')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [AAC]')).toBe(true);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [128kbps]')).toBe(true);
+  });
+
+  it('rejects lossless and other non-MP3-320 formats', () => {
+    expect(isSuitableAudioTitle('Artist - Album (2023) [FLAC]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [APE]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [WavPack]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [WAV]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [ALAC]')).toBe(false);
+    expect(isSuitableAudioTitle('King Crimson Islands (1971 Rock) [Flac 24 44]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (2023) [DSD]')).toBe(false);
+  });
+
+  it('rejects DVD and live recordings', () => {
+    expect(isSuitableAudioTitle('[DVDA][OF] King Crimson (ProjeKct X) - The Power To Believe 40th Anniversary Series DVD')).toBe(false);
+    expect(isSuitableAudioTitle('King Crimson - 1974 Penn State University (Live)')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Live at Wembley [MP3 320]')).toBe(false);
+  });
+
+  it('rejects film/documentary/soundtrack titles', () => {
+    expect(isSuitableAudioTitle('King Crimson - In The Court Of The Crimson King (King Crimson At 50 A Film')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (Documentary 2022)')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album Original Soundtrack')).toBe(false);
+  });
+
+  it('rejects hi-res lossless markers', () => {
+    expect(isSuitableAudioTitle('[TR24][OF] King Crimson - In The Court Of The Crimson King')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album [BR][ATMOS]')).toBe(false);
+    expect(isSuitableAudioTitle('Artist - Album (24-96 Hi-Res)')).toBe(false);
   });
 });

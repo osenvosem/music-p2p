@@ -24,10 +24,9 @@ const MIME_BY_EXT: Record<string, string> = {
 // Per-candidate bootstrap budgets. A healthy swarm resolves metadata in a few
 // seconds, so a candidate that needs the full window is almost certainly dead —
 // and the client only waits STREAM_BOOTSTRAP_TIMEOUT (90s) before giving up.
-// Keeping each candidate under ~50s leaves room to try the fallback within that
-// window instead of the primary eating it entirely.
-const SEED_TIMEOUT_MS = 30000;
-const METADATA_TIMEOUT_MS = 20000;
+// Keep each candidate under ~20s so all 3 fallbacks fit within the client window.
+const SEED_TIMEOUT_MS = 12000;
+const METADATA_TIMEOUT_MS = 8000;
 const FALLBACK_CANDIDATE_LIMIT = 3;
 
 function contentType(name: string): string {

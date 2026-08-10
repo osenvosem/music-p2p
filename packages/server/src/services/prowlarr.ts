@@ -3,6 +3,7 @@ import parseTorrent from 'parse-torrent';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 import type { TorrentResult } from '@music-p2p/shared';
+import { formatScore } from './matching.js';
 import { WEBRTC_TRACKERS, TCP_TRACKERS } from './trackers.js';
 import { createChild } from '../logger.js';
 import { assertSafeHttpUrl } from './ssrf.js';
@@ -56,12 +57,15 @@ interface ProwlarrRelease {
 }
 
 // Negative-list audio suitability: reject titles that advertise a lossless
-// container or a DVD/live recording, accept everything else. Indexers tag
-// bitrate inconsistently (truncated titles, "320Kbps" variants, no marker at
-// all), so requiring an explicit "320/mp3/V0/V2" marker drops legitimate MP3
-// releases (e.g. "The Power to Believe 320Kbps DrBN" categorized as Other).
+// container, DVD/live recording, film soundtrack, or hi-res format. Indexers
+// tag bitrate inconsistently (truncated titles, "320Kbps" variants, no marker
+// at all), so requiring an explicit "320/mp3/V0/V2" marker drops legitimate
+// MP3 releases (e.g. "The Power to Believe 320Kbps DrBN" categorized as Other).
 export function isSuitableAudioTitle(name: string): boolean {
-  return !/\b(flac|alac|ape|wav|wavpack|aiff|dsd|lossless|dvd|live)\b/i.test(name);
+  if (/\b(flac|alac|ape|wav|wavpack|aiff|dsd|lossless|dvd|live)\b/i.test(name)) return false;
+  if (/\b(film|documentary|soundtrack)\b/i.test(name)) return false;
+  if (/\b(TR24|DVDA|BR|blu.?ray|atmos|hi.?res|24.?bit|24.?96|24.?192)\b/i.test(name)) return false;
+  return true;
 }
 
 export function isLive(title: string): boolean {
@@ -228,7 +232,13 @@ async function doSearch(
       .filter((r) => r.seeders !== null && r.seeders >= minSeeders)
       .filter((r) => isAudioCategory(r.categories))
       .filter((r) => isSuitableAudioTitle(r.title))
-      .sort((a, b) => (b.seeders ?? 0) - (a.seeders ?? 0));
+      .sort((a, b) => {
+        // Prefer mp3 320 torrents over others (format score tiebreaker)
+        const fmtA = formatScore(a.title);
+        const fmtB = formatScore(b.title);
+        if (fmtA !== fmtB) return fmtB - fmtA;
+        return (b.seeders ?? 0) - (a.seeders ?? 0);
+      });
 
     const results: TorrentResult[] = [];
     const db = getDb();

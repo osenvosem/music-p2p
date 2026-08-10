@@ -86,6 +86,26 @@ export function scoreTorrentForAlbum(
   return calculateMatchScore(albumNorm, nameNorm);
 }
 
+/**
+ * Score a torrent name for mp3-320 suitability. Higher is better.
+ * Used as a tiebreaker when album-name scores are equal.
+ *   +2 — explicit 320kbps/mp3 markers (ideal target)
+ *   +1 — generic mp3 marker
+ *   -1 — film/documentary/soundtrack (wrong release type)
+ *   -2 — lossless/hi-res (not mp3)
+ */
+export function formatScore(name: string): number {
+  // Check for explicit 320kbps markers first (most specific)
+  if (/\b320\s*(kbps|k)?\b/i.test(name) || /@320|HQmp3/i.test(name)) return 2;
+  // Then generic mp3 marker
+  if (/\bmp3\b/i.test(name)) return 1;
+  // Film/documentary/soundtrack (wrong release type for album playback)
+  if (/\b(film|documentary|soundtrack|bootleg)\b/i.test(name)) return -1;
+  // Lossless/hi-res (not mp3 320)
+  if (/\b(TR24|DVDA|BR|blu.?ray|atmos|hi.?res|24.?bit|24.?96|24.?192)\b/i.test(name)) return -2;
+  return 0;
+}
+
 export function findMatchingFileIndex(
   files: TorrentStreamFileLike[],
   trackTitle: string

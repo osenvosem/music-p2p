@@ -1,10 +1,10 @@
 import { desc, or, eq, sql } from 'drizzle-orm';
 import { getDb, getSqliteClient, schema } from '../db/index.js';
 import { isLive, detectScope } from './prowlarr.js';
-import { scoreTorrentForAlbum, normalizeTrackTitle, findMatchingFileIndex, calculateMatchScore } from './matching.js';
+import { scoreTorrentForAlbum, formatScore, normalizeTrackTitle, findMatchingFileIndex, calculateMatchScore } from './matching.js';
 import type { PlayRequest, PlayResponse, TorrentResult } from '@music-p2p/shared';
 
-export { scoreTorrentForAlbum, normalizeTrackTitle, calculateMatchScore, commonPrefixOf, findMatchingFileIndex, stripLeadingTags } from './matching.js';
+export { scoreTorrentForAlbum, formatScore, normalizeTrackTitle, calculateMatchScore, commonPrefixOf, findMatchingFileIndex, stripLeadingTags } from './matching.js';
 
 export async function prepareTorrent(
   playRequest: PlayRequest
@@ -177,7 +177,7 @@ async function getBestCachedTorrent(
     .limit(100)
     .all();
 
-  let best: { result: TorrentResult; score: number } | null = null;
+  let best: { result: TorrentResult; score: number; fmt: number } | null = null;
 
   for (const t of torrents) {
     const score = scoreTorrentForAlbum(t.name, artist, albumTitle);
@@ -194,12 +194,16 @@ async function getBestCachedTorrent(
       magnetUri: t.magnetUri ?? undefined,
     };
 
+    const fmt = formatScore(t.name);
+
     if (
       !best ||
       score > best.score ||
-      (score === best.score && result.seeders > best.result.seeders)
+      (score === best.score && fmt > best.fmt) ||
+      (score === best.score && fmt === best.fmt && result.seeders > best.result.seeders) ||
+      (score === best.score && fmt === best.fmt && result.seeders === best.result.seeders && result.size < best.result.size)
     ) {
-      best = { result, score };
+      best = { result, score, fmt };
     }
   }
 

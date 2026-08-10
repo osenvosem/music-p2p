@@ -5,6 +5,7 @@ export {
   calculateMatchScore,
   commonPrefixOf,
   scoreTorrentForAlbum,
+  formatScore,
   findMatchingFileIndex,
   findFileIndex,
 } from './matching';
