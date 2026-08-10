@@ -1,0 +1,104 @@
+[
+  {
+    "name": "1337x",
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "enable": true,
+    "redirect": false,
+    "priority": 25,
+    "appProfileId": 1,
+    "protocol": "torrent",
+    "tags": [],
+    "fields": [
+      { "name": "definitionFile", "value": "1337x" },
+      { "name": "baseUrl", "value": "https://1337x.to/" },
+      { "name": "baseSettings.limitsUnit", "value": 0 },
+      { "name": "torrentBaseSettings.seedRatio", "value": 1 },
+      { "name": "torrentBaseSettings.preferMagnetUrl", "value": false },
+      { "name": "uploader", "value": "" },
+      { "name": "downloadlink", "value": 0 },
+      { "name": "downloadlink2", "value": 1 },
+      { "name": "disablesort", "value": false },
+      { "name": "sort", "value": 0 },
+      { "name": "type", "value": 1 }
+    ]
+  },
+  {
+    "name": "Knaben",
+    "implementation": "Knaben",
+    "configContract": "NoAuthTorrentBaseSettings",
+    "enable": true,
+    "redirect": false,
+    "priority": 25,
+    "appProfileId": 1,
+    "protocol": "torrent",
+    "tags": [],
+    "fields": [
+      { "name": "baseUrl", "value": "https://knaben.org/" },
+      { "name": "baseSettings.limitsUnit", "value": 0 },
+      { "name": "torrentBaseSettings.seedRatio", "value": 1 },
+      { "name": "torrentBaseSettings.preferMagnetUrl", "value": false }
+    ]
+  },
+  {
+    "name": "TorrentDownload",
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "enable": true,
+    "redirect": false,
+    "priority": 25,
+    "appProfileId": 1,
+    "protocol": "torrent",
+    "tags": [],
+    "fields": [
+      { "name": "definitionFile", "value": "torrentdownload" },
+      { "name": "baseUrl", "value": "https://www.torrentdownload.info/" },
+      { "name": "baseSettings.limitsUnit", "value": 0 },
+      { "name": "torrentBaseSettings.seedRatio", "value": 1 },
+      { "name": "torrentBaseSettings.preferMagnetUrl", "value": false },
+      { "name": "sort", "value": 0 }
+    ]
+  },
+  {
+    "name": "The Pirate Bay",
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "enable": true,
+    "redirect": false,
+    "priority": 25,
+    "appProfileId": 1,
+    "protocol": "torrent",
+    "tags": [],
+    "fields": [
+      { "name": "definitionFile", "value": "thepiratebay" },
+      { "name": "baseUrl", "value": "https://tpb.re/" },
+      { "name": "baseSettings.limitsUnit", "value": 0 },
+      { "name": "torrentBaseSettings.seedRatio", "value": 1 },
+      { "name": "torrentBaseSettings.preferMagnetUrl", "value": false },
+      { "name": "apiurl", "value": "apibay.org" },
+      { "name": "top100", "value": 6 },
+      { "name": "uploader", "value": "" }
+    ]
+  },
+  {
+    "name": "LimeTorrents",
+    "implementation": "Cardigann",
+    "configContract": "CardigannSettings",
+    "enable": true,
+    "redirect": false,
+    "priority": 25,
+    "appProfileId": 1,
+    "protocol": "torrent",
+    "tags": [],
+    "fields": [
+      { "name": "definitionFile", "value": "limetorrents" },
+      { "name": "baseUrl", "value": "https://www.limetorrents.fun/" },
+      { "name": "baseSettings.limitsUnit", "value": 0 },
+      { "name": "torrentBaseSettings.seedRatio", "value": 1 },
+      { "name": "torrentBaseSettings.preferMagnetUrl", "value": false },
+      { "name": "downloadlink", "value": 1 },
+      { "name": "downloadlink2", "value": 0 },
+      { "name": "sort", "value": 1 }
+    ]
+  }
+]

@@ -11,6 +11,22 @@ pnpm -r <cmd>     # run in every workspace package
 
 Client proxies `/api` to `localhost:3001`. Build order: `shared` → `client`+`server`.
 
+## Docker (self-contained stack)
+
+`docker compose up` boots the whole stack on any docker host — metadata mirror, Prowlarr + FlareSolverr, and the app — with **no homeserver dependency** and only the app UI port published (everything else talks on the private `appnet` network).
+
+```
+cp .env.example .env       # fill MB_DB_PASSWORD + MB_REPLICATION_TOKEN
+docker compose up -d       # production (COMPOSE_PROFILES=prod in .env)
+docker compose --profile dev up   # dev: vite :3000 + tsx watch backend
+```
+
+- 7 services: `metadata-db` (postgres), `metadata` (MusicBrainz mirror, downloads+imports the full dump on first boot), `prowlarr` + `prowlarr-init` (one-shot provisioner), `flaresolverr` (Cloudflare bypass for 1337x), `app` (prod), `app-dev`+`client` (dev profile).
+- All state lives under `./.data/` (gitignored): `pgdata/`, `metadata/`, `app-p2p/`, `prowlarr/`, `shared/`. `MUSIC_P2P_DATA_DIR=/data/app-p2p` keeps the SQLite DB + torrent downloads in the volume.
+- Prowlarr provisioning is pure API calls (linuxserver image is unmodified): `prowlarr-init` waits for the API, reads `config.xml`'s auto-generated `ApiKey`, writes it to `./.data/shared/prowlarr.env`, and creates the FlareSolverr proxy + the 5 indexers from `docker/prowlarr/seed-indexers.json`. Indexer→proxy linkage is the `flaresolverr` **tag**, not a field. The `app`/`app-dev` entrypoint sources the generated env file (`docker/app-entrypoint.sh`).
+- Only ports exposed: `${APP_PORT:-3000}` (app UI, prod) / `:3000` (vite, dev). Metadata (:5555), Prowlarr (:9696), FlareSolverr (:8191) are internal-only on `appnet`.
+- Root `Dockerfile` is multi-stage (`deps`/`build`/`prod`/`dev`); prod uses `node:22-slim` (glibc) so better-sqlite3/node-datachannel use prebuilds, and `pnpm deploy` wraps the server+shared runtime. `packages/metadata-service/Dockerfile` stays alpine.
+
 ## Architecture
 
 pnpm monorepo with 4 packages under `packages/`:

@@ -1,29 +1,187 @@
+# Self-contained music-p2p stack. All state lives under ./.data/ (gitignored).
+# `docker compose up` runs the production stack (COMPOSE_PROFILES=prod in .env);
+# `docker compose --profile dev up` swaps the app for a vite+tsx dev pair.
+name: music-p2p
+
 services:
+  # ---------------------------------------------------------------------------
+  # Infrastructure (always on)
+  # ---------------------------------------------------------------------------
   metadata-db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: musicbrainz
       POSTGRES_USER: musicbrainz
-      POSTGRES_PASSWORD: ${MB_DB_PASSWORD}
+      POSTGRES_PASSWORD: ${MB_DB_PASSWORD:?set MB_DB_PASSWORD in .env}
     volumes:
-      - ${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}/pgdata:/var/lib/postgresql/data
+      - ${MUSIC_P2P_METADATA_DIR:-.data/metadata}/pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U musicbrainz"]
       interval: 10s
+      timeout: 5s
       retries: 12
+    networks: [appnet]
 
   metadata:
+    # MusicBrainz mirror + API. Downloads and imports the full dump on first
+    # boot (needs MB_REPLICATION_TOKEN for the hourly replication feed).
     build:
       context: .
       dockerfile: packages/metadata-service/Dockerfile
-    ports:
-      - "5555:5555"
     environment:
-      DATABASE_URL: postgres://musicbrainz:${MB_DB_PASSWORD}@metadata-db:5432/musicbrainz
+      DATABASE_URL: postgres://musicbrainz:${MB_DB_PASSWORD:?}@metadata-db:5432/musicbrainz
       MB_REPLICATION_TOKEN: ${MB_REPLICATION_TOKEN}
       MB_DATA_DIR: /data
     volumes:
-      - ${MUSIC_P2P_METADATA_DIR:-$HOME/.local/share/music-p2p/metadata}:/data
+      - ${MUSIC_P2P_METADATA_DIR:-.data/metadata}:/data
     depends_on:
       metadata-db:
         condition: service_healthy
+    networks: [appnet]
+
+  prowlarr:
+    # Unmodified linuxserver image; the API key and indexers are provisioned by
+    # the prowlarr-init one-shot job below.
+    image: lscr.io/linuxserver/prowlarr:latest
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./.data/prowlarr:/config
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --timeout=3 http://localhost:9696/ping >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks: [appnet]
+
+  prowlarr-init:
+    # One-shot: waits for Prowlarr, exports the auto-generated API key to
+    # ./.data/shared/prowlarr.env, and creates the FlareSolverr proxy + seed
+    # indexers. Idempotent (existing items are skipped).
+    build:
+      context: .
+      dockerfile: docker/prowlarr/Dockerfile.init
+    environment:
+      PROWLARR_URL: http://prowlarr:9696
+      SEED_FILE: /scripts/seed-indexers.json
+      CONFIG_FILE: /data/prowlarr/config.xml
+      ENV_OUT: /data/shared/prowlarr.env
+      FLARESOLVERR_INDEXERS: "1337x"
+    volumes:
+      - ./.data/prowlarr:/data/prowlarr:ro
+      - ./.data/shared:/data/shared
+      - ./docker/prowlarr:/scripts:ro
+    depends_on:
+      prowlarr:
+        condition: service_healthy
+    restart: "no"
+    networks: [appnet]
+
+  flaresolverr:
+    # Cloudflare DDoS-protection bypass for 1337x (drives the FlareSolverr
+    # proxy provisioned by prowlarr-init).
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    environment:
+      LOG_LEVEL: ${FLARESOLVERR_LOG_LEVEL:-info}
+    networks: [appnet]
+
+  # ---------------------------------------------------------------------------
+  # App (production profile: prebuilt client + server, one exposed port)
+  # ---------------------------------------------------------------------------
+  app:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      APP_MODE: prod
+      CLIENT_DIST_DIR: /app/public
+      METADATA_SERVICE_URL: http://metadata:5555
+      PROWLARR_URL: http://prowlarr:9696
+      MUSIC_P2P_DATA_DIR: /data/app-p2p
+      MUSIC_P2P_DB_PATH: /data/app-p2p/music-p2p.db
+      MUSIC_P2P_DOWNLOADS_DIR: /data/app-p2p/downloads
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-music-p2p-insecure-dev-secret}
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
+      CORS_ORIGINS: http://localhost:${APP_PORT:-3000}
+      PLAY_HISTORY_MAX: ${PLAY_HISTORY_MAX:-500}
+    ports:
+      - "${APP_PORT:-3000}:3001"
+    volumes:
+      - ./.data/app-p2p:/data/app-p2p
+      - ./.data/shared:/data/shared
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    depends_on:
+      prowlarr-init:
+        condition: service_completed_successfully
+      metadata-db:
+        condition: service_healthy
+    networks: [appnet]
+
+  # ---------------------------------------------------------------------------
+  # App (dev profile: tsx watch backend + vite frontend on :3000)
+  # ---------------------------------------------------------------------------
+  app-dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      APP_MODE: dev
+      METADATA_SERVICE_URL: http://metadata:5555
+      PROWLARR_URL: http://prowlarr:9696
+      MUSIC_P2P_DATA_DIR: /data/app-p2p
+      MUSIC_P2P_DB_PATH: /data/app-p2p/music-p2p.db
+      MUSIC_P2P_DOWNLOADS_DIR: /data/app-p2p/downloads
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-music-p2p-insecure-dev-secret}
+      BETTER_AUTH_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      PLAY_HISTORY_MAX: ${PLAY_HISTORY_MAX:-500}
+    volumes:
+      - ./.data/app-p2p:/data/app-p2p
+      - ./.data/shared:/data/shared
+      - ./packages/server/src:/repo/packages/server/src
+      - ./packages/shared:/repo/packages/shared
+    depends_on:
+      prowlarr-init:
+        condition: service_completed_successfully
+    networks: [appnet]
+
+  client:
+    profiles: ["dev"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    environment:
+      VITE_PROXY_TARGET: http://app-dev:3001
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["pnpm --filter @music-p2p/client dev --host 0.0.0.0 --port 3000"]
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - ./packages/client/src:/repo/packages/client/src
+      - ./packages/client/public:/repo/packages/client/public
+      - ./packages/client/index.html:/repo/packages/client/index.html
+      - ./packages/shared:/repo/packages/shared
+    depends_on:
+      - app-dev
+    networks: [appnet]
+
+networks:
+  appnet:
+    driver: bridge

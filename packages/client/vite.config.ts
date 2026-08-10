@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import path from 'path';
 
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:3001';
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -26,11 +28,11 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: proxyTarget,
         changeOrigin: true,
       },
       '/cover-art': {
-        target: 'http://localhost:3001',
+        target: proxyTarget,
         changeOrigin: true,
       },
     },

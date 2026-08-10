@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -56,6 +58,25 @@ export function createApp(): express.Express {
   });
 
   app.get('/health', (_req, res) => { res.json({ status: 'ok' }); });
+
+  // SPA hosting: serve the built client when CLIENT_DIST_DIR is set (production
+  // docker image). Skipped in tests so the supertest seam stays a pure API app.
+  const clientDistDir = process.env.CLIENT_DIST_DIR;
+  const servesClient =
+    clientDistDir !== undefined && clientDistDir !== '' &&
+    existsSync(clientDistDir) && process.env.NODE_ENV !== 'test';
+  if (servesClient) {
+    app.use(express.static(clientDistDir));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (
+        req.path.startsWith('/api/') || req.path === '/api' ||
+        req.path.startsWith('/cover-art/') || req.path === '/cover-art' ||
+        req.path === '/health'
+      ) return next();
+      res.sendFile(join(clientDistDir, 'index.html'));
+    });
+  }
 
   return app;
 }

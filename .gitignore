@@ -13,3 +13,5 @@ packages/metadata-service/logs/
 packages/data/music-p2p.db-shm
 packages/data/music-p2p.db-wal
 .superpowers/
+# Docker self-contained stack runtime state (DBs, torrents, prowlarr config)
+.data/
