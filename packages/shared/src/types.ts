@@ -160,6 +160,18 @@ export interface PlayHistoryEntry {
   playedAt: string;
 }
 
+export interface TrackLikeEntry {
+  id: number;
+  trackId: string;
+  trackTitle: string;
+  trackPosition: number | null;
+  albumId: string | null;
+  albumTitle: string | null;
+  artistName: string | null;
+  albumImageUrl: string | null;
+  likedAt: string;
+}
+
 export interface AlbumTorrentLink {
   albumId: string;
   trackId: string;
