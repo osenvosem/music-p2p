@@ -34,7 +34,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signIn: async (username, password) => {
-    await authClient.signIn.username({ username, password });
+    const res = await authClient.signIn.username({ username, password });
+    if (res.error) throw new Error(res.error.message || 'Sign in failed');
     // Re-arm the load flag: if the guard already loaded a (null) session once,
     // ensureSessionLoaded() would otherwise return immediately without
     // re-fetching and the user would never appear in the store.
@@ -45,13 +46,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   register: async (username, password, email) => {
     // The /sign-up/email type requires a `name`, which the server defaults to
     // the username (packages/server/src/auth.ts), so we send none.
-    await authClient.signUp.email({
+    const res = await authClient.signUp.email({
       username,
       // The email plugin rejects `@localhost` (no dotted domain); use a
       // placeholder that passes validation.
       email: email || `${username}@music-p2p.app`,
       password,
     } as Parameters<typeof authClient.signUp.email>[0]);
+    if (res.error) throw new Error(res.error.message || 'Sign up failed');
     set({ isLoading: true });
     await get().ensureSessionLoaded();
   },

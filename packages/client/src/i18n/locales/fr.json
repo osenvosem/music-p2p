@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "Paramètres",
-    "history": "History",
+    "history": "Historique",
     "back": "Retour",
     "forward": "Avancer"
   },
@@ -77,8 +77,8 @@
     "download": "Téléchargement : {{speed}}",
     "upload": "Envoi : {{speed}}",
     "live": "En direct",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "J'aime",
+    "liked": "J'aime"
   },
   "error": {
     "connectServer": "Impossible de se connecter au serveur",
@@ -87,38 +87,38 @@
     "noPeers": "Échec de la lecture. Aucun peer disponible — réessayez plus tard ou vérifiez le réseau.",
     "nextTrack": "Impossible de charger la piste suivante.",
     "prevTrack": "Impossible de charger la piste précédente.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "Échec du chargement de l'historique d'écoute",
+    "loadLikes": "Échec du chargement des j'aime",
+    "saveLike": "Échec de l'enregistrement du j'aime"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "Bon retour",
+    "registerTitle": "Créer un compte",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "emailOptional": "E-mail (facultatif)",
+    "login": "Connexion",
+    "register": "S'inscrire",
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "signOut": "Se déconnecter",
+    "useDemo": "Utiliser le compte de démonstration",
+    "noAccount": "Pas de compte ?",
+    "createOne": "Créez-en un",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "logInInstead": "Se connecter à la place",
+    "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
+    "usernameTaken": "Ce nom d'utilisateur est déjà pris",
+    "passwordsDontMatch": "Les mots de passe ne correspondent pas"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "Historique d'écoute",
+    "empty": "Aucun historique d'écoute pour le moment",
+    "clear": "Effacer l'historique",
+    "clearConfirm": "Effacer tout l'historique d'écoute ?",
+    "remove": "Supprimer l'entrée",
+    "replay": "Rejouer"
   },
   "theme": {
     "system": "Système",

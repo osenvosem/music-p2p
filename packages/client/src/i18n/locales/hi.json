@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "सेटिंग्स",
-    "history": "History",
+    "history": "इतिहास",
     "back": "पीछे",
     "forward": "आगे"
   },
@@ -77,8 +77,8 @@
     "download": "डाउनलोड: {{speed}}",
     "upload": "अपलोड: {{speed}}",
     "live": "लाइव",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "पसंद",
+    "liked": "पसंद किया"
   },
   "error": {
     "connectServer": "सर्वर से कनेक्ट नहीं हो सका",
@@ -87,38 +87,38 @@
     "noPeers": "प्लेबैक विफल। कोई पीयर उपलब्ध नहीं — बाद में फिर कोशिश करें या नेटवर्क जाँचें।",
     "nextTrack": "अगला ट्रैक लोड करने में विफल।",
     "prevTrack": "पिछला ट्रैक लोड करने में विफल।",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "प्लेबैक इतिहास लोड करने में विफल",
+    "loadLikes": "पसंद लोड करने में विफल",
+    "saveLike": "पसंद सहेजने में विफल"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "वापसी पर स्वागत है",
+    "registerTitle": "खाता बनाएँ",
+    "username": "उपयोगकर्ता नाम",
+    "password": "पासवर्ड",
+    "confirmPassword": "पासवर्ड की पुष्टि करें",
+    "emailOptional": "ईमेल (वैकल्पिक)",
+    "login": "लॉग इन करें",
+    "register": "पंजीकरण",
+    "signIn": "साइन इन करें",
+    "signUp": "साइन अप करें",
+    "signOut": "साइन आउट करें",
+    "useDemo": "डेमो खाता उपयोग करें",
+    "noAccount": "खाता नहीं है?",
+    "createOne": "एक बनाएँ",
+    "haveAccount": "पहले से खाता है?",
+    "logInInstead": "इसके बजाय लॉग इन करें",
+    "invalidCredentials": "गलत उपयोगकर्ता नाम या पासवर्ड",
+    "usernameTaken": "यह उपयोगकर्ता नाम पहले से लिया गया है",
+    "passwordsDontMatch": "पासवर्ड मेल नहीं खाते"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "प्लेबैक इतिहास",
+    "empty": "अभी कोई प्लेबैक इतिहास नहीं है",
+    "clear": "इतिहास साफ़ करें",
+    "clearConfirm": "सारा प्लेबैक इतिहास साफ़ करें?",
+    "remove": "प्रविष्टि हटाएँ",
+    "replay": "फिर से चलाएँ"
   },
   "theme": {
     "system": "सिस्टम",

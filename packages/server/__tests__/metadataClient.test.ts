@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import axios from 'axios';
-import { isRetryableError, searchMusic, getArtist, getAlbum } from '../src/services/metadataClient.js';
+import { isRetryableError, searchMusic, getArtist, getAlbum, getAlbumById } from '../src/services/metadataClient.js';
 
 vi.hoisted(() => {
   globalThis.__mockGet = vi.fn();
@@ -69,5 +69,13 @@ describe('metadataClient', () => {
     err.response = { status: 404 };
     mockGet.mockRejectedValue(err);
     expect(await getAlbum('a1', 'al1')).toBeNull();
+  });
+
+  it('proxies album detail by id to the metadata service', async () => {
+    const mockAlbum = { id: 'al1', title: 'Test Album', artist: 'Test Artist', artistId: 'a1', source: 'musicbrainz', tracklist: [] };
+    mockGet.mockResolvedValue({ data: mockAlbum });
+    const result = await getAlbumById('al1');
+    expect(mockGet).toHaveBeenCalledWith('/api/albums/al1');
+    expect(result).toEqual(mockAlbum);
   });
 });

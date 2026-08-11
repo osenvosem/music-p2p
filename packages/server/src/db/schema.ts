@@ -181,7 +181,10 @@ export const playHistory = sqliteTable('play_history', {
   artistName: text('artist_name'),
   albumImageUrl: text('album_image_url'),
   playedAt: text('played_at').default(sql`CURRENT_TIMESTAMP`),
-}, (t) => [index('idx_play_history_user').on(t.userId, t.playedAt)]);
+}, (t) => [
+  index('idx_play_history_user').on(t.userId, t.playedAt),
+  uniqueIndex('uq_play_history_user_track').on(t.userId, t.trackId),
+]);
 
 export const trackLikes = sqliteTable('track_likes', {
   id: integer('id').primaryKey({ autoIncrement: true }),

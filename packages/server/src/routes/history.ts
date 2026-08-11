@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, desc, eq, notInArray } from 'drizzle-orm';
+import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 
 const router: Router = Router();
@@ -45,6 +45,20 @@ router.post('/', (req, res) => {
     albumTitle: albumTitle ?? null,
     artistName: artistName ?? null,
     albumImageUrl: albumImageUrl ?? null,
+    // Millisecond-precision ISO timestamp so a replay (same row, same id) still
+    // sorts above rows inserted earlier in the same second.
+    playedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
+  }).onConflictDoUpdate({
+    target: [schema.playHistory.userId, schema.playHistory.trackId],
+    set: {
+      trackTitle: String(trackTitle),
+      trackPosition: trackPosition != null ? Number(trackPosition) : null,
+      albumId: albumId ?? null,
+      albumTitle: albumTitle ?? null,
+      artistName: artistName ?? null,
+      albumImageUrl: albumImageUrl ?? null,
+      playedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
+    },
   }).returning().get();
   pruneForUser(user.id);
   res.status(201).json({ id: row.id, playedAt: row.playedAt });

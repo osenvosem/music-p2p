@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "ترتیبات",
-    "history": "History",
+    "history": "ہسٹری",
     "back": "پیچھے",
     "forward": "آگے"
   },
@@ -77,8 +77,8 @@
     "download": "ڈاؤن لوڈ: {{speed}}",
     "upload": "اپ لوڈ: {{speed}}",
     "live": "لائیو",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "پسند",
+    "liked": "پسند کیا"
   },
   "error": {
     "connectServer": "سرور سے رابطہ نہیں ہو سکا",
@@ -87,38 +87,38 @@
     "noPeers": "پلے بیک ناکام۔ کوئی پیر دستیاب نہیں — بعد میں دوبارہ کوشش کریں یا نیٹ ورک چیک کریں۔",
     "nextTrack": "اگلا ٹریک لوڈ کرنے میں ناکامی۔",
     "prevTrack": "پچھلا ٹریک لوڈ کرنے میں ناکامی۔",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "پلے بیک ہسٹری لوڈ کرنے میں ناکام",
+    "loadLikes": "پسند لوڈ کرنے میں ناکام",
+    "saveLike": "پسند محفوظ کرنے میں ناکام"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "خوش آمدید",
+    "registerTitle": "اکاؤنٹ بنائیں",
+    "username": "صارف نام",
+    "password": "پاس ورڈ",
+    "confirmPassword": "پاس ورڈ کی تصدیق کریں",
+    "emailOptional": "ای میل (اختیاری)",
+    "login": "لاگ ان",
+    "register": "رجسٹر",
+    "signIn": "سائن ان",
+    "signUp": "سائن اپ",
+    "signOut": "سائن آؤٹ",
+    "useDemo": "ڈیمو اکاؤنٹ استعمال کریں",
+    "noAccount": "اکاؤنٹ نہیں ہے؟",
+    "createOne": "ایک بنائیں",
+    "haveAccount": "پہلے سے اکاؤنٹ ہے؟",
+    "logInInstead": "اس کے بجائے لاگ ان کریں",
+    "invalidCredentials": "غلط صارف نام یا پاس ورڈ",
+    "usernameTaken": "یہ صارف نام پہلے سے لیا گیا ہے",
+    "passwordsDontMatch": "پاس ورڈ مماثل نہیں ہیں"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "پلے بیک ہسٹری",
+    "empty": "ابھی کوئی پلے بیک ہسٹری نہیں",
+    "clear": "ہسٹری صاف کریں",
+    "clearConfirm": "تمام پلے بیک ہسٹری صاف کریں؟",
+    "remove": "اندراج ہٹائیں",
+    "replay": "دوبارہ چلائیں"
   },
   "theme": {
     "system": "سسٹم",

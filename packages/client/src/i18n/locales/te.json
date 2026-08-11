@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "సెట్టింగ్లు",
-    "history": "History",
+    "history": "చరిత్ర",
     "back": "వెనుక",
     "forward": "ముందుకు"
   },
@@ -77,8 +77,8 @@
     "download": "డౌన్‌లోడ్: {{speed}}",
     "upload": "అప్‌లోడ్: {{speed}}",
     "live": "లైవ్",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "ఇష్టం",
+    "liked": "ఇష్టపడ్డారు"
   },
   "error": {
     "connectServer": "సర్వర్‌కు కనెక్ట్ కావడంలో విఫలమైంది",
@@ -87,38 +87,38 @@
     "noPeers": "ప్లేబ్యాక్ విఫలమైంది. పీర్లు అందుబాటులో లేరు — తర్వాత మళ్లీ ప్రయత్నించండి లేదా నెట్‌వర్క్ తనిఖీ చేయండి.",
     "nextTrack": "తదుపరి ట్రాక్ లోడ్ చేయడంలో విఫలమైంది.",
     "prevTrack": "మునుపటి ట్రాక్ లోడ్ చేయడంలో విఫలమైంది.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "ప్లేబ్యాక్ చరిత్ర లోడ్ చేయడంలో విఫలమైంది",
+    "loadLikes": "లైక్‌లు లోడ్ చేయడంలో విఫలమైంది",
+    "saveLike": "లైక్ సేవ్ చేయడంలో విఫలమైంది"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "తిరిగి స్వాగతం",
+    "registerTitle": "ఖాతా సృష్టించండి",
+    "username": "వినియోగదారు పేరు",
+    "password": "పాస్వర్డ్",
+    "confirmPassword": "పాస్వర్డ్ నిర్ధారించండి",
+    "emailOptional": "ఇమెయిల్ (ఐచ్ఛికం)",
+    "login": "లాగిన్",
+    "register": "నమోదు",
+    "signIn": "సైన్ ఇన్",
+    "signUp": "సైన్ అప్",
+    "signOut": "సైన్ అవుట్",
+    "useDemo": "డెమో ఖాతా ఉపయోగించండి",
+    "noAccount": "ఖాతా లేదా?",
+    "createOne": "ఒకటి సృష్టించండి",
+    "haveAccount": "ఇప్పటికే ఖాతా ఉందా?",
+    "logInInstead": "బదులుగా లాగిన్",
+    "invalidCredentials": "తప్పు వినియోగదారు పేరు లేదా పాస్వర్డ్",
+    "usernameTaken": "ఈ వినియోగదారు పేరు ఇప్పటికే తీసుకోబడింది",
+    "passwordsDontMatch": "పాస్వర్డ్‌లు సరిపోలడం లేదు"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "ప్లేబ్యాక్ చరిత్ర",
+    "empty": "ఇంకా ప్లేబ్యాక్ చరిత్ర లేదు",
+    "clear": "చరిత్ర క్లియర్ చేయండి",
+    "clearConfirm": "మొత్తం ప్లేబ్యాక్ చరిత్ర క్లియర్ చేయాలా?",
+    "remove": "ఎంట్రీ తీసివేయండి",
+    "replay": "మళ్లీ ప్లే చేయండి"
   },
   "theme": {
     "system": "సిస్టమ్",

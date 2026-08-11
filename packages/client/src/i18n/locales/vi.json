@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "Cài đặt",
-    "history": "History",
+    "history": "Lịch sử",
     "back": "Quay lại",
     "forward": "Tiến lên"
   },
@@ -77,8 +77,8 @@
     "download": "Tải xuống: {{speed}}",
     "upload": "Tải lên: {{speed}}",
     "live": "Trực tiếp",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "Thích",
+    "liked": "Đã thích"
   },
   "error": {
     "connectServer": "Không kết nối được máy chủ",
@@ -87,38 +87,38 @@
     "noPeers": "Phát nhạc thất bại. Không có peer nào — hãy thử lại sau hoặc kiểm tra mạng.",
     "nextTrack": "Không tải được bài hát tiếp theo.",
     "prevTrack": "Không tải được bài hát trước đó.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "Không tải được lịch sử phát nhạc",
+    "loadLikes": "Không tải được lượt thích",
+    "saveLike": "Không lưu được lượt thích"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "Chào mừng trở lại",
+    "registerTitle": "Tạo tài khoản",
+    "username": "Tên người dùng",
+    "password": "Mật khẩu",
+    "confirmPassword": "Xác nhận mật khẩu",
+    "emailOptional": "Email (không bắt buộc)",
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "signIn": "Đăng nhập",
+    "signUp": "Đăng ký",
+    "signOut": "Đăng xuất",
+    "useDemo": "Dùng tài khoản demo",
+    "noAccount": "Chưa có tài khoản?",
+    "createOne": "Tạo một tài khoản",
+    "haveAccount": "Đã có tài khoản?",
+    "logInInstead": "Đăng nhập thay thế",
+    "invalidCredentials": "Tên người dùng hoặc mật khẩu không hợp lệ",
+    "usernameTaken": "Tên người dùng này đã được sử dụng",
+    "passwordsDontMatch": "Mật khẩu không khớp"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "Lịch sử phát nhạc",
+    "empty": "Chưa có lịch sử phát nhạc",
+    "clear": "Xóa lịch sử",
+    "clearConfirm": "Xóa toàn bộ lịch sử phát nhạc?",
+    "remove": "Xóa mục",
+    "replay": "Phát lại"
   },
   "theme": {
     "system": "Hệ thống",

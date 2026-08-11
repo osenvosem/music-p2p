@@ -457,6 +457,43 @@ describe('artist + album routes', () => {
     });
   });
 
+  it('GET /api/albums/:albumId returns the mapped album', async () => {
+    await withServer(async (base) => {
+      const res = await fetch(`${base}/api/albums/${DSOTM_GID}`);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.title).toBe('The Dark Side of the Moon');
+      expect(body.artistId).toBe(ARTIST_GID);
+      expect(body.year).toBe('1973');
+      expect(body.tracklist).toHaveLength(1);
+      expect(body.tracklist[0].title).toBe('Speak to Me');
+    });
+  });
+
+  it('GET /api/albums/:albumId returns 404 for a missing album', async () => {
+    mockPool(routePool(MISSING_GID));
+    vi.mocked(resolveReleaseGroupCover).mockResolvedValue(null);
+    mountRoutes();
+    const { app } = await import('../src/app.js');
+    const server = app.listen(0);
+    const { port } = server.address() as { port: number };
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/albums/${MISSING_GID}`);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: 'Album not found' });
+    } finally {
+      server.close();
+    }
+  });
+
+  it('GET /api/albums/:albumId returns 400 for a malformed id', async () => {
+    await withServer(async (base) => {
+      const res = await fetch(`${base}/api/albums/not-a-uuid`);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'Invalid album id' });
+    });
+  });
+
   it('GET album returns 404 for a missing album', async () => {
     mockPool(routePool(MISSING_GID));
     vi.mocked(resolveReleaseGroupCover).mockResolvedValue(null);

@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "Configurações",
-    "history": "History",
+    "history": "Histórico",
     "back": "Voltar",
     "forward": "Avançar"
   },
@@ -72,13 +72,13 @@
     "repeatAlbum": "Repetir álbum",
     "repeatOff": "Repetição desativada",
     "torrentStats": "Estatísticas do torrent",
-    "seeders": "Seeders: {{count}}",
-    "peers": "Peers: {{count}}",
+    "seeders": "Semeadoras: {{count}}",
+    "peers": "Pares: {{count}}",
     "download": "Download: {{speed}}",
     "upload": "Upload: {{speed}}",
     "live": "Ao vivo",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "Curtir",
+    "liked": "Curtido"
   },
   "error": {
     "connectServer": "Falha ao conectar ao servidor",
@@ -87,38 +87,38 @@
     "noPeers": "Falha na reprodução. Nenhum peer disponível — tente novamente mais tarde ou verifique a rede.",
     "nextTrack": "Falha ao carregar a próxima faixa.",
     "prevTrack": "Falha ao carregar a faixa anterior.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "Falha ao carregar o histórico de reprodução",
+    "loadLikes": "Falha ao carregar curtidas",
+    "saveLike": "Falha ao salvar curtida"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "Bem-vindo de volta",
+    "registerTitle": "Criar uma conta",
+    "username": "Nome de usuário",
+    "password": "Senha",
+    "confirmPassword": "Confirmar senha",
+    "emailOptional": "E-mail (opcional)",
+    "login": "Entrar",
+    "register": "Cadastrar",
+    "signIn": "Entrar",
+    "signUp": "Cadastrar-se",
+    "signOut": "Sair",
+    "useDemo": "Usar conta demo",
+    "noAccount": "Sem conta?",
+    "createOne": "Crie uma",
+    "haveAccount": "Já tem uma conta?",
+    "logInInstead": "Entrar em vez disso",
+    "invalidCredentials": "Nome de usuário ou senha inválidos",
+    "usernameTaken": "Esse nome de usuário já está em uso",
+    "passwordsDontMatch": "As senhas não coincidem"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "Histórico de reprodução",
+    "empty": "Ainda não há histórico de reprodução",
+    "clear": "Limpar histórico",
+    "clearConfirm": "Limpar todo o histórico de reprodução?",
+    "remove": "Remover entrada",
+    "replay": "Reproduzir novamente"
   },
   "theme": {
     "system": "Sistema",

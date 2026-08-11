@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "الإعدادات",
-    "history": "History",
+    "history": "السجل",
     "back": "رجوع",
     "forward": "تقدم"
   },
@@ -77,8 +77,8 @@
     "download": "التنزيل: {{speed}}",
     "upload": "الرفع: {{speed}}",
     "live": "مباشر",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "إعجاب",
+    "liked": "معجب"
   },
   "error": {
     "connectServer": "فشل الاتصال بالخادم",
@@ -87,38 +87,38 @@
     "noPeers": "فشل التشغيل. لا يتوفر أقران — حاول مرة أخرى لاحقًا أو تحقق من الشبكة.",
     "nextTrack": "فشل تحميل الأغنية التالية.",
     "prevTrack": "فشل تحميل الأغنية السابقة.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "تعذّر تحميل سجل الاستماع",
+    "loadLikes": "تعذّر تحميل الإعجابات",
+    "saveLike": "تعذّر حفظ الإعجاب"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "مرحباً بعودتك",
+    "registerTitle": "إنشاء حساب",
+    "username": "اسم المستخدم",
+    "password": "كلمة المرور",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "emailOptional": "البريد الإلكتروني (اختياري)",
+    "login": "تسجيل الدخول",
+    "register": "إنشاء حساب",
+    "signIn": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "signOut": "تسجيل الخروج",
+    "useDemo": "استخدام الحساب التجريبي",
+    "noAccount": "ليس لديك حساب؟",
+    "createOne": "إنشاء حساب",
+    "haveAccount": "هل لديك حساب بالفعل؟",
+    "logInInstead": "سجل الدخول بدلاً من ذلك",
+    "invalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة",
+    "usernameTaken": "اسم المستخدم هذا محجوز بالفعل",
+    "passwordsDontMatch": "كلمتا المرور غير متطابقتين"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "سجل الاستماع",
+    "empty": "لا يوجد سجل استماع بعد",
+    "clear": "مسح السجل",
+    "clearConfirm": "مسح كل سجل الاستماع؟",
+    "remove": "إزالة الإدخال",
+    "replay": "إعادة التشغيل"
   },
   "theme": {
     "system": "النظام",

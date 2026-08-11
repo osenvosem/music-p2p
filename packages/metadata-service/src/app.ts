@@ -5,6 +5,7 @@ import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSearchRouter } from './routes/search.js';
 import { createArtistRouter } from './routes/artist.js';
+import { createAlbumRouter } from './routes/album.js';
 import { runUpdater } from './replication/updater.js';
 import { logger } from './logger.js';
 
@@ -19,6 +20,7 @@ function mountRoutes(): void {
   app.use('/cover-art', createCoverArtRouter());
   app.use('/api/search', createSearchRouter());
   app.use('/api/artists', createArtistRouter());
+  app.use('/api/albums', createAlbumRouter());
   app.use('/health', createHealthRouter(getReplicationStatus));
 }
 

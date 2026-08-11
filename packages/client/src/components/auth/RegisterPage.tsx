@@ -45,6 +45,7 @@ export function RegisterPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
+              name="username"
               aria-label={t('auth.username')}
               placeholder={t('auth.username')}
               value={username}
@@ -52,6 +53,7 @@ export function RegisterPage() {
               autoComplete="username"
             />
             <Input
+              name="email"
               aria-label={t('auth.emailOptional')}
               placeholder={t('auth.emailOptional')}
               type="email"
@@ -60,6 +62,7 @@ export function RegisterPage() {
               autoComplete="email"
             />
             <Input
+              name="password"
               aria-label={t('auth.password')}
               placeholder={t('auth.password')}
               type="password"
@@ -68,6 +71,7 @@ export function RegisterPage() {
               autoComplete="new-password"
             />
             <Input
+              name="confirm-password"
               aria-label={t('auth.confirmPassword')}
               placeholder={t('auth.confirmPassword')}
               type="password"

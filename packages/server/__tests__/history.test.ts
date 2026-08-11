@@ -60,6 +60,33 @@ describe('playback history', () => {
     expect((await owner.delete(`/api/history/${created.body.id}`)).status).toBe(204);
   });
 
+  it('deduplicates a replayed track: bumps its playedAt instead of inserting a duplicate', async () => {
+    const agent = request.agent(app);
+    await registerUser(agent, 'ivan', 'ivan@example.com');
+    const first = await agent.post('/api/history').send({ trackId: 't9', trackTitle: 'Nine', trackPosition: 1, albumId: 'a9', albumTitle: 'A9', artistName: 'I' });
+    const second = await agent.post('/api/history').send({ trackId: 't9', trackTitle: 'Nine', trackPosition: 1, albumId: 'a9', albumTitle: 'A9', artistName: 'I' });
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    // Same row id — replay updates in place rather than inserting a new row.
+    expect(second.body.id).toBe(first.body.id);
+    const list = await agent.get('/api/history');
+    expect(list.body.total).toBe(1);
+    expect(list.body.items).toHaveLength(1);
+    expect(list.body.items[0].trackTitle).toBe('Nine');
+  });
+
+  it('moves a replayed track to the top of the list and refreshes its metadata', async () => {
+    const agent = request.agent(app);
+    await registerUser(agent, 'judy', 'judy@example.com');
+    await agent.post('/api/history').send({ trackId: 'older', trackTitle: 'Older' });
+    await agent.post('/api/history').send({ trackId: 'newer', trackTitle: 'Newer' });
+    // Replay the older track — it should jump to the top, not duplicate.
+    await agent.post('/api/history').send({ trackId: 'older', trackTitle: 'Older (2026 Remaster)', artistName: 'Updated Artist' });
+    const list = await agent.get('/api/history');
+    expect(list.body.items.map((i: { trackTitle: string }) => i.trackTitle)).toEqual(['Older (2026 Remaster)', 'Newer']);
+    expect(list.body.items[0].artistName).toBe('Updated Artist');
+  });
+
   it('prunes the oldest entries beyond PLAY_HISTORY_MAX', async () => {
     const agent = request.agent(app);
     await registerUser(agent, 'gina', 'gina@example.com');

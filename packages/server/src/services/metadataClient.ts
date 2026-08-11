@@ -38,3 +38,13 @@ export async function getAlbum(artistId: string, albumId: string): Promise<Album
     throw err;
   }
 }
+
+export async function getAlbumById(albumId: string): Promise<Album | null> {
+  try {
+    const { data } = await client.get(`/api/albums/${albumId}`);
+    return data as Album;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+    throw err;
+  }
+}

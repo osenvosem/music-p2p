@@ -624,6 +624,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       const { tracklist, tracklistIndex, shuffle, repeat, artistName, albumTitle, loading } = get();
       if (loading) return;
       if (tracklist.length === 0) {
+        // Nothing to advance to — actually pause the audio so the UI state
+        // (isPlaying: false) matches the element, instead of leaving it
+        // audibly playing with a stale "Play" button.
+        audioElement?.pause();
         set({ isPlaying: false });
         return;
       }

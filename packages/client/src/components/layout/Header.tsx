@@ -3,26 +3,40 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchStore } from '@/stores/searchStore';
 import { useAuthStore } from '@/stores/authStore';
-import { ChevronLeft, ChevronRight, History, Music, Settings, LogOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, History, Settings, LogOut } from 'lucide-react';
 
-function useHistoryNav() {
+export function useHistoryNav() {
   const router = useRouter();
   const history = router.history;
 
-  const readNav = useCallback(() => {
-    const index = history.location.state.__TSR_index ?? 0;
-    return {
-      canBack: index > 0,
-      canForward: index < history.length - 1,
-    };
-  }, [history]);
+  const readIndex = useCallback(
+    () => history.location.state.__TSR_index ?? 0,
+    [history]
+  );
 
-  const [nav, setNav] = useState(readNav);
+  const [nav, setNav] = useState(() => {
+    const index = readIndex();
+    return { canBack: index > 0, canForward: false, maxIndex: index };
+  });
 
-  useEffect(() => history.subscribe(() => setNav(readNav())), [history, readNav]);
+  useEffect(
+    () =>
+      history.subscribe(({ action }) => {
+        const index = readIndex();
+        setNav((prev) => {
+          // A PUSH truncates any forward entries (native history.length is
+          // unreliable — it counts the whole browser session, not the app's
+          // own stack, so forward was wrongly enabled right after a reload).
+          const maxIndex = action.type === 'PUSH' ? index : Math.max(prev.maxIndex, index);
+          return { canBack: index > 0, canForward: index < maxIndex, maxIndex };
+        });
+      }),
+    [history, readIndex]
+  );
 
   return {
-    ...nav,
+    canBack: nav.canBack,
+    canForward: nav.canForward,
     back: () => history.back(),
     forward: () => history.forward(),
   };
@@ -49,7 +63,7 @@ export function Header() {
           onClick={clearSearch}
           className="flex items-center gap-2.5 text-foreground hover:opacity-80 transition-opacity"
         >
-          <Music className="h-5 w-5" strokeWidth={1.5} />
+          <img src="/logo.svg" alt="Music P2P logo" className="h-5 w-5" />
           <span className="text-sm font-semibold tracking-tight">Music P2P</span>
         </Link>
         <div className="ms-3 flex items-center gap-1">

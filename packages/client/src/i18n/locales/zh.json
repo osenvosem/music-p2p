@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "设置",
-    "history": "History",
+    "history": "历史",
     "back": "后退",
     "forward": "前进"
   },
@@ -77,8 +77,8 @@
     "download": "下载：{{speed}}",
     "upload": "上传：{{speed}}",
     "live": "现场",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "喜欢",
+    "liked": "已喜欢"
   },
   "error": {
     "connectServer": "无法连接到服务器",
@@ -87,38 +87,38 @@
     "noPeers": "播放失败。没有可用节点，请稍后重试或检查网络。",
     "nextTrack": "加载下一首失败。",
     "prevTrack": "加载上一首失败。",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "加载播放历史失败",
+    "loadLikes": "加载喜欢失败",
+    "saveLike": "保存喜欢失败"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "欢迎回来",
+    "registerTitle": "创建账户",
+    "username": "用户名",
+    "password": "密码",
+    "confirmPassword": "确认密码",
+    "emailOptional": "邮箱（可选）",
+    "login": "登录",
+    "register": "注册",
+    "signIn": "登录",
+    "signUp": "注册",
+    "signOut": "退出登录",
+    "useDemo": "使用演示账户",
+    "noAccount": "没有账户？",
+    "createOne": "创建一个",
+    "haveAccount": "已有账户？",
+    "logInInstead": "改为登录",
+    "invalidCredentials": "用户名或密码无效",
+    "usernameTaken": "该用户名已被占用",
+    "passwordsDontMatch": "密码不匹配"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "播放历史",
+    "empty": "暂无播放历史",
+    "clear": "清除历史",
+    "clearConfirm": "清除所有播放历史？",
+    "remove": "删除条目",
+    "replay": "重新播放"
   },
   "theme": {
     "system": "系统",

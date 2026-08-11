@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "Mipangilio",
-    "history": "History",
+    "history": "Historia",
     "back": "Rudi",
     "forward": "Mbele"
   },
@@ -77,8 +77,8 @@
     "download": "Pakua: {{speed}}",
     "upload": "Pakia: {{speed}}",
     "live": "Moja kwa moja",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "Penda",
+    "liked": "Umependa"
   },
   "error": {
     "connectServer": "Imeshindwa kuunganisha na seva",
@@ -87,38 +87,38 @@
     "noPeers": "Uchezaji umeshindwa. Hakuna wapeers wanaopatikana — jaribu tena baadaye au angalia mtandao.",
     "nextTrack": "Imeshindwa kupakia wimbo unaofuata.",
     "prevTrack": "Imeshindwa kupakia wimbo uliopita.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "Imeshindwa kupakia historia ya uchezaji",
+    "loadLikes": "Imeshindwa kupakia mapendeleo",
+    "saveLike": "Imeshindwa kuhifadhi pendeleo"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "Karibu tena",
+    "registerTitle": "Fungua akaunti",
+    "username": "Jina la mtumiaji",
+    "password": "Nenosiri",
+    "confirmPassword": "Thibitisha nenosiri",
+    "emailOptional": "Barua pepe (hiari)",
+    "login": "Ingia",
+    "register": "Jisajili",
+    "signIn": "Ingia",
+    "signUp": "Jisajili",
+    "signOut": "Ondoka",
+    "useDemo": "Tumia akaunti ya mfano",
+    "noAccount": "Huna akaunti?",
+    "createOne": "Fungua moja",
+    "haveAccount": "Tayari una akaunti?",
+    "logInInstead": "Ingia badala yake",
+    "invalidCredentials": "Jina la mtumiaji au nenosiri si sahihi",
+    "usernameTaken": "Jina hilo la mtumiaji tayari limechukuliwa",
+    "passwordsDontMatch": "Manenosiri hayalingani"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "Historia ya uchezaji",
+    "empty": "Hakuna historia ya uchezaji bado",
+    "clear": "Futa historia",
+    "clearConfirm": "Futa historia yote ya uchezaji?",
+    "remove": "Ondoa ingizo",
+    "replay": "Cheza tena"
   },
   "theme": {
     "system": "Mfumo",

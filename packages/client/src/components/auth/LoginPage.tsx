@@ -39,6 +39,7 @@ export function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
+              name="username"
               aria-label={t('auth.username')}
               placeholder={t('auth.username')}
               value={username}
@@ -46,6 +47,7 @@ export function LoginPage() {
               autoComplete="username"
             />
             <Input
+              name="password"
               aria-label={t('auth.password')}
               placeholder={t('auth.password')}
               type="password"

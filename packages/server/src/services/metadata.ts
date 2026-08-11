@@ -5,7 +5,7 @@ import type {
   Artist,
   AlbumTorrentLink,
 } from '@music-p2p/shared';
-import { searchMusic as searchMusicClient, getArtist as getArtistClient, getAlbum as getAlbumClient } from './metadataClient.js';
+import { searchMusic as searchMusicClient, getArtist as getArtistClient, getAlbum as getAlbumClient, getAlbumById as getAlbumByIdClient } from './metadataClient.js';
 import { getDb, schema } from '../db/index.js';
 import { createChild } from '../logger.js';
 
@@ -21,6 +21,10 @@ export async function getArtist(artistId: string): Promise<Artist | null> {
 
 export async function getAlbum(artistId: string, albumId: string): Promise<Album | null> {
   return getAlbumClient(artistId, albumId);
+}
+
+export async function getAlbumById(albumId: string): Promise<Album | null> {
+  return getAlbumByIdClient(albumId);
 }
 
 export async function saveTorrentLink(

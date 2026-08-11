@@ -241,7 +241,7 @@ export function initDb(): void {
       album_title TEXT,
       artist_name TEXT,
       album_image_url TEXT,
-      played_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      played_at DATETIME DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     );
 
     CREATE TABLE IF NOT EXISTS track_likes (
@@ -258,6 +258,20 @@ export function initDb(): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_play_history_user ON play_history(user_id, played_at DESC);
+
+    -- Dedupe legacy history before the unique index can be created: keep only
+    -- the newest row per (user_id, track_id) so replays collapse duplicates.
+    DELETE FROM play_history
+      WHERE id NOT IN (
+        SELECT id FROM (
+          SELECT id, ROW_NUMBER() OVER (
+            PARTITION BY user_id, track_id ORDER BY played_at DESC, id DESC
+          ) AS rn
+          FROM play_history
+        ) WHERE rn = 1
+      );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_play_history_user_track ON play_history(user_id, track_id);
 
     CREATE UNIQUE INDEX IF NOT EXISTS uq_track_likes_user_track ON track_likes(user_id, track_id);
     CREATE INDEX IF NOT EXISTS idx_track_likes_user ON track_likes(user_id, liked_at DESC);

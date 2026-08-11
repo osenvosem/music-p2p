@@ -1,8 +1,14 @@
+<p align="center">
+  <img src="packages/client/public/logo.svg" alt="Music P2P logo" width="120" height="120" />
+</p>
+
 # Music P2P
 
 Search, pick, and stream music from the BitTorrent network — with a self-hosted MusicBrainz metadata mirror, no external services required. P2P playback in the browser (WebTorrent) with an automatic server-side HTTP fallback when no peers are reachable.
 
 The whole stack runs on your own Docker host with `docker compose up` — no homeserver, no third-party music APIs, only the app's port is exposed.
+
+> **🤖 AI-engineered** — this entire project was designed, written, and tested by AI coding agents. Every line of code, from the Docker orchestration to the P2P streaming engine to the metadata mirror, was produced and iterated on by AI.
 
 ## Screenshots
 

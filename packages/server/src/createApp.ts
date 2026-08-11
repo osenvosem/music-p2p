@@ -13,6 +13,7 @@ import { searchRouter } from './routes/search.js';
 import { torrentRouter } from './routes/torrent.js';
 import { streamRouter } from './routes/stream.js';
 import { artistRouter } from './routes/artist.js';
+import { albumRouter } from './routes/album.js';
 import { historyRouter } from './routes/history.js';
 import { likesRouter } from './routes/likes.js';
 import { coverArtRouter } from './routes/coverArt.js';
@@ -48,6 +49,7 @@ export function createApp(): express.Express {
   app.use('/api/torrent', torrentRouter);
   app.use('/api/torrent/stream', streamRouter);
   app.use('/api/artists', artistRouter);
+  app.use('/api/albums', albumRouter);
   app.use('/api/history', historyRouter);
   app.use('/api/likes', likesRouter);
   app.use('/cover-art', coverArtRouter);

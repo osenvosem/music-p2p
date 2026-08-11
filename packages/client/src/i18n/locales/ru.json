@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "Настройки",
-    "history": "History",
+    "history": "История",
     "back": "Назад",
     "forward": "Вперёд"
   },
@@ -79,8 +79,8 @@
     "download": "Загрузка: {{speed}}",
     "upload": "Отдача: {{speed}}",
     "live": "Концертная запись",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "Нравится",
+    "liked": "Нравится"
   },
   "error": {
     "connectServer": "Не удалось подключиться к серверу",
@@ -89,38 +89,38 @@
     "noPeers": "Не удалось воспроизвести. Нет доступных пиров — попробуйте позже или проверьте сеть.",
     "nextTrack": "Не удалось загрузить следующий трек.",
     "prevTrack": "Не удалось загрузить предыдущий трек.",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "Не удалось загрузить историю воспроизведения",
+    "loadLikes": "Не удалось загрузить лайки",
+    "saveLike": "Не удалось сохранить лайк"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "С возвращением",
+    "registerTitle": "Создать аккаунт",
+    "username": "Имя пользователя",
+    "password": "Пароль",
+    "confirmPassword": "Подтвердите пароль",
+    "emailOptional": "Эл. почта (необязательно)",
+    "login": "Войти",
+    "register": "Регистрация",
+    "signIn": "Войти",
+    "signUp": "Зарегистрироваться",
+    "signOut": "Выйти",
+    "useDemo": "Использовать демо-аккаунт",
+    "noAccount": "Нет аккаунта?",
+    "createOne": "Создать",
+    "haveAccount": "Уже есть аккаунт?",
+    "logInInstead": "Войти вместо этого",
+    "invalidCredentials": "Неверное имя пользователя или пароль",
+    "usernameTaken": "Это имя пользователя уже занято",
+    "passwordsDontMatch": "Пароли не совпадают"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "История воспроизведения",
+    "empty": "История воспроизведения пуста",
+    "clear": "Очистить историю",
+    "clearConfirm": "Очистить всю историю воспроизведения?",
+    "remove": "Удалить запись",
+    "replay": "Воспроизвести снова"
   },
   "theme": {
     "system": "Система",

@@ -148,8 +148,8 @@ services:
       MUSIC_P2P_DB_PATH: /data/app-p2p/music-p2p.db
       MUSIC_P2P_DOWNLOADS_DIR: /data/app-p2p/downloads
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-music-p2p-insecure-dev-secret}
-      BETTER_AUTH_URL: http://localhost:3000
-      CORS_ORIGINS: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3000}
+      CORS_ORIGINS: http://localhost:${APP_PORT:-3000}
       PLAY_HISTORY_MAX: ${PLAY_HISTORY_MAX:-500}
     volumes:
       - ./.data/app-p2p:/data/app-p2p

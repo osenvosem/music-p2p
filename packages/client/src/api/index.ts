@@ -20,7 +20,7 @@ export async function getArtist(id: string) {
 }
 
 export async function getAlbum(albumId: string, signal?: AbortSignal) {
-  const response = await api.get(`/artists/${albumId}/albums/${albumId}`, { signal });
+  const response = await api.get(`/albums/${albumId}`, { signal });
   return response.data;
 }
 

@@ -1,7 +1,7 @@
 {
   "nav": {
     "settings": "সেটিংস",
-    "history": "History",
+    "history": "ইতিহাস",
     "back": "পিছনে",
     "forward": "সামনে"
   },
@@ -77,8 +77,8 @@
     "download": "ডাউনলোড: {{speed}}",
     "upload": "আপলোড: {{speed}}",
     "live": "লাইভ",
-    "like": "Like",
-    "liked": "Liked"
+    "like": "লাইক",
+    "liked": "লাইক করা হয়েছে"
   },
   "error": {
     "connectServer": "সার্ভারের সাথে সংযোগ করা যায়নি",
@@ -87,38 +87,38 @@
     "noPeers": "প্লেব্যাক ব্যর্থ। কোনো পিয়ার নেই — পরে আবার চেষ্টা করুন বা নেটওয়ার্ক পরীক্ষা করুন।",
     "nextTrack": "পরবর্তী ট্র্যাক লোড করতে ব্যর্থ।",
     "prevTrack": "পূর্ববর্তী ট্র্যাক লোড করতে ব্যর্থ।",
-    "loadHistory": "Failed to load playback history",
-    "loadLikes": "Failed to load likes",
-    "saveLike": "Failed to save like"
+    "loadHistory": "প্লেব্যাক ইতিহাস লোড করা ব্যর্থ হয়েছে",
+    "loadLikes": "লাইক লোড করা ব্যর্থ হয়েছে",
+    "saveLike": "লাইক সংরক্ষণ করা ব্যর্থ হয়েছে"
   },
   "auth": {
-    "loginTitle": "Welcome back",
-    "registerTitle": "Create an account",
-    "username": "Username",
-    "password": "Password",
-    "confirmPassword": "Confirm password",
-    "emailOptional": "Email (optional)",
-    "login": "Log in",
-    "register": "Register",
-    "signIn": "Sign in",
-    "signUp": "Sign up",
-    "signOut": "Sign out",
-    "useDemo": "Use demo account",
-    "noAccount": "No account?",
-    "createOne": "Create one",
-    "haveAccount": "Already have an account?",
-    "logInInstead": "Log in instead",
-    "invalidCredentials": "Invalid username or password",
-    "usernameTaken": "That username is already taken",
-    "passwordsDontMatch": "Passwords do not match"
+    "loginTitle": "আবার স্বাগতম",
+    "registerTitle": "অ্যাকাউন্ট তৈরি করুন",
+    "username": "ব্যবহারকারীর নাম",
+    "password": "পাসওয়ার্ড",
+    "confirmPassword": "পাসওয়ার্ড নিশ্চিত করুন",
+    "emailOptional": "ইমেইল (ঐচ্ছিক)",
+    "login": "লগ ইন",
+    "register": "নিবন্ধন",
+    "signIn": "সাইন ইন",
+    "signUp": "সাইন আপ",
+    "signOut": "সাইন আউট",
+    "useDemo": "ডেমো অ্যাকাউন্ট ব্যবহার করুন",
+    "noAccount": "অ্যাকাউন্ট নেই?",
+    "createOne": "একটি তৈরি করুন",
+    "haveAccount": "ইতিমধ্যে অ্যাকাউন্ট আছে?",
+    "logInInstead": "পরিবর্তে লগ ইন করুন",
+    "invalidCredentials": "ব্যবহারকারীর নাম বা পাসওয়ার্ড ভুল",
+    "usernameTaken": "এই ব্যবহারকারীর নামটি ইতিমধ্যে নেওয়া হয়েছে",
+    "passwordsDontMatch": "পাসওয়ার্ড দুটি মেলে না"
   },
   "history": {
-    "title": "Playback history",
-    "empty": "No playback history yet",
-    "clear": "Clear history",
-    "clearConfirm": "Clear all playback history?",
-    "remove": "Remove entry",
-    "replay": "Play again"
+    "title": "প্লেব্যাক ইতিহাস",
+    "empty": "এখনও প্লেব্যাক ইতিহাস নেই",
+    "clear": "ইতিহাস সাফ করুন",
+    "clearConfirm": "সমস্ত প্লেব্যাক ইতিহাস সাফ করবেন?",
+    "remove": "এন্ট্রি সরান",
+    "replay": "আবার চালান"
   },
   "theme": {
     "system": "সিস্টেম",
