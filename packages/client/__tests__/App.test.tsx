@@ -24,6 +24,15 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => () => {},
+  useRouter: () => ({
+    history: {
+      location: { state: { __TSR_index: 0 } },
+      length: 1,
+      subscribe: () => () => {},
+      back: vi.fn(),
+      forward: vi.fn(),
+    },
+  }),
 }));
 
 beforeEach(() => {
