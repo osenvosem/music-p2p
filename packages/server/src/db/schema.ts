@@ -182,3 +182,19 @@ export const playHistory = sqliteTable('play_history', {
   albumImageUrl: text('album_image_url'),
   playedAt: text('played_at').default(sql`CURRENT_TIMESTAMP`),
 }, (t) => [index('idx_play_history_user').on(t.userId, t.playedAt)]);
+
+export const trackLikes = sqliteTable('track_likes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  trackId: text('track_id').notNull(),
+  trackTitle: text('track_title').notNull(),
+  trackPosition: integer('track_position'),
+  albumId: text('album_id'),
+  albumTitle: text('album_title'),
+  artistName: text('artist_name'),
+  albumImageUrl: text('album_image_url'),
+  likedAt: text('liked_at').default(sql`CURRENT_TIMESTAMP`),
+}, (t) => [
+  uniqueIndex('uq_track_likes_user_track').on(t.userId, t.trackId),
+  index('idx_track_likes_user').on(t.userId, t.likedAt),
+]);

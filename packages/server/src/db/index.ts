@@ -244,7 +244,23 @@ export function initDb(): void {
       played_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS track_likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+      track_id TEXT NOT NULL,
+      track_title TEXT NOT NULL,
+      track_position INTEGER,
+      album_id TEXT,
+      album_title TEXT,
+      artist_name TEXT,
+      album_image_url TEXT,
+      liked_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE INDEX IF NOT EXISTS idx_play_history_user ON play_history(user_id, played_at DESC);
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_track_likes_user_track ON track_likes(user_id, track_id);
+    CREATE INDEX IF NOT EXISTS idx_track_likes_user ON track_likes(user_id, liked_at DESC);
 
     CREATE INDEX IF NOT EXISTS idx_albums_artist_id ON albums(artist_id);
     CREATE INDEX IF NOT EXISTS idx_tracks_album_id ON tracks(album_id);
