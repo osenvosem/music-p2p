@@ -64,20 +64,20 @@ describe('HistoryPage', () => {
 });
 
 const likesMocks = vi.hoisted(() => ({
-  isLiked: vi.fn(),
+  likedIds: vi.fn().mockReturnValue(new Set<string>()),
   toggleLike: vi.fn(),
 }));
 
 vi.mock('@/stores/likesStore', () => ({
   useLikesStore: (selector: (s: unknown) => unknown) => selector({
-    isLiked: likesMocks.isLiked,
+    likedIds: likesMocks.likedIds(),
     toggleLike: likesMocks.toggleLike,
   }),
 }));
 
 describe('HistoryPage hearts', () => {
   beforeEach(() => {
-    likesMocks.isLiked.mockReset().mockReturnValue(false);
+    likesMocks.likedIds.mockReset().mockReturnValue(new Set<string>());
     likesMocks.toggleLike.mockReset().mockResolvedValue(true);
   });
 
@@ -92,9 +92,18 @@ describe('HistoryPage hearts', () => {
   });
 
   it('marks the heart liked when the track is liked', async () => {
-    likesMocks.isLiked.mockReturnValue(true);
+    likesMocks.likedIds.mockReturnValue(new Set(['t1']));
     render(<HistoryPage />);
     await screen.findByText('Song One');
+    expect(screen.getByRole('button', { name: 'player.liked' })).toBeInTheDocument();
+  });
+
+  it('reacts to the liked set changing', async () => {
+    const { rerender } = render(<HistoryPage />);
+    await screen.findByText('Song One');
+    expect(screen.getByRole('button', { name: 'player.like' })).toBeInTheDocument();
+    likesMocks.likedIds.mockReturnValue(new Set(['t1']));
+    rerender(<HistoryPage />);
     expect(screen.getByRole('button', { name: 'player.liked' })).toBeInTheDocument();
   });
 });

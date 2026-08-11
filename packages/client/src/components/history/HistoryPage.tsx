@@ -11,7 +11,7 @@ import { useLikesStore } from '@/stores/likesStore';
 export function HistoryPage() {
   const { t } = useTranslation();
   const playTrackAction = usePlayerStore((s) => s.playTrack);
-  const isLiked = useLikesStore((s) => s.isLiked);
+  const likedIds = useLikesStore((s) => s.likedIds);
   const toggleLike = useLikesStore((s) => s.toggleLike);
   const [items, setItems] = useState<PlayHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +87,7 @@ export function HistoryPage() {
                 </span>
               </button>
               {(() => {
-                const liked = isLiked(entry.trackId);
+                const liked = likedIds.has(entry.trackId);
                 return (
                   <Button
                     variant="ghost"

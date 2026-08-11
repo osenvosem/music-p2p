@@ -5,7 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 const mocks = vi.hoisted(() => ({
   user: { id: 'u1', email: 'a@b.c', name: 'a' },
-  isLiked: vi.fn(),
+  likedIds: vi.fn(),
   toggleLike: vi.fn(),
   playerState: { currentTrack: { id: 't1', title: 'One', position: 1, type_: 'track' as const }, artistName: 'Artist', albumTitle: 'Album', albumImageUrl: null },
 }));
@@ -14,7 +14,7 @@ vi.mock('@/stores/authStore', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: mocks.user }),
 }));
 vi.mock('@/stores/likesStore', () => ({
-  useLikesStore: (selector: (s: unknown) => unknown) => selector({ isLiked: mocks.isLiked, toggleLike: mocks.toggleLike }),
+  useLikesStore: (selector: (s: unknown) => unknown) => selector({ likedIds: mocks.likedIds(), toggleLike: mocks.toggleLike }),
 }));
 // Player.tsx calls usePlayerStore() with NO selector, so the mock must return
 // the whole state object regardless of arguments.
@@ -33,7 +33,7 @@ vi.mock('@/lib/toast', () => ({ showError: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.isLiked.mockReturnValue(false);
+  mocks.likedIds.mockReset().mockReturnValue(new Set());
   mocks.toggleLike.mockResolvedValue(true);
 });
 
@@ -50,7 +50,7 @@ describe('Player like button', () => {
   });
 
   it('labels the heart "liked" when the current track is liked', () => {
-    mocks.isLiked.mockReturnValue(true);
+    mocks.likedIds.mockReturnValue(new Set(['t1']));
     render(<TooltipProvider><Player /></TooltipProvider>);
     expect(screen.getByRole('button', { name: 'player.liked' })).toBeInTheDocument();
   });

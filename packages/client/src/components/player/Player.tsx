@@ -30,7 +30,7 @@ export function Player() {
   } = usePlayerStore();
 
   const user = useAuthStore((s) => s.user);
-  const isLiked = useLikesStore((s) => s.isLiked);
+  const likedIds = useLikesStore((s) => s.likedIds);
   const toggleLike = useLikesStore((s) => s.toggleLike);
 
   if (!currentTrack) return null;
@@ -47,7 +47,7 @@ export function Player() {
 
   const RepeatIcon = repeat === 'track' ? Repeat1 : repeat === 'album' ? Repeat : RepeatOff;
 
-  const liked = user ? isLiked(currentTrack.id) : false;
+  const liked = user ? likedIds.has(currentTrack.id) : false;
   const handleLike = () => {
     if (!user) return;
     const { albumId } = currentTrack as { albumId?: string };
