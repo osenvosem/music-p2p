@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Pengaturan",
-    "history": "History"
+    "history": "History",
+    "back": "Kembali",
+    "forward": "Maju"
   },
   "search": {
     "heroTagline": "Cari dan streaming musik dari jaringan torrent",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Artis tidak ditemukan",
     "loadError": "Gagal memuat artis",
-    "alsoKnownAs": "Juga dikenal sebagai: {{names}}",
+    "genres": "Genre: {{genres}}",
     "releases_one": "{{count}} rilis",
     "releases_other": "{{count}} rilis",
     "discography": "Diskografi"
@@ -38,7 +40,9 @@
     "language": "Bahasa",
     "languageDescription": "Pilih bahasa tampilan aplikasi.",
     "theme": "Tema",
-    "themeDescription": "Pilih tampilan aplikasi. Sistem mengikuti pengaturan OS Anda."
+    "themeDescription": "Pilih tampilan aplikasi. Sistem mengikuti pengaturan OS Anda.",
+    "selectAll": "Pilih semua",
+    "deselectAll": "Batalkan semua pilihan"
   },
   "releaseType": {
     "album": "Album studio",

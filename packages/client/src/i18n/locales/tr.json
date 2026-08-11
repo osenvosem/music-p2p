@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Ayarlar",
-    "history": "History"
+    "history": "History",
+    "back": "Geri",
+    "forward": "İleri"
   },
   "search": {
     "heroTagline": "Torrent ağından müzik ara ve dinle",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Sanatçı bulunamadı",
     "loadError": "Sanatçı yüklenemedi",
-    "alsoKnownAs": "Şu adlarıyla da bilinir: {{names}}",
+    "genres": "Tür: {{genres}}",
     "releases_one": "{{count}} sürüm",
     "releases_other": "{{count}} sürüm",
     "discography": "Diskografi"
@@ -38,7 +40,9 @@
     "language": "Dil",
     "languageDescription": "Uygulamanın görüntüleme dilini seçin.",
     "theme": "Tema",
-    "themeDescription": "Uygulamanın görünümünü seçin. Sistem, işletim sistemi ayarınızı takip eder."
+    "themeDescription": "Uygulamanın görünümünü seçin. Sistem, işletim sistemi ayarınızı takip eder.",
+    "selectAll": "Tümünü seç",
+    "deselectAll": "Tümünü seçme"
   },
   "releaseType": {
     "album": "Stüdyo albümleri",

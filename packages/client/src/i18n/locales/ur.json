@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "ترتیبات",
-    "history": "History"
+    "history": "History",
+    "back": "پیچھے",
+    "forward": "آگے"
   },
   "search": {
     "heroTagline": "ٹورنٹ نیٹ ورک سے موسیقی تلاش کریں اور اسٹریم کریں",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "فنکار نہیں ملا",
     "loadError": "فنکار لوڈ کرنے میں ناکامی",
-    "alsoKnownAs": "ان ناموں سے بھی جانے جاتے ہیں: {{names}}",
+    "genres": "صنف: {{genres}}",
     "releases_one": "{{count}} ریلیز",
     "releases_other": "{{count}} ریلیزیں",
     "discography": "ڈسکوگرافی"
@@ -38,7 +40,9 @@
     "language": "زبان",
     "languageDescription": "ایپ کی نمائشی زبان منتخب کریں۔",
     "theme": "تھیم",
-    "themeDescription": "منتخب کریں کہ ایپ کیسا نظر آئے۔ سسٹم آپ کی OS ترتیب کی پیروی کرتا ہے۔"
+    "themeDescription": "منتخب کریں کہ ایپ کیسا نظر آئے۔ سسٹم آپ کی OS ترتیب کی پیروی کرتا ہے۔",
+    "selectAll": "سب منتخب کریں",
+    "deselectAll": "انتخاب ختم کریں"
   },
   "releaseType": {
     "album": "اسٹوڈیو البمز",

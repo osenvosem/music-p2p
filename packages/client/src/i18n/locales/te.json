@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "సెట్టింగ్లు",
-    "history": "History"
+    "history": "History",
+    "back": "వెనుక",
+    "forward": "ముందుకు"
   },
   "search": {
     "heroTagline": "టొరెంట్ నెట్‌వర్క్ నుండి సంగీతాన్ని వెతకండి మరియు స్ట్రీమ్ చేయండి",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "కళాకారుడు కనుగొనబడలేదు",
     "loadError": "కళాకారుడిని లోడ్ చేయడంలో విఫలమైంది",
-    "alsoKnownAs": "ఈ పేర్లతో కూడా ప్రసిద్ధి: {{names}}",
+    "genres": "శైలి: {{genres}}",
     "releases_one": "{{count}} విడుదల",
     "releases_other": "{{count}} విడుదలలు",
     "discography": "డిస్కోగ్రఫీ"
@@ -38,7 +40,9 @@
     "language": "భాష",
     "languageDescription": "యాప్ ప్రదర్శన భాషను ఎంచుకోండి.",
     "theme": "థీమ్",
-    "themeDescription": "యాప్ ఎలా కనిపించాలో ఎంచుకోండి. సిస్టమ్ మీ OS సెట్టింగ్‌ను అనుసరిస్తుంది."
+    "themeDescription": "యాప్ ఎలా కనిపించాలో ఎంచుకోండి. సిస్టమ్ మీ OS సెట్టింగ్‌ను అనుసరిస్తుంది.",
+    "selectAll": "అన్నీ ఎంచుకోండి",
+    "deselectAll": "ఎంపిక తీసివేయండి"
   },
   "releaseType": {
     "album": "స్టూడియో ఆల్బమ్లు",

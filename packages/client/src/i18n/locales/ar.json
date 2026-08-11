@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "الإعدادات",
-    "history": "History"
+    "history": "History",
+    "back": "رجوع",
+    "forward": "تقدم"
   },
   "search": {
     "heroTagline": "ابحث عن الموسيقى وشغّلها من شبكة التورنت",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "لم يتم العثور على الفنان",
     "loadError": "فشل تحميل الفنان",
-    "alsoKnownAs": "يُعرف أيضًا باسم: {{names}}",
+    "genres": "النوع: {{genres}}",
     "releases_one": "إصدار واحد",
     "releases_other": "{{count}} إصدارات",
     "discography": "الأعمال الفنية"
@@ -38,7 +40,9 @@
     "language": "اللغة",
     "languageDescription": "اختر لغة عرض التطبيق.",
     "theme": "المظهر",
-    "themeDescription": "اختر شكل التطبيق. النظام يتبع إعداد نظام التشغيل لديك."
+    "themeDescription": "اختر شكل التطبيق. النظام يتبع إعداد نظام التشغيل لديك.",
+    "selectAll": "تحديد الكل",
+    "deselectAll": "إلغاء تحديد الكل"
   },
   "releaseType": {
     "album": "ألبومات الاستوديو",

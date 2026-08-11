@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "सेटिंग्स",
-    "history": "History"
+    "history": "History",
+    "back": "पीछे",
+    "forward": "आगे"
   },
   "search": {
     "heroTagline": "टोरेंट नेटवर्क से संगीत खोजें और स्ट्रीम करें",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "कलाकार नहीं मिला",
     "loadError": "कलाकार लोड करने में विफल",
-    "alsoKnownAs": "इन नामों से भी जाने जाते हैं: {{names}}",
+    "genres": "शैली: {{genres}}",
     "releases_one": "{{count}} रिलीज़",
     "releases_other": "{{count}} रिलीज़",
     "discography": "डिस्कोग्राफी"
@@ -38,7 +40,9 @@
     "language": "भाषा",
     "languageDescription": "ऐप की प्रदर्शन भाषा चुनें।",
     "theme": "थीम",
-    "themeDescription": "चुनें कि ऐप कैसा दिखे। सिस्टम आपकी OS सेटिंग का पालन करता है।"
+    "themeDescription": "चुनें कि ऐप कैसा दिखे। सिस्टम आपकी OS सेटिंग का पालन करता है।",
+    "selectAll": "सभी चुनें",
+    "deselectAll": "सभी अचयनित करें"
   },
   "releaseType": {
     "album": "स्टूडियो एल्बम",

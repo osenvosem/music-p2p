@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Configurações",
-    "history": "History"
+    "history": "History",
+    "back": "Voltar",
+    "forward": "Avançar"
   },
   "search": {
     "heroTagline": "Pesquise e transmita música da rede de torrents",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Artista não encontrado",
     "loadError": "Falha ao carregar o artista",
-    "alsoKnownAs": "Também conhecido como: {{names}}",
+    "genres": "Gênero: {{genres}}",
     "releases_one": "{{count}} lançamento",
     "releases_other": "{{count}} lançamentos",
     "discography": "Discografia"
@@ -38,7 +40,9 @@
     "language": "Idioma",
     "languageDescription": "Escolha o idioma de exibição do aplicativo.",
     "theme": "Tema",
-    "themeDescription": "Escolha como o aplicativo fica. Sistema segue a configuração do seu sistema operacional."
+    "themeDescription": "Escolha como o aplicativo fica. Sistema segue a configuração do seu sistema operacional.",
+    "selectAll": "Selecionar tudo",
+    "deselectAll": "Desmarcar tudo"
   },
   "releaseType": {
     "album": "Álbuns de estúdio",

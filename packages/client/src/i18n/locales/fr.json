@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Paramètres",
-    "history": "History"
+    "history": "History",
+    "back": "Retour",
+    "forward": "Avancer"
   },
   "search": {
     "heroTagline": "Recherchez et diffusez de la musique depuis le réseau torrent",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Artiste introuvable",
     "loadError": "Impossible de charger l'artiste",
-    "alsoKnownAs": "Également connu sous le nom : {{names}}",
+    "genres": "Genre : {{genres}}",
     "releases_one": "{{count}} sortie",
     "releases_other": "{{count}} sorties",
     "discography": "Discographie"
@@ -38,7 +40,9 @@
     "language": "Langue",
     "languageDescription": "Choisissez la langue d'affichage de l'application.",
     "theme": "Thème",
-    "themeDescription": "Choisissez l'apparence de l'application. Système suit le réglage de votre système d'exploitation."
+    "themeDescription": "Choisissez l'apparence de l'application. Système suit le réglage de votre système d'exploitation.",
+    "selectAll": "Tout sélectionner",
+    "deselectAll": "Tout désélectionner"
   },
   "releaseType": {
     "album": "Albums studio",

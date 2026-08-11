@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Cài đặt",
-    "history": "History"
+    "history": "History",
+    "back": "Quay lại",
+    "forward": "Tiến lên"
   },
   "search": {
     "heroTagline": "Tìm kiếm và phát nhạc từ mạng torrent",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Không tìm thấy nghệ sĩ",
     "loadError": "Không tải được nghệ sĩ",
-    "alsoKnownAs": "Còn được biết đến với tên: {{names}}",
+    "genres": "Thể loại: {{genres}}",
     "releases_one": "{{count}} bản phát hành",
     "releases_other": "{{count}} bản phát hành",
     "discography": "Danh sách đĩa nhạc"
@@ -38,7 +40,9 @@
     "language": "Ngôn ngữ",
     "languageDescription": "Chọn ngôn ngữ hiển thị của ứng dụng.",
     "theme": "Giao diện",
-    "themeDescription": "Chọn giao diện của ứng dụng. Hệ thống theo cài đặt hệ điều hành của bạn."
+    "themeDescription": "Chọn giao diện của ứng dụng. Hệ thống theo cài đặt hệ điều hành của bạn.",
+    "selectAll": "Chọn tất cả",
+    "deselectAll": "Bỏ chọn tất cả"
   },
   "releaseType": {
     "album": "Album phòng thu",
