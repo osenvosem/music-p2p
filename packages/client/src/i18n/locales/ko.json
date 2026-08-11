@@ -72,7 +72,9 @@
     "peers": "피어: {{count}}",
     "download": "다운로드: {{speed}}",
     "upload": "업로드: {{speed}}",
-    "live": "라이브"
+    "live": "라이브",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "서버에 연결하지 못했습니다",
@@ -81,7 +83,9 @@
     "noPeers": "재생에 실패했습니다. 사용 가능한 피어가 없습니다 — 나중에 다시 시도하거나 네트워크를 확인하세요.",
     "nextTrack": "다음 트랙을 불러오지 못했습니다.",
     "prevTrack": "이전 트랙을 불러오지 못했습니다.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

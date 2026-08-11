@@ -72,7 +72,9 @@
     "peers": "Peers: {{count}}",
     "download": "İndirme: {{speed}}",
     "upload": "Yükleme: {{speed}}",
-    "live": "Canlı"
+    "live": "Canlı",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Sunucuya bağlanılamadı",
@@ -81,7 +83,9 @@
     "noPeers": "Oynatma başarısız. Kullanılabilir peer yok — daha sonra tekrar deneyin veya ağı kontrol edin.",
     "nextTrack": "Sonraki parça yüklenemedi.",
     "prevTrack": "Önceki parça yüklenemedi.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

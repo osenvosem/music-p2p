@@ -74,7 +74,9 @@
     "peers": "Пиры: {{count}}",
     "download": "Загрузка: {{speed}}",
     "upload": "Отдача: {{speed}}",
-    "live": "Концертная запись"
+    "live": "Концертная запись",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Не удалось подключиться к серверу",
@@ -83,7 +85,9 @@
     "noPeers": "Не удалось воспроизвести. Нет доступных пиров — попробуйте позже или проверьте сеть.",
     "nextTrack": "Не удалось загрузить следующий трек.",
     "prevTrack": "Не удалось загрузить предыдущий трек.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

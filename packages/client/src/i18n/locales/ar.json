@@ -72,7 +72,9 @@
     "peers": "الأقران: {{count}}",
     "download": "التنزيل: {{speed}}",
     "upload": "الرفع: {{speed}}",
-    "live": "مباشر"
+    "live": "مباشر",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "فشل الاتصال بالخادم",
@@ -81,7 +83,9 @@
     "noPeers": "فشل التشغيل. لا يتوفر أقران — حاول مرة أخرى لاحقًا أو تحقق من الشبكة.",
     "nextTrack": "فشل تحميل الأغنية التالية.",
     "prevTrack": "فشل تحميل الأغنية السابقة.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

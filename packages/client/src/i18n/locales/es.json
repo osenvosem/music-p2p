@@ -72,7 +72,9 @@
     "peers": "Peers: {{count}}",
     "download": "Descarga: {{speed}}",
     "upload": "Subida: {{speed}}",
-    "live": "En vivo"
+    "live": "En vivo",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "No se pudo conectar con el servidor",
@@ -81,7 +83,9 @@
     "noPeers": "Reproducción fallida. No hay peers disponibles; inténtalo más tarde o revisa la red.",
     "nextTrack": "No se pudo cargar la siguiente canción.",
     "prevTrack": "No se pudo cargar la canción anterior.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

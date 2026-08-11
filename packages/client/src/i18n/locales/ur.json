@@ -72,7 +72,9 @@
     "peers": "پیرز: {{count}}",
     "download": "ڈاؤن لوڈ: {{speed}}",
     "upload": "اپ لوڈ: {{speed}}",
-    "live": "لائیو"
+    "live": "لائیو",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "سرور سے رابطہ نہیں ہو سکا",
@@ -81,7 +83,9 @@
     "noPeers": "پلے بیک ناکام۔ کوئی پیر دستیاب نہیں — بعد میں دوبارہ کوشش کریں یا نیٹ ورک چیک کریں۔",
     "nextTrack": "اگلا ٹریک لوڈ کرنے میں ناکامی۔",
     "prevTrack": "پچھلا ٹریک لوڈ کرنے میں ناکامی۔",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

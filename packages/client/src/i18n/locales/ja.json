@@ -72,7 +72,9 @@
     "peers": "ピア：{{count}}",
     "download": "ダウンロード：{{speed}}",
     "upload": "アップロード：{{speed}}",
-    "live": "ライブ"
+    "live": "ライブ",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "サーバーに接続できませんでした",
@@ -81,7 +83,9 @@
     "noPeers": "再生に失敗しました。利用可能なピアがありません — 後でもう一度お試しいただくか、ネットワークをご確認ください。",
     "nextTrack": "次の曲を読み込めませんでした。",
     "prevTrack": "前の曲を読み込めませんでした。",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

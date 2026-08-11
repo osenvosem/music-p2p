@@ -72,7 +72,9 @@
     "peers": "পিয়ার: {{count}}",
     "download": "ডাউনলোড: {{speed}}",
     "upload": "আপলোড: {{speed}}",
-    "live": "লাইভ"
+    "live": "লাইভ",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "সার্ভারের সাথে সংযোগ করা যায়নি",
@@ -81,7 +83,9 @@
     "noPeers": "প্লেব্যাক ব্যর্থ। কোনো পিয়ার নেই — পরে আবার চেষ্টা করুন বা নেটওয়ার্ক পরীক্ষা করুন।",
     "nextTrack": "পরবর্তী ট্র্যাক লোড করতে ব্যর্থ।",
     "prevTrack": "পূর্ববর্তী ট্র্যাক লোড করতে ব্যর্থ।",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

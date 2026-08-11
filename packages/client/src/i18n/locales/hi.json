@@ -72,7 +72,9 @@
     "peers": "पीयर: {{count}}",
     "download": "डाउनलोड: {{speed}}",
     "upload": "अपलोड: {{speed}}",
-    "live": "लाइव"
+    "live": "लाइव",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "सर्वर से कनेक्ट नहीं हो सका",
@@ -81,7 +83,9 @@
     "noPeers": "प्लेबैक विफल। कोई पीयर उपलब्ध नहीं — बाद में फिर कोशिश करें या नेटवर्क जाँचें।",
     "nextTrack": "अगला ट्रैक लोड करने में विफल।",
     "prevTrack": "पिछला ट्रैक लोड करने में विफल।",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

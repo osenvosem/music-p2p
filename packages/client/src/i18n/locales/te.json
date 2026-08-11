@@ -72,7 +72,9 @@
     "peers": "పీర్లు: {{count}}",
     "download": "డౌన్‌లోడ్: {{speed}}",
     "upload": "అప్‌లోడ్: {{speed}}",
-    "live": "లైవ్"
+    "live": "లైవ్",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "సర్వర్‌కు కనెక్ట్ కావడంలో విఫలమైంది",
@@ -81,7 +83,9 @@
     "noPeers": "ప్లేబ్యాక్ విఫలమైంది. పీర్లు అందుబాటులో లేరు — తర్వాత మళ్లీ ప్రయత్నించండి లేదా నెట్‌వర్క్ తనిఖీ చేయండి.",
     "nextTrack": "తదుపరి ట్రాక్ లోడ్ చేయడంలో విఫలమైంది.",
     "prevTrack": "మునుపటి ట్రాక్ లోడ్ చేయడంలో విఫలమైంది.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",
