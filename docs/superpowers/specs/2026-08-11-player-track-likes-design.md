@@ -57,7 +57,7 @@ New `packages/client/src/stores/likesStore.ts` (Zustand):
 - `ensureLoaded()` — no-ops if already loaded for the same `userId`; otherwise `GET /api/likes` with the max limit (500) in a single request and populate the `Set`. Non-fatal on failure (`loaded` set, empty set).
 - `reset()` — clears state on sign-out.
 - `isLiked(trackId)` → boolean.
-- `toggleLike(snapshot)` — **optimistic**: flip the id locally, fire `likeTrack`/`unlikeTrack`; on failure roll back and `showError`. Returns the new liked state.
+- `toggleLike(snapshot)` — **optimistic**: flip the id locally, fire `likeTrack`/`unlikeTrack`; on failure roll back and `showError(i18n.t('error.saveLike'))`. Returns the new liked state.
 
 Load lifecycle: an effect in `App.tsx` watching `authStore.user` → `ensureLoaded()` when a user is present, `reset()` when null. (Session itself loads lazily via route guards; likes ride along after sign-in.)
 
@@ -80,10 +80,10 @@ Load lifecycle: an effect in `App.tsx` watching `authStore.user` → `ensureLoad
 
 New keys in `en.json` and **all 20 locales** (parity test enforces presence; non-en locales keep English values, matching existing behavior):
 
-- `player.like` — "Like"
-- `player.liked` — "Liked"
-- `player.unlike` — "Unlike"
+- `player.like` — "Like" (aria-label/title when not liked)
+- `player.liked` — "Liked" (aria-label/title when liked)
 - `error.loadLikes` — "Failed to load likes"
+- `error.saveLike` — "Failed to save like"
 
 ## 7. Error handling
 
