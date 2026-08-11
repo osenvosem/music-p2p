@@ -50,6 +50,7 @@ function saveTheme(theme: Theme): void {
 interface SettingsState {
   visibleReleaseTypes: ReleaseType[];
   toggleReleaseType: (type: ReleaseType) => void;
+  setVisibleTypes: (types: ReleaseType[]) => void;
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
   setTheme: (theme: Theme) => void;
@@ -67,6 +68,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
       saveVisibleTypes(next);
       return { visibleReleaseTypes: next };
     });
+  },
+  setVisibleTypes: (types) => {
+    const knownSlugs = new Set(SECTION_ORDER.map((s) => s.slug));
+    const next = types.filter((t) => t !== 'album' && knownSlugs.has(t));
+    saveVisibleTypes(next);
+    set({ visibleReleaseTypes: next });
   },
   theme: loadTheme(),
   resolvedTheme: resolveTheme(loadTheme(), window.matchMedia(SYSTEM_QUERY).matches),

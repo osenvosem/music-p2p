@@ -22,6 +22,7 @@ export function SettingsPage() {
   const { t } = useTranslation();
   const visibleReleaseTypes = useSettingsStore((s) => s.visibleReleaseTypes);
   const toggleReleaseType = useSettingsStore((s) => s.toggleReleaseType);
+  const setVisibleTypes = useSettingsStore((s) => s.setVisibleTypes);
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
 
@@ -75,6 +76,22 @@ export function SettingsPage() {
         <p className="text-sm text-muted-foreground mb-4">
           {t('settings.discographyDescription')}
         </p>
+        <div className="flex gap-2 mb-4">
+          <button
+            type="button"
+            onClick={() => setVisibleTypes(TOGGLEABLE_SECTIONS.map((s) => s.slug))}
+            className="text-sm px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          >
+            {t('settings.selectAll')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisibleTypes([])}
+            className="text-sm px-3 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          >
+            {t('settings.deselectAll')}
+          </button>
+        </div>
         <div className="flex flex-col gap-3">
           {TOGGLEABLE_SECTIONS.map(({ slug, label }) => (
             <label key={slug} className="flex items-center gap-3 cursor-pointer">
