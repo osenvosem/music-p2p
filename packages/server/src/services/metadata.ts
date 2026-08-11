@@ -137,26 +137,6 @@ export function getSavedTorrentLink(
   return null;
 }
 
-export function getSavedTorrentLinksForAlbum(
-  albumTitle: string,
-  artistName: string
-): AlbumTorrentLink[] {
-  const db = getDb();
-  const rows = db
-    .select()
-    .from(schema.albumTorrentMap)
-    .where(
-      and(
-        eq(schema.albumTorrentMap.albumTitle, albumTitle),
-        eq(schema.albumTorrentMap.artistName, artistName)
-      )
-    )
-    .orderBy(desc(schema.albumTorrentMap.createdAt))
-    .all();
-
-  return rows.map(rowToLink);
-}
-
 function rowToLink(row: typeof schema.albumTorrentMap.$inferSelect): AlbumTorrentLink {
   return {
     albumId: row.albumId || '',

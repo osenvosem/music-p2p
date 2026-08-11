@@ -20,7 +20,7 @@ export const SECTION_ORDER: Array<{ slug: ReleaseType; label: string }> = [
 
 export const TOGGLEABLE_SECTIONS = SECTION_ORDER.filter((s) => s.slug !== 'album');
 
-export function groupByType(albums: Album[] | undefined): Record<ReleaseType, Album[]> {
+function groupByType(albums: Album[] | undefined): Record<ReleaseType, Album[]> {
   const groups = {} as Record<ReleaseType, Album[]>;
   for (const album of albums ?? []) {
     const slug = album.type ?? 'other';

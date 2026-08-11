@@ -8,7 +8,7 @@ import { showError } from '@/lib/toast';
 import { recordPlayEvent } from '@/api';
 import i18n from '@/i18n';
 
-export type RepeatMode = 'off' | 'album' | 'track';
+type RepeatMode = 'off' | 'album' | 'track';
 
 interface PlayerState {
   currentTrack: Track | null;
@@ -38,9 +38,6 @@ interface PlayerState {
   togglePause: () => void;
   stop: () => void;
   destroy: () => void;
-  setVolume: (volume: number) => void;
-  updateProgress: (progress: number, duration: number) => void;
-  updateBuffered: (buffered: number) => void;
   seek: (seconds: number) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
@@ -343,7 +340,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         albumId: (track as { albumId?: string }).albumId ?? null,
         albumTitle,
         artistName: artist,
-        albumImageUrl: get().albumImageUrl ?? null,
+        albumImageUrl: albumImageUrl || null,
       });
       const prevTorrentHash = get().torrentHash;
 
@@ -600,14 +597,6 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         client: null,
       });
     },
-
-    setVolume: (volume) => {
-      audioElement && (audioElement.volume = volume);
-      set({ volume });
-    },
-
-    updateProgress: (progress, duration) => set({ progress, duration }),
-    updateBuffered: (buffered) => set({ buffered }),
 
     seek: (seconds) => {
       if (audioElement) {

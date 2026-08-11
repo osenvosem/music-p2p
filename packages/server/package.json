@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@music-p2p/shared": "workspace:*",
-    "@roamhq/wrtc": "^0.10.0",
     "axios": "^1.19.0",
     "better-auth": "^1.6.26",
     "better-sqlite3": "^13.0.3",
@@ -26,7 +25,6 @@
     "parse-torrent": "11.0.24",
     "pino": "^10.3.1",
     "pino-roll": "^4.0.0",
-    "simple-peer": "^9.11.1",
     "webtorrent": "^3.0.21"
   },
   "devDependencies": {

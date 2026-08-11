@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { albumRoute } from '@/router';
 import { usePlayerStore } from '@/stores/playerStore';
-import { playTrack as playTrackApi, preloadAlbum, PlayError } from '@/api';
+import { playTrack as playTrackApi, preloadAlbum, PlayError, getAlbum } from '@/api';
 import { LiveBadge } from '@/components/ui/LiveBadge';
 import { showError } from '@/lib/toast';
 import type { Album as AlbumType, Track } from '@music-p2p/shared';
@@ -24,11 +24,7 @@ export function AlbumPage() {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/artists/${id}/albums/${id}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(ALBUM_NOT_FOUND);
-        return res.json();
-      })
+    getAlbum(id, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         setAlbum(data);
@@ -39,9 +35,9 @@ export function AlbumPage() {
           .then((pre) => { if (pre && pre.torrentHash && !controller.signal.aborted) warmupTorrent(pre); })
           .catch(() => {});
       })
-      .catch((err) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : ALBUM_NOT_FOUND);
+        setError(ALBUM_NOT_FOUND);
         setLoading(false);
       });
 

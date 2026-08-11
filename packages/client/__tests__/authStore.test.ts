@@ -45,7 +45,12 @@ describe('authStore', () => {
   it('registers with an optional email and auto-signs-in', async () => {
     mocks.signUp.mockResolvedValue(undefined);
     await useAuthStore.getState().register('newbie', 'secret123');
-    expect(mocks.signUp).toHaveBeenCalledWith({ username: 'newbie', email: 'newbie@localhost', password: 'secret123' });
+    // The fallback email must pass the server's validation (email plugin
+    // requires a dotted domain — `@localhost` is rejected with 400).
+    expect(mocks.signUp.mock.calls[0]?.[0]).toMatchObject({ username: 'newbie', password: 'secret123' });
+    const email = mocks.signUp.mock.calls[0]?.[0].email;
+    expect(email).toMatch(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i);
+    expect(email).not.toBe('newbie@localhost');
     expect(useAuthStore.getState().user?.username).toBe('demo');
   });
 

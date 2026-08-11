@@ -6,7 +6,6 @@ interface ArtistState {
   isLoading: boolean;
   error: string | null;
   setArtist: (artist: Artist) => void;
-  clearArtist: () => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
@@ -16,7 +15,6 @@ export const useArtistStore = create<ArtistState>((set) => ({
   isLoading: false,
   error: null,
   setArtist: (artist) => set({ artist, isLoading: false, error: null }),
-  clearArtist: () => set({ artist: null, isLoading: false, error: null }),
   setLoading: (loading) => set({ isLoading: loading, error: null }),
   setError: (error) => set({ error, isLoading: false }),
 }));

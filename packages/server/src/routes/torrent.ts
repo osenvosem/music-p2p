@@ -2,7 +2,7 @@ import { Router, type Router as RouterType, Request, Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { prepareTorrent } from '../services/torrent.js';
 import { findFileIndex } from '../services/matching.js';
-import { searchTorrents, isLive, cacheTorrentFileForHash } from '../services/prowlarr.js';
+import { searchTorrents, cacheTorrentFileForHash } from '../services/prowlarr.js';
 import { getSavedTorrentLink } from '../services/metadata.js';
 import { resolvePlayResponse } from '../services/playback.js';
 import { raceWithTimeout } from '../utils/raceWithTimeout.js';

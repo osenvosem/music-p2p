@@ -47,7 +47,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // the username (packages/server/src/auth.ts), so we send none.
     await authClient.signUp.email({
       username,
-      email: email || `${username}@localhost`,
+      // The email plugin rejects `@localhost` (no dotted domain); use a
+      // placeholder that passes validation.
+      email: email || `${username}@music-p2p.app`,
       password,
     } as Parameters<typeof authClient.signUp.email>[0]);
     set({ isLoading: true });

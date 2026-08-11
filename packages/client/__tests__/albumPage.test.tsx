@@ -2,14 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AlbumPage } from '../src/components/album/AlbumPage';
 
-const { playTrackApi, preloadAlbum } = vi.hoisted(() => ({
+const { playTrackApi, preloadAlbum, getAlbum } = vi.hoisted(() => ({
   playTrackApi: vi.fn(),
   preloadAlbum: vi.fn(),
+  getAlbum: vi.fn(),
 }));
 
 vi.mock('@/api', () => ({
   playTrack: (...a: unknown[]) => playTrackApi(...a),
   preloadAlbum: (...a: unknown[]) => preloadAlbum(...a),
+  getAlbum: (...a: unknown[]) => getAlbum(...a),
   PlayError: class PlayError extends Error { constructor(m: string, public status: number) { super(m); } },
 }));
 
@@ -46,7 +48,7 @@ const album = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  (global as any).fetch = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(album) });
+  getAlbum.mockResolvedValue(album);
 });
 
 describe('AlbumPage handlePlay', () => {

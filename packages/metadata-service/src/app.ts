@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
-import { getPool, getReplicationStatus } from './db.js';
+import { getReplicationStatus } from './db.js';
 import { createCoverArtRouter } from './routes/coverArt.js';
 import { createHealthRouter } from './routes/health.js';
 import { createSearchRouter } from './routes/search.js';

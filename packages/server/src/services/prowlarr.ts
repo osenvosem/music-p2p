@@ -243,6 +243,22 @@ async function doSearch(
     const results: TorrentResult[] = [];
     const db = getDb();
 
+    // Pre-download .torrent files for the top few candidates lacking an
+    // infoHash in parallel (sequential awaits here could block the request for
+    // up to CANDIDATE_LIMIT × 60s). Results are consumed in the loop below.
+    const needsDownload: Array<{ idx: number; url: string }> = [];
+    for (const [idx, release] of releases.slice(0, CANDIDATE_LIMIT).entries()) {
+      if (release.infoHash) continue;
+      const downloadLink = release.downloadUrl || release.magnetUrl;
+      if (!downloadLink || downloadLink.startsWith('magnet:')) continue;
+      needsDownload.push({ idx, url: downloadLink });
+    }
+    const downloadResults = await Promise.all(
+      needsDownload.map((n) => downloadAndCacheTorrentFile(n.url))
+    );
+    const torrentDataByIndex = new Map<number, Awaited<ReturnType<typeof downloadAndCacheTorrentFile>>>();
+    needsDownload.forEach((n, i) => torrentDataByIndex.set(n.idx, downloadResults[i]));
+
     for (const [idx, release] of releases.entries()) {
       let hash = release.infoHash?.toLowerCase();
       const downloadLink = release.downloadUrl || release.magnetUrl;
@@ -255,7 +271,7 @@ async function doSearch(
       // Extract for the top few candidates (not just idx 0) so a dead top
       // swarm can fall back to a reachable alternate during playback.
       if (!hash && downloadLink && !downloadLink.startsWith('magnet:') && idx < CANDIDATE_LIMIT) {
-        const torrentData = await downloadAndCacheTorrentFile(downloadLink);
+        const torrentData = torrentDataByIndex.get(idx);
         if (torrentData) {
           hash = torrentData.hash.toLowerCase();
           const existing = db.select().from(schema.torrents).where(eq(schema.torrents.hash, hash)).get();
@@ -330,7 +346,7 @@ async function doSearch(
       }
 
       // Download .torrent file for best result (instant seeding) — don't wait for it
-      if (idx === 0 && downloadLink && !downloadLink.startsWith('magnet:') && !existing?.torrentFile) {
+      if (idx === 0 && !torrentDataByIndex.has(0) && downloadLink && !downloadLink.startsWith('magnet:') && !existing?.torrentFile) {
         downloadAndCacheTorrentFile(downloadLink).then((data) => {
           if (data?.buffer) {
             db.update(schema.torrents).set({

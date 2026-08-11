@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, notInArray } from 'drizzle-orm';
 import { getDb, schema } from '../db/index.js';
 
 const router: Router = Router();
@@ -14,14 +14,18 @@ function maxHistory(): number {
 
 function pruneForUser(userId: string): void {
   const db = getDb();
-  const rows = db.select({ id: schema.playHistory.id }).from(schema.playHistory)
+  const kept = db
+    .select({ id: schema.playHistory.id })
+    .from(schema.playHistory)
     .where(eq(schema.playHistory.userId, userId))
     .orderBy(desc(schema.playHistory.playedAt), desc(schema.playHistory.id))
-    .all();
-  if (rows.length <= maxHistory()) return;
-  for (const row of rows.slice(maxHistory())) {
-    db.delete(schema.playHistory).where(eq(schema.playHistory.id, row.id)).run();
-  }
+    .limit(maxHistory());
+  db.delete(schema.playHistory)
+    .where(and(
+      eq(schema.playHistory.userId, userId),
+      notInArray(schema.playHistory.id, kept)
+    ))
+    .run();
 }
 
 router.post('/', (req, res) => {

@@ -27,4 +27,4 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export { router, artistRoute, albumRoute, settingsRoute };
+export { router, artistRoute, albumRoute };

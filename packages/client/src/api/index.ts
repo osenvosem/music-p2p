@@ -19,6 +19,11 @@ export async function getArtist(id: string) {
   return response.data;
 }
 
+export async function getAlbum(albumId: string, signal?: AbortSignal) {
+  const response = await api.get(`/artists/${albumId}/albums/${albumId}`, { signal });
+  return response.data;
+}
+
 export class PlayError extends Error {
   constructor(message: string, public status: number) {
     super(message);

@@ -148,13 +148,6 @@ export interface TorrentStreamFile {
   index: number;
 }
 
-export interface MetadataProvider {
-  searchMusic(query: string): Promise<SearchResult>;
-  getArtist(id: string): Promise<Artist | null>;
-  getAlbum(albumId: string): Promise<Album | null>;
-  getProviderName(): string;
-}
-
 export interface PlayHistoryEntry {
   id: number;
   trackId: string;
