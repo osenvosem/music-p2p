@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Mipangilio",
-    "history": "History"
+    "history": "History",
+    "back": "Rudi",
+    "forward": "Mbele"
   },
   "search": {
     "heroTagline": "Tafuta na usikilize muziki kutoka kwenye mtandao wa torrent",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Msanii hajapatikana",
     "loadError": "Imeshindwa kupakia msanii",
-    "alsoKnownAs": "Anajulikana pia kama: {{names}}",
+    "genres": "Aina: {{genres}}",
     "releases_one": "toleo {{count}}",
     "releases_other": "matoleo {{count}}",
     "discography": "Diskografia"
@@ -38,7 +40,9 @@
     "language": "Lugha",
     "languageDescription": "Chagua lugha ya maonyesho ya programu.",
     "theme": "Mandhari",
-    "themeDescription": "Chagua jinsi programu inavyoonekana. Mfumo hufuata mpangilio wa mfumo wako wa uendeshaji."
+    "themeDescription": "Chagua jinsi programu inavyoonekana. Mfumo hufuata mpangilio wa mfumo wako wa uendeshaji.",
+    "selectAll": "Chagua zote",
+    "deselectAll": "Ondoa uteuzi"
   },
   "releaseType": {
     "album": "Albamu za studio",

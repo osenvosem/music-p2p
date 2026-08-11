@@ -36,6 +36,17 @@ describe('settingsStore', () => {
     useSettingsStore.getState().toggleReleaseType('album' as ReleaseType);
     expect(useSettingsStore.getState().visibleReleaseTypes).toEqual([]);
   });
+
+  it('setVisibleTypes replaces the selection and persists it', () => {
+    useSettingsStore.getState().setVisibleTypes(['live', 'ep']);
+    expect(useSettingsStore.getState().visibleReleaseTypes).toEqual(['live', 'ep']);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '[]')).toEqual(['live', 'ep']);
+  });
+
+  it('setVisibleTypes drops the album slug and unknown slugs', () => {
+    useSettingsStore.getState().setVisibleTypes(['album', 'bogus', 'live'] as ReleaseType[]);
+    expect(useSettingsStore.getState().visibleReleaseTypes).toEqual(['live']);
+  });
 });
 
 describe('loadVisibleTypes', () => {

@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Einstellungen",
-    "history": "History"
+    "history": "History",
+    "back": "Zurück",
+    "forward": "Vor"
   },
   "search": {
     "heroTagline": "Musik im Torrent-Netzwerk suchen und streamen",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Künstler nicht gefunden",
     "loadError": "Künstler konnte nicht geladen werden",
-    "alsoKnownAs": "Auch bekannt als: {{names}}",
+    "genres": "Genre: {{genres}}",
     "releases_one": "{{count}} Veröffentlichung",
     "releases_other": "{{count}} Veröffentlichungen",
     "discography": "Diskografie"
@@ -38,7 +40,9 @@
     "language": "Sprache",
     "languageDescription": "Wählen Sie die Anzeigesprache der App.",
     "theme": "Design",
-    "themeDescription": "Wählen Sie das Aussehen der App. System folgt der Einstellung Ihres Betriebssystems."
+    "themeDescription": "Wählen Sie das Aussehen der App. System folgt der Einstellung Ihres Betriebssystems.",
+    "selectAll": "Alle auswählen",
+    "deselectAll": "Auswahl aufheben"
   },
   "releaseType": {
     "album": "Studioalben",

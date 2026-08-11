@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "設定",
-    "history": "History"
+    "history": "History",
+    "back": "戻る",
+    "forward": "進む"
   },
   "search": {
     "heroTagline": "トレントネットワークから音楽を検索・ストリーミング",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "アーティストが見つかりません",
     "loadError": "アーティストの読み込みに失敗しました",
-    "alsoKnownAs": "別名：{{names}}",
+    "genres": "ジャンル: {{genres}}",
     "releases_one": "{{count}} 作品",
     "releases_other": "{{count}} 作品",
     "discography": "ディスコグラフィー"
@@ -38,7 +40,9 @@
     "language": "言語",
     "languageDescription": "アプリの表示言語を選択します。",
     "theme": "テーマ",
-    "themeDescription": "アプリの外観を選択します。システムは OS の設定に従います。"
+    "themeDescription": "アプリの外観を選択します。システムは OS の設定に従います。",
+    "selectAll": "すべて選択",
+    "deselectAll": "選択を解除"
   },
   "releaseType": {
     "album": "スタジオアルバム",

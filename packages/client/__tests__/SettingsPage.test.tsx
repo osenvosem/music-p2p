@@ -5,10 +5,12 @@ import i18n from '../src/i18n';
 
 const mockToggle = vi.fn();
 const mockSetTheme = vi.fn();
+const mockSetVisibleTypes = vi.fn();
 
 const mockSettingsState = {
   visibleReleaseTypes: [] as string[],
   toggleReleaseType: mockToggle,
+  setVisibleTypes: mockSetVisibleTypes,
   theme: 'system' as const,
   resolvedTheme: 'light' as const,
   setTheme: mockSetTheme,
@@ -68,5 +70,23 @@ describe('SettingsPage language switcher', () => {
     select.dispatchEvent(new Event('change', { bubbles: true }));
     expect(spy).toHaveBeenCalledWith('es');
     spy.mockRestore();
+  });
+});
+
+describe('SettingsPage discography select-all', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('selects all toggleable sections when Select all is clicked', () => {
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByText('Select all'));
+    expect(mockSetVisibleTypes).toHaveBeenCalledWith(['live']);
+  });
+
+  it('deselects all when Deselect all is clicked', () => {
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByText('Deselect all'));
+    expect(mockSetVisibleTypes).toHaveBeenCalledWith([]);
   });
 });

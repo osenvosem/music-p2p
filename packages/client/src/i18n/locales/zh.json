@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "设置",
-    "history": "History"
+    "history": "History",
+    "back": "后退",
+    "forward": "前进"
   },
   "search": {
     "heroTagline": "从种子网络搜索并流式播放音乐",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "未找到该艺人",
     "loadError": "加载艺人失败",
-    "alsoKnownAs": "又名：{{names}}",
+    "genres": "类型：{{genres}}",
     "releases_one": "{{count}} 张专辑",
     "releases_other": "{{count}} 张专辑",
     "discography": "作品集"
@@ -38,7 +40,9 @@
     "language": "语言",
     "languageDescription": "选择应用显示语言。",
     "theme": "主题",
-    "themeDescription": "选择应用的外观。系统跟随操作系统的设置。"
+    "themeDescription": "选择应用的外观。系统跟随操作系统的设置。",
+    "selectAll": "全选",
+    "deselectAll": "取消全选"
   },
   "releaseType": {
     "album": "录音室专辑",

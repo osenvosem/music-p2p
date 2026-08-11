@@ -96,6 +96,16 @@ export async function getArtist(gid: string): Promise<Artist | null> {
     [a.id]
   );
 
+  const genreRes = await pool.query(
+    `SELECT g.name
+       FROM musicbrainz.artist_tag at
+       JOIN musicbrainz.genre g ON g.id = at.tag
+      WHERE at.artist = $1
+      ORDER BY at.count DESC, g.name
+      LIMIT 3`,
+    [a.id]
+  );
+
   const discRes = await pool.query(
     `SELECT rg.id, rg.gid, rg.name,
             frd.year AS first_release_date_year,
@@ -153,6 +163,7 @@ export async function getArtist(gid: string): Promise<Artist | null> {
     name: displayName(a.name, a.sort_name),
     source: 'musicbrainz',
     aliases: aliasRes.rows.map((r: any) => r.name),
+    genres: genreRes.rows.map((r: any) => r.name),
     discography,
     imageUrl,
     musicbrainzId: gid,

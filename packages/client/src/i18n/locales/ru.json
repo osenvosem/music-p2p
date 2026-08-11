@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Настройки",
-    "history": "History"
+    "history": "History",
+    "back": "Назад",
+    "forward": "Вперёд"
   },
   "search": {
     "heroTagline": "Ищите и стримите музыку из торрент-сети",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Исполнитель не найден",
     "loadError": "Не удалось загрузить исполнителя",
-    "alsoKnownAs": "Также известен как: {{names}}",
+    "genres": "Жанр: {{genres}}",
     "releases_one": "{{count}} релиз",
     "releases_few": "{{count}} релиза",
     "releases_many": "{{count}} релизов",
@@ -40,7 +42,9 @@
     "language": "Язык",
     "languageDescription": "Выберите язык интерфейса приложения.",
     "theme": "Тема",
-    "themeDescription": "Выберите внешний вид приложения. «Система» следует за настройками вашей ОС."
+    "themeDescription": "Выберите внешний вид приложения. «Система» следует за настройками вашей ОС.",
+    "selectAll": "Выбрать все",
+    "deselectAll": "Снять выделение"
   },
   "releaseType": {
     "album": "Студийные альбомы",

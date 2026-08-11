@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "Settings",
-    "history": "History"
+    "history": "History",
+    "back": "Back",
+    "forward": "Forward"
   },
   "search": {
     "heroTagline": "Search and stream music from the torrent network",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "Artist not found",
     "loadError": "Failed to load artist",
-    "alsoKnownAs": "Also known as: {{names}}",
+    "genres": "Genre: {{genres}}",
     "releases_one": "{{count}} release",
     "releases_other": "{{count}} releases",
     "discography": "Discography"
@@ -38,7 +40,9 @@
     "language": "Language",
     "languageDescription": "Choose the app's display language.",
     "theme": "Theme",
-    "themeDescription": "Choose how the app looks. System follows your OS setting."
+    "themeDescription": "Choose how the app looks. System follows your OS setting.",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all"
   },
   "releaseType": {
     "album": "Studio albums",

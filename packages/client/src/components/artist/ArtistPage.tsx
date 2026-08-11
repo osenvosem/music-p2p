@@ -64,9 +64,9 @@ export function ArtistPage() {
           {artist.realName && (
             <p className="text-sm text-muted-foreground mb-1">{artist.realName}</p>
           )}
-          {artist.aliases && artist.aliases.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {t('artist.alsoKnownAs', { names: artist.aliases.join(', ') })}
+          {artist.genres && artist.genres.length > 0 && (
+            <p className="text-xs text-muted-foreground mb-1">
+              {t('artist.genres', { genres: artist.genres.join(', ') })}
             </p>
           )}
           <p className="text-xs text-muted-foreground mt-3">

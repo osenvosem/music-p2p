@@ -1,7 +1,9 @@
 {
   "nav": {
     "settings": "সেটিংস",
-    "history": "History"
+    "history": "History",
+    "back": "পিছনে",
+    "forward": "সামনে"
   },
   "search": {
     "heroTagline": "টরেন্ট নেটওয়ার্ক থেকে সঙ্গীত খুঁজুন ও স্ট্রিম করুন",
@@ -21,7 +23,7 @@
   "artist": {
     "notFound": "শিল্পী পাওয়া যায়নি",
     "loadError": "শিল্পী লোড করতে ব্যর্থ",
-    "alsoKnownAs": "অন্য নামেও পরিচিত: {{names}}",
+    "genres": "ধারা: {{genres}}",
     "releases_one": "{{count}}টি রিলিজ",
     "releases_other": "{{count}}টি রিলিজ",
     "discography": "ডিস্কোগ্রাফি"
@@ -38,7 +40,9 @@
     "language": "ভাষা",
     "languageDescription": "অ্যাপের প্রদর্শন ভাষা বেছে নিন।",
     "theme": "থিম",
-    "themeDescription": "অ্যাপটি কেমন দেখাবে তা বেছে নিন। সিস্টেম আপনার OS সেটিং অনুসরণ করে।"
+    "themeDescription": "অ্যাপটি কেমন দেখাবে তা বেছে নিন। সিস্টেম আপনার OS সেটিং অনুসরণ করে।",
+    "selectAll": "সব নির্বাচন করুন",
+    "deselectAll": "নির্বাচন বাতিল করুন"
   },
   "releaseType": {
     "album": "স্টুডিও অ্যালবাম",
