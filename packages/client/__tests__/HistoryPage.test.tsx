@@ -62,3 +62,39 @@ describe('HistoryPage', () => {
     await waitFor(() => expect(screen.queryByText('Song One')).not.toBeInTheDocument());
   });
 });
+
+const likesMocks = vi.hoisted(() => ({
+  isLiked: vi.fn(),
+  toggleLike: vi.fn(),
+}));
+
+vi.mock('@/stores/likesStore', () => ({
+  useLikesStore: (selector: (s: unknown) => unknown) => selector({
+    isLiked: likesMocks.isLiked,
+    toggleLike: likesMocks.toggleLike,
+  }),
+}));
+
+describe('HistoryPage hearts', () => {
+  beforeEach(() => {
+    likesMocks.isLiked.mockReset().mockReturnValue(false);
+    likesMocks.toggleLike.mockReset().mockResolvedValue(true);
+  });
+
+  it('shows a heart per row and toggles like with the entry snapshot', async () => {
+    render(<HistoryPage />);
+    await screen.findByText('Song One');
+    fireEvent.click(screen.getByRole('button', { name: 'player.like' }));
+    await waitFor(() => expect(likesMocks.toggleLike).toHaveBeenCalledWith({
+      trackId: 't1', trackTitle: 'Song One', trackPosition: 1,
+      albumId: 'a1', albumTitle: 'Album', artistName: 'Artist', albumImageUrl: null,
+    }));
+  });
+
+  it('marks the heart liked when the track is liked', async () => {
+    likesMocks.isLiked.mockReturnValue(true);
+    render(<HistoryPage />);
+    await screen.findByText('Song One');
+    expect(screen.getByRole('button', { name: 'player.liked' })).toBeInTheDocument();
+  });
+});
