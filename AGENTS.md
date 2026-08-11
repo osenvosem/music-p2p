@@ -59,6 +59,7 @@ When `metadata-service` is unreachable, the server returns 503 `{ error: 'Metada
 - Artist discography is categorized by release-group type in `packages/metadata-service/src/artist.ts` (`categorizeReleaseGroup`): secondary type wins over primary (Live > Compilation > Remix > DJ-mix > Mixtape/Street > Demo > Spokenword > Interview > Audiobook > Audio drama > Field recording); untagged/unknown → `other`. Each `Album` in a discography carries a `type` slug (`album|ep|single|live|compilation|soundtrack|demo|remix|djmix|mixtape|spokenword|interview|audiobook|broadcast|other`); `ArtistPage.tsx` groups by it into fixed-order sections (Albums → EPs → Singles → Live albums → … → Other).
 - Search ranks results by relevance, not alphabetically: primary queries order by exact match → prefix → `pg_trgm word_similarity(query, name)` → name; the multi-term fallback (e.g. "battery metallica") scores each term against the title AND the artist name plus an exact-title bonus, so the real "Battery"/Metallica surfaces above covers/mashups.
 - The artist header image is the cover of the first **studio** album (by year) that has art (`getArtist` in `packages/metadata-service/src/artist.ts`), falling back to any covered album — the earlier behavior (earliest album, often a demo/bootleg) left most band headers empty.
+- `getArtist` also returns the artist's top 3 genres (by MusicBrainz tag count, from `artist_tag`→`genre`) as `genres`.
 
 ## Auth & history
 
