@@ -42,7 +42,7 @@
     "theme": "Tema",
     "themeDescription": "Uygulamanın görünümünü seçin. Sistem, işletim sistemi ayarınızı takip eder.",
     "selectAll": "Tümünü seç",
-    "deselectAll": "Tümünü seçme"
+    "deselectAll": "Tümünü kaldır"
   },
   "releaseType": {
     "album": "Stüdyo albümleri",
