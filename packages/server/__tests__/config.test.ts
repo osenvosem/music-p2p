@@ -26,8 +26,8 @@ describe('getProwlarrUrl', () => {
     expect(getProwlarrUrl({ PROWLARR_API_URL: 'http://b' } as NodeJS.ProcessEnv)).toBe('http://b');
   });
 
-  it('defaults to the LAN default when neither is set', () => {
-    expect(getProwlarrUrl({} as NodeJS.ProcessEnv)).toBe('http://192.168.8.100:9696');
+  it('defaults to the localhost default when neither is set', () => {
+    expect(getProwlarrUrl({} as NodeJS.ProcessEnv)).toBe('http://localhost:9696');
   });
 });
 

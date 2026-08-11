@@ -110,7 +110,7 @@ describe('downloadAndCacheTorrentFile', () => {
     expect(mockedAxios).toHaveBeenCalledTimes(5);
   });
 
-  it('should download a .torrent from the configured Prowlarr host (private LAN IP)', async () => {
+  it('should download a .torrent from the configured Prowlarr host', async () => {
     const announce = 'udp://tracker.openbittorrent.com:80/announce';
     const pieces = '0'.repeat(40);
     const torrentBytes = Buffer.from(
@@ -124,7 +124,7 @@ describe('downloadAndCacheTorrentFile', () => {
       data: torrentBytes,
     } as any);
 
-    const result = await downloadAndCacheTorrentFile('http://192.168.8.100:9696/3/download?link=x');
+    const result = await downloadAndCacheTorrentFile('http://localhost:9696/3/download?link=x');
 
     expect(result).not.toBeNull();
     expect(result!.buffer).toEqual(torrentBytes);

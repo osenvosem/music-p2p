@@ -26,7 +26,7 @@ MusicBrainz fullexport on first boot) is preserved unchanged.
   updater + API. Idempotent; ~hours on first run.
 - `packages/server` runs on the host via `tsx watch`; `packages/client` runs
   vite on the host proxying `/api` + `/cover-art` to `http://localhost:3001`.
-- Prowlarr runs natively on the homeserver (192.168.8.100:9696, v2.5.2) with 5
+- Prowlarr runs natively on the homeserver (localhost:9696, v2.5.2) with 5
   indexers and a FlareSolverr proxy; FlareSolverr runs as a separate container
   on the homeserver (8191).
 - Metadata bootstrap already satisfies "download + ingest MB on startup if not

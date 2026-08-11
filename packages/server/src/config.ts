@@ -10,7 +10,7 @@ export function getCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
 // Prowlarr URL: `.env` historically used PROWLARR_API_URL, `.env.example`
 // used PROWLARR_URL. Accept both, preferring the documented PROWLARR_URL.
 export function getProwlarrUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return env.PROWLARR_URL || env.PROWLARR_API_URL || 'http://192.168.8.100:9696';
+  return env.PROWLARR_URL || env.PROWLARR_API_URL || 'http://localhost:9696';
 }
 
 export function getRateLimitConfig(env: NodeJS.ProcessEnv = process.env): { global: Partial<Options>; play: Partial<Options> } {

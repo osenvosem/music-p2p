@@ -80,7 +80,7 @@ describe('prowlarr seeder refresh', () => {
       title: `Artist - Album Alt ${i} [MP3 320]`,
       size: 20, seeders: 10 - i, leechers: 0,
       infoHash: null, magnetUrl: null,
-      downloadUrl: `http://192.168.8.100:9696/3/download?link=release${i}`,
+      downloadUrl: `http://localhost:9696/3/download?link=release${i}`,
       indexer: 'x', categories: [{ id: 3000, name: 'Audio' }], files: 1, guid: `g${i}`,
     }));
 

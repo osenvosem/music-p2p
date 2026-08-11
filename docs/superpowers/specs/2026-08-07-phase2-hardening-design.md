@@ -53,7 +53,7 @@ New dependencies: `helmet`, `express-rate-limit` (latest). No other new deps.
 
 ### 3d. Config extraction in `config.ts`
 
-- `getProwlarrUrl(env = process.env): string` — `env.PROWLARR_URL || env.PROWLARR_API_URL || 'http://192.168.8.100:9696'`.
+- `getProwlarrUrl(env = process.env): string` — `env.PROWLARR_URL || env.PROWLARR_API_URL || 'http://localhost:9696'`.
 - `getRateLimitConfig()` — returns the two limiter option objects (global + play) with the values above, so `app.ts` stays thin and the config is testable.
 - `prowlarr.ts` uses `getProwlarrUrl()` instead of its local `process.env.PROWLARR_URL` read.
 - `packages/server/.env.example` updated: `PROWLARR_URL` (primary), `PROWLARR_API_KEY`, note the `PROWLARR_API_URL` alias, drop dead vars.
