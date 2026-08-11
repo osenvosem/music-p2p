@@ -76,7 +76,9 @@
     "peers": "连接数：{{count}}",
     "download": "下载：{{speed}}",
     "upload": "上传：{{speed}}",
-    "live": "现场"
+    "live": "现场",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "无法连接到服务器",
@@ -85,7 +87,9 @@
     "noPeers": "播放失败。没有可用节点，请稍后重试或检查网络。",
     "nextTrack": "加载下一首失败。",
     "prevTrack": "加载上一首失败。",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

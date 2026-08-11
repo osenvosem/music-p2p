@@ -5,11 +5,14 @@ import { getHistory, deleteHistoryEntry, clearHistory, playTrack as playTrackApi
 import { usePlayerStore } from '@/stores/playerStore';
 import { Button } from '@/components/ui/button';
 import { showError } from '@/lib/toast';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Heart } from 'lucide-react';
+import { useLikesStore } from '@/stores/likesStore';
 
 export function HistoryPage() {
   const { t } = useTranslation();
   const playTrackAction = usePlayerStore((s) => s.playTrack);
+  const likedIds = useLikesStore((s) => s.likedIds);
+  const toggleLike = useLikesStore((s) => s.toggleLike);
   const [items, setItems] = useState<PlayHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -83,6 +86,28 @@ export function HistoryPage() {
                   {[entry.artistName, entry.albumTitle].filter(Boolean).join(' · ')}
                 </span>
               </button>
+              {(() => {
+                const liked = likedIds.has(entry.trackId);
+                return (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={liked ? t('player.liked') : t('player.like')}
+                    title={liked ? t('player.liked') : t('player.like')}
+                    onClick={() => void toggleLike({
+                      trackId: entry.trackId,
+                      trackTitle: entry.trackTitle,
+                      trackPosition: entry.trackPosition,
+                      albumId: entry.albumId,
+                      albumTitle: entry.albumTitle,
+                      artistName: entry.artistName,
+                      albumImageUrl: entry.albumImageUrl,
+                    })}
+                  >
+                    <Heart className={`h-4 w-4 ${liked ? 'fill-current text-accent-green' : ''}`} />
+                  </Button>
+                );
+              })()}
               <Button variant="ghost" size="icon" aria-label={t('history.remove')} onClick={() => void remove(entry.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>

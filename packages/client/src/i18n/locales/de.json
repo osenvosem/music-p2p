@@ -76,7 +76,9 @@
     "peers": "Peers: {{count}}",
     "download": "Download: {{speed}}",
     "upload": "Upload: {{speed}}",
-    "live": "Live"
+    "live": "Live",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Verbindung zum Server fehlgeschlagen",
@@ -85,7 +87,9 @@
     "noPeers": "Wiedergabe fehlgeschlagen. Keine Peers verfügbar — versuchen Sie es später erneut oder prüfen Sie das Netzwerk.",
     "nextTrack": "Nächster Titel konnte nicht geladen werden.",
     "prevTrack": "Vorheriger Titel konnte nicht geladen werden.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

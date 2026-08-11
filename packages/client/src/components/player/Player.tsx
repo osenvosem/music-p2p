@@ -1,6 +1,8 @@
-import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp, Network } from 'lucide-react';
+import { Shuffle, Repeat, Repeat1, RepeatOff, SkipBack, SkipForward, Play, Pause, Sprout, Users, ArrowDown, ArrowUp, Network, Heart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useAuthStore } from '@/stores/authStore';
+import { useLikesStore } from '@/stores/likesStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { formatTime } from '@/utils/formatTime';
 import { formatSpeed } from '@/utils/torrentStats';
@@ -10,6 +12,7 @@ export function Player() {
   const {
     currentTrack,
     artistName,
+    albumTitle,
     albumImageUrl,
     isPlaying,
     progress,
@@ -26,6 +29,10 @@ export function Player() {
     seek,
   } = usePlayerStore();
 
+  const user = useAuthStore((s) => s.user);
+  const likedIds = useLikesStore((s) => s.likedIds);
+  const toggleLike = useLikesStore((s) => s.toggleLike);
+
   if (!currentTrack) return null;
 
   const progressPercent = duration ? (progress / duration) * 100 : 0;
@@ -39,6 +46,21 @@ export function Player() {
   };
 
   const RepeatIcon = repeat === 'track' ? Repeat1 : repeat === 'album' ? Repeat : RepeatOff;
+
+  const liked = user ? likedIds.has(currentTrack.id) : false;
+  const handleLike = () => {
+    if (!user) return;
+    const { albumId } = currentTrack as { albumId?: string };
+    void toggleLike({
+      trackId: currentTrack.id,
+      trackTitle: currentTrack.title,
+      trackPosition: currentTrack.position,
+      albumId: albumId ?? null,
+      albumTitle,
+      artistName,
+      albumImageUrl: albumImageUrl || null,
+    });
+  };
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50">
@@ -75,6 +97,16 @@ export function Player() {
               <p className="text-sm font-medium truncate">{currentTrack.title}</p>
               {artistName && <p className="text-xs text-muted-foreground truncate">{artistName}</p>}
             </div>
+            {user && (
+              <button
+                onClick={handleLike}
+                aria-label={liked ? t('player.liked') : t('player.like')}
+                title={liked ? t('player.liked') : t('player.like')}
+                className={`shrink-0 transition-colors ${liked ? 'text-accent-green' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                <Heart size={16} className={liked ? 'fill-current' : ''} />
+              </button>
+            )}
           </div>
 
           {/* Center: controls */}

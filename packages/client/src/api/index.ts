@@ -1,6 +1,6 @@
 import axios from 'axios';
 import i18n from '@/i18n';
-import type { PlayHistoryEntry } from '@music-p2p/shared';
+import type { PlayHistoryEntry, TrackLikeEntry } from '@music-p2p/shared';
 
 const API_BASE = '/api';
 
@@ -113,4 +113,32 @@ export async function deleteHistoryEntry(id: number): Promise<void> {
 
 export async function clearHistory(): Promise<void> {
   await api.delete('/history');
+}
+
+export interface RecordLikeInput {
+  trackId: string;
+  trackTitle: string;
+  trackPosition?: number | null;
+  albumId?: string | null;
+  albumTitle?: string | null;
+  artistName?: string | null;
+  albumImageUrl?: string | null;
+}
+
+export interface LikesListResult {
+  items: TrackLikeEntry[];
+  total: number;
+}
+
+export async function getLikes(limit = 500, offset = 0): Promise<LikesListResult> {
+  const response = await api.get('/likes', { params: { limit, offset } });
+  return response.data as LikesListResult;
+}
+
+export async function likeTrack(data: RecordLikeInput): Promise<void> {
+  await api.post('/likes', data);
+}
+
+export async function unlikeTrack(trackId: string): Promise<void> {
+  await api.delete(`/likes/${encodeURIComponent(trackId)}`);
 }

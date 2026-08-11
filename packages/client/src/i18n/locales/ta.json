@@ -76,7 +76,9 @@
     "peers": "பீர்கள்: {{count}}",
     "download": "பதிவிறக்கம்: {{speed}}",
     "upload": "பதிவேற்றம்: {{speed}}",
-    "live": "நேரலை"
+    "live": "நேரலை",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "சேவையகத்துடன் இணைக்க முடியவில்லை",
@@ -85,7 +87,9 @@
     "noPeers": "இயக்கம் தோல்வி. பீர்கள் கிடைக்கவில்லை — பின்னர் மீண்டும் முயற்சிக்கவும் அல்லது நெட்‌வொர்க்கைச் சரிபார்க்கவும்.",
     "nextTrack": "அடுத்த பாடலை ஏற்ற முடியவில்லை.",
     "prevTrack": "முந்தைய பாடலை ஏற்ற முடியவில்லை.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

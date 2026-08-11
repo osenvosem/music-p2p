@@ -76,7 +76,9 @@
     "peers": "पीअर्स: {{count}}",
     "download": "डाउनलोड: {{speed}}",
     "upload": "अपलोड: {{speed}}",
-    "live": "लाइव्ह"
+    "live": "लाइव्ह",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "सर्व्हरशी कनेक्ट करण्यात अयशस्वी",
@@ -85,7 +87,9 @@
     "noPeers": "प्लेबॅक अयशस्वी. कोणतेही पीअर्स उपलब्ध नाहीत — नंतर पुन्हा प्रयत्न करा किंवा नेटवर्क तपासा.",
     "nextTrack": "पुढील ट्रॅक लोड करण्यात अयशस्वी.",
     "prevTrack": "मागील ट्रॅक लोड करण्यात अयशस्वी.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

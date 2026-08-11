@@ -76,7 +76,9 @@
     "peers": "Wapeers: {{count}}",
     "download": "Pakua: {{speed}}",
     "upload": "Pakia: {{speed}}",
-    "live": "Moja kwa moja"
+    "live": "Moja kwa moja",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Imeshindwa kuunganisha na seva",
@@ -85,7 +87,9 @@
     "noPeers": "Uchezaji umeshindwa. Hakuna wapeers wanaopatikana — jaribu tena baadaye au angalia mtandao.",
     "nextTrack": "Imeshindwa kupakia wimbo unaofuata.",
     "prevTrack": "Imeshindwa kupakia wimbo uliopita.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

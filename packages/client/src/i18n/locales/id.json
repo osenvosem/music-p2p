@@ -76,7 +76,9 @@
     "peers": "Peer: {{count}}",
     "download": "Unduhan: {{speed}}",
     "upload": "Unggahan: {{speed}}",
-    "live": "Langsung"
+    "live": "Langsung",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Gagal terhubung ke server",
@@ -85,7 +87,9 @@
     "noPeers": "Pemutaran gagal. Tidak ada peer tersedia — coba lagi nanti atau periksa jaringan.",
     "nextTrack": "Gagal memuat lagu berikutnya.",
     "prevTrack": "Gagal memuat lagu sebelumnya.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

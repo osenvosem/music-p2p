@@ -384,6 +384,17 @@ describe('Database', () => {
     }).toThrow();
   });
 
+  it('creates the track_likes table with a per-user unique index', () => {
+    const db = getSqliteClient();
+    const cols = db.prepare("PRAGMA table_info('track_likes')").all() as { name: string }[];
+    const names = cols.map((c) => c.name);
+    for (const expected of ['user_id', 'track_id', 'track_title', 'album_title', 'artist_name', 'liked_at']) {
+      expect(names).toContain(expected);
+    }
+    const idx = db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='uq_track_likes_user_track'").all();
+    expect(idx.length).toBe(1);
+  });
+
   it('prunes unreferenced torrents older than the TTL and keeps referenced/fresh ones', () => {
     const db = getDb();
     const oldUnref = 'a'.repeat(40);

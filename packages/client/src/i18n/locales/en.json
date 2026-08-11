@@ -76,7 +76,9 @@
     "peers": "Peers: {{count}}",
     "download": "Download: {{speed}}",
     "upload": "Upload: {{speed}}",
-    "live": "Live"
+    "live": "Live",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Failed to connect to server",
@@ -85,7 +87,9 @@
     "noPeers": "No peers found for this release. The torrent swarm may be unreachable — try a different release or check your network.",
     "nextTrack": "Failed to load next track.",
     "prevTrack": "Failed to load previous track.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",

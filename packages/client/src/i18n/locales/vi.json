@@ -76,7 +76,9 @@
     "peers": "Peer: {{count}}",
     "download": "Tải xuống: {{speed}}",
     "upload": "Tải lên: {{speed}}",
-    "live": "Trực tiếp"
+    "live": "Trực tiếp",
+    "like": "Like",
+    "liked": "Liked"
   },
   "error": {
     "connectServer": "Không kết nối được máy chủ",
@@ -85,7 +87,9 @@
     "noPeers": "Phát nhạc thất bại. Không có peer nào — hãy thử lại sau hoặc kiểm tra mạng.",
     "nextTrack": "Không tải được bài hát tiếp theo.",
     "prevTrack": "Không tải được bài hát trước đó.",
-    "loadHistory": "Failed to load playback history"
+    "loadHistory": "Failed to load playback history",
+    "loadLikes": "Failed to load likes",
+    "saveLike": "Failed to save like"
   },
   "auth": {
     "loginTitle": "Welcome back",
