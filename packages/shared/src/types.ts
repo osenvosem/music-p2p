@@ -46,6 +46,7 @@ export interface Artist {
   source: string;
   aliases?: string[];
   realName?: string;
+  genres?: string[];
   memberOf?: ArtistMember[];
   discography?: Album[];
   imageUrl?: string;

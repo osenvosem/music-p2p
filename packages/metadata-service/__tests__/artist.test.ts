@@ -176,7 +176,11 @@ describe('getArtist (pool mocked)', () => {
     const pool = fakePool({
       'FROM musicbrainz.artist ': [artistRow],
       'FROM musicbrainz.artist_alias': [{ name: 'The Pink Floyd' }, { name: 'PF' }],
-      // delivered unsorted by SQL; getArtist must sort by year then title
+      'FROM musicbrainz.artist_tag': [
+        { name: 'Progressive rock' },
+        { name: 'Psychedelic rock' },
+        { name: 'Rock' },
+      ],
       'FROM musicbrainz.release_group': [discRow1987, discRow1973],
     });
     mockPool(pool);
@@ -188,6 +192,7 @@ describe('getArtist (pool mocked)', () => {
     expect(artist!.name).toBe('Pink Floyd');
     expect(artist!.source).toBe('musicbrainz');
     expect(artist!.aliases).toEqual(['The Pink Floyd', 'PF']);
+    expect(artist!.genres).toEqual(['Progressive rock', 'Psychedelic rock', 'Rock']);
 
     expect(artist!.discography!.map((a) => a.year)).toEqual(['1973', '1987']);
     expect(artist!.discography![0].title).toBe('The Dark Side of the Moon');
@@ -252,6 +257,19 @@ describe('getArtist (pool mocked)', () => {
       })
     );
     expect(await getArtist(ARTIST_GID)).toBeNull();
+  });
+
+  it('leaves genres empty when the artist has no genre tags', async () => {
+    mockPool(
+      fakePool({
+        'FROM musicbrainz.artist ': [artistRow],
+        'FROM musicbrainz.artist_alias': [],
+        'FROM musicbrainz.artist_tag': [],
+        'FROM musicbrainz.release_group': [discRow1973],
+      })
+    );
+    const artist = await getArtist(ARTIST_GID);
+    expect(artist!.genres).toEqual([]);
   });
 });
 
@@ -354,6 +372,9 @@ describe('artist + album routes', () => {
         if (missingGid && first === missingGid) return { rows: [] };
         if (sql.includes('FROM musicbrainz.artist ')) return { rows: [artistRow] };
         if (sql.includes('FROM musicbrainz.artist_alias')) return { rows: [] };
+        if (sql.includes('FROM musicbrainz.artist_tag')) {
+          return { rows: [{ name: 'Progressive rock' }] };
+        }
         if (sql.includes('FROM musicbrainz.release_group')) return { rows: [discRow1973] };
         if (sql.includes('FROM musicbrainz.release rel')) return { rows: [{ release_id: 10 }] };
         if (sql.includes('FROM musicbrainz.medium m')) return { rows: [{ name: 'Digital Media' }] };
@@ -391,6 +412,7 @@ describe('artist + album routes', () => {
       expect(body.name).toBe('Pink Floyd');
       expect(body.source).toBe('musicbrainz');
       expect(body.aliases).toEqual([]);
+      expect(body.genres).toEqual(['Progressive rock']);
       expect(body.discography).toHaveLength(1);
       expect(body.discography[0].title).toBe('The Dark Side of the Moon');
       expect(body.discography[0].year).toBe('1973');
